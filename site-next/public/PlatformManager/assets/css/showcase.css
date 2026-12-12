@@ -116,3 +116,13 @@ h2 em,h1 em{font-style:normal;color:var(--blue)}
 /* Official Microsoft Store badge (public copies only; see scripts/pages/build.py) */
 .store-badge{display:inline-block;vertical-align:top;margin:22px 12px 0 0}
 .store-badge:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+
+/* launch film (public copies only) */
+.s-film .wrap{grid-template-columns:1fr;justify-items:center;text-align:center}
+.s-film .kicker{justify-content:center}
+.s-film .kicker::before{display:none}
+.film{width:min(1040px,100%,calc((100svh - 440px) * 1.7778));min-width:min(100%,520px)}
+.film-frame{margin-top:28px;border-radius:14px;overflow:hidden;background:#06182b;box-shadow:0 24px 60px rgba(11,42,74,.28);border:1px solid var(--line)}
+.film-frame video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#06182b}
+.s-film h2{font-size:clamp(28px,3.4vw,48px)}
+.film-note{margin-top:14px;font:500 13px/1.4 var(--sans);color:var(--muted)}
