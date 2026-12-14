@@ -508,6 +508,7 @@ const P=[
 {id:'cargo-olive',n:'Field Cargo — Olive',c:'cargo',p:148,run:200,left:58,img:'hz-cargo-olive',pos:'50% 50%',sz:'waist',s:'Olive twill, leather knee panels',d:'An olive fitted cargo with leather knee panels, flat flap pockets and a belted waist. The workwear answer to the black cargo.',dt:['Cotton-stretch twill, olive','Leather knee panels, flat cargo pockets','Belted waist','Cut: slim, straight below the knee'],branded:true},
 {id:'goggles',n:'Board Racer Goggles',c:'eyewear',p:220,run:300,left:143,img:'hz-goggles',pos:'50% 50%',sz:'one',s:'Matte black frame, brass details, amber LEDs',d:'Round goggles with a matte black machined frame, smoked lenses with fine reticle markings, brass hardware and small amber LEDs, on a stitched black leather strap.',dt:['Machined matte frame, brass screws','Smoked lens with reticle markings','Amber LEDs, stitched leather strap','One size, adjustable buckle'],branded:true},
 {id:'ar-glasses',n:'HUD-01 AR Glasses',c:'eyewear',p:349,run:100,left:100,img:'hz-ar-glasses-2',pos:'50% 50%',sz:'one',s:'Carbon-textured temples, amber lenses, heads-up display',d:'AR glasses in a classic aviator shape: matte frame, brushed bar, carbon-textured temples and amber-mirrored lenses with a heads-up display built into the lens and a forward camera in the bridge. They pair with the Hertz CPU Board and the rest of the line. Pre-order.',dt:['Matte frame, brushed metal bridge','Carbon-textured temples','Heads-up display and forward camera in the bridge','Pairs with the Hertz CPU Board and phone','Pre-order. Ships when the run is full'],branded:true,pre:true},
+{id:'ar-goggles',n:'HUD-02 AR Goggles',c:'eyewear',p:449,run:75,left:75,img:'hz-ar-goggles',pos:'50% 50%',sz:'one',s:'Reticle HUD lenses, Mod-Cam bridge mount, amber LEDs',d:'Round goggles with a machined matte frame and heads-up display lenses that show reticle and telemetry readouts. The Mod-Cam clips onto the bridge, amber LEDs on the frame answer to the system, and a stitched leather strap with a brass buckle holds it all. They pair with the Hertz CPU Board. Pre-order.',dt:['Machined matte frame, brass hardware','HUD lenses with reticle and telemetry readouts','Mod-Cam mount on the bridge','Amber LEDs, stitched leather strap, brass buckle','Pairs with the Hertz CPU Board','Pre-order. Ships when the run is full'],branded:true,pre:true},
 {id:'fidget-ray',n:'Fidget Ray MK-IV',c:'tech',p:100,run:500,left:312,img:'hz-ray-mk4',pos:'50% 45%',sz:'one',s:'Laser pointer, NFC, amber LED strips',d:'A frontier-sci-fi sidearm for the desk. Machined metal body with brass knurled controls, amber LED strips, a click-trigger fidget action, a Class 2 laser pointer and a programmable NFC core. Pre-order.',dt:['Class 2 visible laser pointer','Programmable NFC core','Amber LED strips, brass knurled controls','USB-C rechargeable. Pre-order'],branded:true,pre:true},
 {id:'beacon',n:'Telemetry Beacon MK-II',c:'tech',p:795,run:100,left:100,img:'hz-beacon-3',pos:'50% 50%',sz:'one',s:'ESP32 LoRa, Wi-Fi, Bluetooth, RFID and MFA keyfob with camera and mic',d:'A programmable security and telemetry instrument for your belt or lanyard, built on an ESP32. It is a LoRa radio node, a Wi-Fi and Bluetooth gateway with a camera and microphone, an RFID reader and emulator, a USB HID security key, a one-time-password token and a fingerprint-unlocked keyfob in one machined case, with a round amber display and brass controls. Pre-order.',dt:['ESP32 core with Wi-Fi and Bluetooth, open and programmable','Built-in camera and microphone','LoRa radio for long-range, low-power telemetry and messaging','RFID reader and emulator, 125 kHz and 13.56 MHz, programmable credentials','USB HID device class: works as a security key or keystroke token','Built-in MFA: TOTP and HOTP one-time-password token, RSA-style token codes','Fingerprint sensor for biometric unlock, with the template kept on the device','USB-C, open API and programmable firmware. Pre-order'],branded:true,pre:true},
 {id:'modcam',n:'Mod-Cam 4K Beacon Cam',c:'tech',p:395,run:200,left:200,img:'hz-modcam',pos:'50% 50%',sz:'one',s:'Standalone 4K camera with the beacon\'s tech in a smaller case',d:'A compact brushed-metal camera with the same ESP32 brain and radios as the Telemetry Beacon in a much smaller package. Clip it to goggles, glasses, a collar or a strap, and it works with the Hex Nodes, the goggles and the Fidget Ray. Pre-order.',dt:['4K camera and microphone','ESP32 core with Wi-Fi and Bluetooth','LoRa, RFID and MFA token, same as the Telemetry Beacon','Clip mounts for goggles, glasses and apparel','Works with Hex Nodes, goggles and the Fidget Ray','Pre-order'],branded:true,pre:true},
@@ -554,7 +555,22 @@ function renderGrid(){
   $('#grid').innerHTML=list.map(cardHTML).join('');
   const r=byId('fidget-ray');$('#rayLeft').textContent=left(r)+' of '+r.run+' left';
 }
-function setFilter(k){filter=k;renderFilters();renderGrid()}
+function setFilter(k){filter=k;renderFilters();renderGrid();setHash(k==='all'?'collection':k)}
+/* Shareable links: #ar-glasses opens a product, #eyewear (or outer, tops, cargo, tech) opens a filtered collection. */
+function setHash(h){try{if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h)}catch(e){}}
+function route(){
+  const h=decodeURIComponent(location.hash.slice(1));
+  if(!h||h==='studio')return;
+  if(h!=='all'&&CATS.some(c=>c[0]===h)){
+    if(filter!==h){filter=h;renderFilters();renderGrid()}
+    const d=$('#pd');if(d.open)d.close();
+    $('#collection').scrollIntoView();
+  }else if(byId(h)&&!(sel&&$('#pd').open&&sel.id===h)){
+    const p=byId(h);
+    if(filter!=='all'&&filter!==p.c){filter='all';renderFilters();renderGrid()}
+    openProduct(h);
+  }
+}
 
 /* product dialog */
 let sel=null;
@@ -581,6 +597,7 @@ function openProduct(id,keep){
       ${p.pre?'<p class="note">Concept render. This product is in development and ships when its run is full.</p>':''}
     </div></div>`;
   if(!d.open)d.showModal();
+  if(!p.custom)setHash(id);
 }
 function addLine(id,size){
   const p=byId(id);
@@ -689,7 +706,7 @@ renderFilters();renderGrid();renderCart();
 const SYS=[
 {k:'cpu',n:'CPU Board',id:'cpu-board',t:'Hertz CPU Board',d:'The brain. A small ESP32 processor that sits in a pocket or snaps into a garment and links every other piece over Bluetooth, Wi-Fi and LoRa.',l:['Everything']},
 {k:'shades',n:'AR Shades',id:'ar-glasses',t:'HUD-01 AR Glasses',d:'The display. Beacon telemetry, the Mod-Cam feed and system alerts appear in the lens, with a forward camera in the bridge.',l:['CPU Board','Mod-Cam','Beacon']},
-{k:'goggles',n:'Goggles',id:'goggles',t:'Board Racer Goggles',d:'The visor for the road and the track. Amber LEDs on the frame answer to alerts from the board, and the strap takes a Mod-Cam clip.',l:['CPU Board','Mod-Cam']},
+{k:'goggles',n:'AR Goggles',id:'ar-goggles',t:'HUD-02 AR Goggles',d:'The visor for the road and the track. HUD lenses show the board\'s readouts, amber LEDs on the frame answer to alerts, and the Mod-Cam clips onto the bridge.',l:['CPU Board','Mod-Cam']},
 {k:'cam',n:'Mod-Cam',id:'modcam',t:'Mod-Cam 4K Beacon Cam',d:'The eye. Clip it to the shades, goggles or a collar. It carries the beacon\'s radios and streams 4K to the board.',l:['AR Shades','Goggles','CPU Board']},
 {k:'beacon',n:'Beacon',id:'beacon',t:'Telemetry Beacon MK-II',d:'The key. LoRa telemetry, an MFA token and a fingerprint unlock that opens the rest of the system.',l:['CPU Board','AR Shades']},
 {k:'ray',n:'Fidget Ray',id:'fidget-ray',t:'Fidget Ray MK-IV',d:'The remote. Click the trigger or tap its NFC core to switch profiles, and its LED colour follows the system.',l:['CPU Board','Hex Nodes']},
@@ -759,8 +776,9 @@ async function saveCustom(f){
 }
 async function delCustom(id){await idb.del(id);custom=custom.filter(p=>p.id!==id);cart=cart.filter(l=>byId(l.id));saveCart();renderGrid();openStudio()}
 (async()=>{if(await idb.open()){custom=await idb.all();custom.sort((a,b)=>b.id.localeCompare(a.id));cart=cart.filter(l=>byId(l.id));saveCart();renderFilters();renderGrid()}
-  if(location.hash==='#studio')openStudio()})();
-window.addEventListener('hashchange',()=>{if(location.hash==='#studio')openStudio()});
+  if(location.hash==='#studio')openStudio();else route()})();
+window.addEventListener('hashchange',()=>{if(location.hash==='#studio')openStudio();else route()});
+$('#pd').addEventListener('close',()=>{if(sel&&location.hash.slice(1)===sel.id)setHash(filter==='all'?'collection':filter)});
 </script>
 </body>
 </html>
