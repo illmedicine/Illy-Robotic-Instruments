@@ -134,7 +134,9 @@
     }
     .hero-badge:hover { transform: translateY(-4px); }
     .hero-badge img { width: 150px; height: 150px; }
-    .hero-badge .pm-logo { width: 180px; height: 180px; overflow: visible; }
+    .gw-pane { position: relative; width: 260px; height: 230px; overflow: hidden; border-radius: 18px; border: 1px solid var(--line); background: linear-gradient(160deg, #ffffff 0%, #eef4fb 100%); box-shadow: 0 10px 30px rgba(12,26,46,0.06); }
+    .gw-logo { position: absolute; left: 0; top: 0; width: 150px; height: 150px; will-change: transform; filter: drop-shadow(0 0 6px rgba(56,189,248,0.55)); }
+    .gw-arcs { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     @media (min-width: 821px) { .hero-badge.pm-badge { align-self: start; padding-top: 28px; } }
     .hero-badge-title { font-weight: 700; font-size: 1.15rem; margin-top: 4px; }
     .hero-badge-sub { font-size: 0.85rem; color: var(--blue); font-weight: 600; }
@@ -330,7 +332,8 @@
       .hero-grid { grid-template-columns: 1fr; gap: 36px; }
       .hero-badge { justify-self: start; min-width: 0; flex-direction: row; text-align: left; padding: 18px 22px; gap: 16px; }
       .hero-badge img, .echo-logo { width: 84px; height: 84px; }
-      .hero-badge .pm-logo { width: 100px; height: 100px; }
+      .gw-pane { width: 170px; height: 150px; }
+      .gw-logo { width: 96px; height: 96px; }
       .echo-grid .hero-badge { min-width: 0; }
       .hero-badge-title { margin-top: 0; }
       .practice-grid { grid-template-columns: repeat(2, 1fr); }
@@ -395,7 +398,10 @@
           </div>
         </div>
         <a class="hero-badge pm-badge" href="/PlatformManager/" aria-label="Platform Manager SE Pro, now featured on the Microsoft App Store">
-          <svg class="pm-logo" viewBox="-6 -6 60 60" width="180" height="180" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g><animateTransform attributeName="transform" type="rotate" from="0 24 24" to="360 24 24" dur="16s" repeatCount="indefinite"/><rect x="4" y="4" width="18" height="18" rx="2" fill="#0f6cbd"/><rect x="26" y="4" width="18" height="18" rx="2" fill="#2b88d8"/><rect x="4" y="26" width="18" height="18" rx="2" fill="#84c341"/><rect x="26" y="26" width="18" height="18" rx="2" fill="#9db7d2"/></g></svg>
+          <div class="gw-pane" aria-hidden="true">
+            <svg class="gw-logo" viewBox="-6 -6 60 60" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" style="transform: translate(55px, 40px)"><g><rect x="4" y="4" width="18" height="18" rx="2" fill="#0f6cbd"/><rect x="26" y="4" width="18" height="18" rx="2" fill="#2b88d8"/><rect x="4" y="26" width="18" height="18" rx="2" fill="#84c341"/><rect x="26" y="26" width="18" height="18" rx="2" fill="#9db7d2"/></g></svg>
+            <svg class="gw-arcs" xmlns="http://www.w3.org/2000/svg"><g class="gw-sparks"></g></svg>
+          </div>
           <span class="hero-badge-title">Platform Manager</span>
           <span class="hero-badge-sub">SE Pro · Featured on the Microsoft App Store</span>
         </a>
@@ -881,6 +887,104 @@
         show(0);
         restart();
       });
+    })();
+  </script>
+  <script>
+    /* Bouncing electric discharge: the Platform Manager logo wanders the pane at random, turning and
+       changing speed, reflects off the pane walls, and throws crackling arcs when it hits a wall. */
+    (function () {
+      const pane = document.querySelector('.gw-pane');
+      if (!pane || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const logo = pane.querySelector('.gw-logo');
+      const sparks = pane.querySelector('.gw-sparks');
+      const arcs = pane.querySelector('.gw-arcs');
+      const NS = 'http://www.w3.org/2000/svg';
+      const rnd = (a, b) => a + Math.random() * (b - a);
+      let W = 0, H = 0, S = 0, x = 0, y = 0, heading = 0, speed = 240, turnIn = 0, speedIn = 0, lastT = 0;
+
+      function measure() {
+        W = pane.clientWidth;
+        H = pane.clientHeight;
+        S = logo.getBoundingClientRect().width || 150;
+        arcs.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      }
+
+      function zig(x1, y1, x2, y2, amp) {
+        const n = Math.max(4, Math.round(Math.hypot(x2 - x1, y2 - y1) / 16));
+        let d = `M${x1.toFixed(1)} ${y1.toFixed(1)}`;
+        for (let i = 1; i < n; i++) {
+          const t = i / n;
+          d += ` L${(x1 + (x2 - x1) * t + rnd(-amp, amp)).toFixed(1)} ${(y1 + (y2 - y1) * t + rnd(-amp, amp)).toFixed(1)}`;
+        }
+        return d + ` L${x2.toFixed(1)} ${y2.toFixed(1)}`;
+      }
+
+      function discharge(x1, y1, x2, y2) {
+        const g = document.createElementNS(NS, 'g');
+        const d = zig(x1, y1, x2, y2, rnd(6, 14));
+        const glow = document.createElementNS(NS, 'path');
+        glow.setAttribute('d', d);
+        glow.setAttribute('fill', 'none');
+        glow.setAttribute('stroke', '#38bdf8');
+        glow.setAttribute('stroke-width', '4');
+        glow.setAttribute('stroke-opacity', '0.5');
+        glow.setAttribute('stroke-linejoin', 'round');
+        const core = glow.cloneNode();
+        core.setAttribute('stroke', '#e0f7ff');
+        core.setAttribute('stroke-width', '1.6');
+        core.setAttribute('stroke-opacity', '1');
+        g.append(glow, core);
+        sparks.append(g);
+        setTimeout(() => g.remove(), rnd(90, 200));
+      }
+
+      function burst(cx, cy, n) {
+        for (let i = 0; i < n; i++) {
+          const a = rnd(0, Math.PI * 2);
+          const r = rnd(S * 0.5, Math.max(W, H));
+          discharge(cx, cy,
+            Math.min(W, Math.max(0, cx + Math.cos(a) * r)),
+            Math.min(H, Math.max(0, cy + Math.sin(a) * r)));
+        }
+      }
+
+      function frame(t) {
+        if (!lastT) lastT = t;
+        const dt = Math.min(0.05, (t - lastT) / 1000);
+        lastT = t;
+        const maxX = W - S, maxY = H - S;
+
+        turnIn -= dt * 1000;
+        speedIn -= dt * 1000;
+        if (turnIn <= 0) { heading += rnd(-2.4, 2.4); turnIn = rnd(260, 1000); }
+        if (speedIn <= 0) { speed = rnd(120, 400); speedIn = rnd(200, 700); }
+
+        x += Math.cos(heading) * speed * dt;
+        y += Math.sin(heading) * speed * dt;
+
+        let hit = false;
+        if (x < 0) { x = -x; heading = Math.PI - heading; hit = true; }
+        if (x > maxX) { x = 2 * maxX - x; heading = Math.PI - heading; hit = true; }
+        if (y < 0) { y = -y; heading = -heading; hit = true; }
+        if (y > maxY) { y = 2 * maxY - y; heading = -heading; hit = true; }
+        x = Math.min(maxX, Math.max(0, x));
+        y = Math.min(maxY, Math.max(0, y));
+
+        logo.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+
+        const cx = x + S / 2, cy = y + S / 2;
+        if (hit) burst(cx, cy, 2 + Math.floor(Math.random() * 3));
+        else if (Math.random() < dt * 1.4) burst(cx, cy, 1);
+
+        requestAnimationFrame(frame);
+      }
+
+      measure();
+      x = (W - S) / 2;
+      y = (H - S) / 2;
+      heading = rnd(0, Math.PI * 2);
+      window.addEventListener('resize', measure);
+      requestAnimationFrame(frame);
     })();
   </script>
 </body>
