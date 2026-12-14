@@ -262,6 +262,13 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
 @media (max-width:900px){.sys-grid{grid-template-columns:1fr;gap:28px}}
 @media (max-width:560px){.sys-node{width:68px;height:68px;font-size:.74rem}.sys-node.center{width:86px;height:86px;font-size:.9rem}}
 @media (prefers-reduced-motion:reduce){.sys-map line.on{animation:none}}
+.mesh{background:var(--graphite);border-block:1px solid var(--line)}
+.mesh-steps{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin:0}
+.mesh-steps li{background:var(--ink);padding:26px 24px;margin:0;max-width:none}
+.mesh-steps .n{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;color:var(--signal)}
+.mesh-steps h3{font-size:1.9rem;margin:8px 0 10px}
+.mesh-steps p{color:#cfcbc2;margin:0;font-size:.98rem}
+@media (max-width:820px){.mesh-steps{grid-template-columns:1fr}}
 .stripe{height:4px;background:linear-gradient(90deg,#b22234 0 33.34%,#ece8df 33.34% 66.67%,#2b4c9b 66.67%)}
 .crew{background:var(--graphite);border-block:1px solid var(--line)}
 .crew-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
@@ -315,6 +322,7 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
       <a href="#collection">Collection</a>
       <a href="#crew">Who it's for</a>
       <a href="#system">System</a>
+      <a href="#mesh">Authentic</a>
       <a href="#ray">Fidget Ray</a>
       <a href="#story">Story</a>
       <a href="#instruments">Instruments</a>
@@ -395,6 +403,21 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
       <div class="sys-map" id="sysMap" aria-label="Hertz System map"></div>
       <div class="sys-info" id="sysInfo" aria-live="polite"></div>
     </div>
+  </div>
+</section>
+
+<section class="mesh" id="mesh">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><span class="eyebrow">Proof of piece</span><h2>Every piece<br>knows it is real.</h2></div>
+      <p>Matte Hertz is built around a wearable mesh. Each garment and each device carries a Hex Node with its own serial and edition number, talks to the pieces around it, and can be checked for authenticity.</p>
+    </div>
+    <ol class="mesh-steps">
+      <li><span class="n">01</span><h3>Sewn in</h3><p>A Hex Node goes into the lining of every garment and the case of every device. It holds one serial number and one edition number, and no two are alike.</p></li>
+      <li><span class="n">02</span><h3>Talks to the mesh</h3><p>Worn pieces find each other over Bluetooth and LoRa through the Hertz CPU Board, so the system knows what you have on and what each piece can do.</p></li>
+      <li><span class="n">03</span><h3>Proves itself</h3><p>Tap a piece to a phone or the board and it answers with its edition record, so a genuine Matte Hertz piece can be told from a copy.</p></li>
+    </ol>
+    <p class="note" style="margin-top:22px">Concept system. Verification is in development and no piece ships with it yet.</p>
   </div>
 </section>
 
@@ -492,7 +515,7 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const CATS=[['all','All'],['outer','Jackets'],['tops','Knits & tops'],['cargo','Cargos'],['eyewear','Goggles & glasses'],['tech','Instruments & tech']];
+const CATS=[['all','All'],['outer','Jackets'],['tops','Knits & tops'],['cargo','Cargos'],['eyewear','Goggles & glasses'],['wear','Wearables & carry'],['tech','Instruments & tech']];
 const SZ={top:['S','M','L','XL','XXL'],waist:['30','32','34','36','38'],boot:['US 8','US 9','US 10','US 11','US 12','US 13'],one:['One size']};
 const P=[
 {id:'board-racer',n:'Board Racer Jacket',c:'outer',p:495,run:150,left:37,img:'hz-jacket-board-racer',pos:'50% 45%',sz:'top',s:'Matte black leather, asymmetric zip, amber LED strip',d:'The signature piece. A close-cut matte black leather racer with an offset brass zip, quilted shoulder and arm panels, a snap collar and a slim amber LED strip across the shoulder. Short in the body, so it never rides up on a low reach.',dt:['Full-grain leather, matte black finish','Antique-brass zips, snap collar, zipped cuffs','Amber LED shoulder strip','Cut: slim, shoulder-fitted, shortened waist'],branded:true},
@@ -509,6 +532,12 @@ const P=[
 {id:'goggles',n:'Board Racer Goggles',c:'eyewear',p:220,run:300,left:143,img:'hz-goggles',pos:'50% 50%',sz:'one',s:'Matte black frame, brass details, amber LEDs',d:'Round goggles with a matte black machined frame, smoked lenses with fine reticle markings, brass hardware and small amber LEDs, on a stitched black leather strap.',dt:['Machined matte frame, brass screws','Smoked lens with reticle markings','Amber LEDs, stitched leather strap','One size, adjustable buckle'],branded:true},
 {id:'ar-glasses',n:'HUD-01 AR Glasses',c:'eyewear',p:349,run:100,left:100,img:'hz-ar-glasses-2',pos:'50% 50%',sz:'one',s:'Carbon-textured temples, amber lenses, heads-up display',d:'AR glasses in a classic aviator shape: matte frame, brushed bar, carbon-textured temples and amber-mirrored lenses with a heads-up display built into the lens and a forward camera in the bridge. They pair with the Hertz CPU Board and the rest of the line. Pre-order.',dt:['Matte frame, brushed metal bridge','Carbon-textured temples','Heads-up display and forward camera in the bridge','Pairs with the Hertz CPU Board and phone','Pre-order. Ships when the run is full'],branded:true,pre:true},
 {id:'ar-goggles',n:'HUD-02 AR Goggles',c:'eyewear',p:449,run:75,left:75,img:'hz-ar-goggles',pos:'50% 50%',sz:'one',s:'Reticle HUD lenses, Mod-Cam bridge mount, amber LEDs',d:'Round goggles with a machined matte frame and heads-up display lenses that show reticle and telemetry readouts. The Mod-Cam clips onto the bridge, amber LEDs on the frame answer to the system, and a stitched leather strap with a brass buckle holds it all. They pair with the Hertz CPU Board. Pre-order.',dt:['Machined matte frame, brass hardware','HUD lenses with reticle and telemetry readouts','Mod-Cam mount on the bridge','Amber LEDs, stitched leather strap, brass buckle','Pairs with the Hertz CPU Board','Pre-order. Ships when the run is full'],branded:true,pre:true},
+{id:'tumbler',n:'Telemetry Tumbler MK-I',c:'wear',p:95,run:200,left:200,img:'hz-tumbler',pos:'50% 50%',sz:'one',s:'Amber readout, brass lock cap, paracord lanyard',d:'A matte black tumbler with a round amber display for temperature and volume, a battery indicator, a brass-trimmed lock cap and a paracord lanyard. Carries a Hex Node and joins the Hertz mesh. Pre-order.',dt:['Round amber display: temperature and volume','Brass-trimmed lock cap, paracord lanyard','Battery indicator on the display','Hex Node inside for authenticity','Pre-order. Ships when the run is full'],branded:true,pre:true},
+{id:'wallet',n:'EDC-01 Smart Wallet',c:'wear',p:165,run:250,left:250,img:'hz-wallet',pos:'50% 50%',sz:'one',s:'Leather and machined metal, brushed money clip',d:'A slim wallet in black leather and machined matte metal with a brushed steel money clip and a small amber status light. Carries a Hex Node and joins the Hertz mesh. Pre-order.',dt:['Black leather insert, machined matte frame','Brushed steel money clip','Amber status light','Hex Node inside for authenticity','Pre-order. Ships when the run is full'],branded:true,pre:true},
+{id:'chronograph',n:'Hertz Chronograph',c:'wear',p:795,run:100,left:100,img:'hz-chrono',pos:'50% 50%',sz:'one',s:'Machined black case, amber dial, leather strap',d:'A chronograph in a machined black octagonal case with brass crown and pushers, an amber dial with a live waveform sub-dial, and a perforated black leather strap with amber stitching. Carries a Hex Node and pairs with the Hertz CPU Board. Pre-order.',dt:['Machined black case, brass crown and pushers','Amber dial with waveform sub-dial','Perforated leather strap, amber stitching','Pairs with the Hertz CPU Board','Pre-order. Ships when the run is full'],branded:true,pre:true},
+{id:'ring',n:'Hertz NFC Ring',c:'wear',p:349,run:150,left:150,img:'hz-ring',pos:'50% 50%',sz:'one',s:'Matte black, brass inlay, amber status light',d:'A matte black ring with a brass inlay band, an amber status light and circuit-pattern etching on the inner face. NFC inside, with its own Hex Node identity on the Hertz mesh. Pre-order.',dt:['Matte black band, brass inlay','Amber status light','NFC and a Hex Node inside','Circuit etching on the inner face','Pre-order. Ships when the run is full'],branded:true,pre:true},
+{id:'cuff',n:'Telemetry Cuff MK-1',c:'wear',p:395,run:100,left:100,img:'hz-cuff',pos:'50% 50%',sz:'one',s:'Link cuff, leather lining, amber readout',d:'A matte black link cuff lined in leather, with brass knurled adjusters and a curved amber display for readouts from the rest of the system. Carries a Hex Node and joins the Hertz mesh. Pre-order.',dt:['Matte black links, leather lining','Brass knurled adjusters','Curved amber readout display','Hex Node inside for authenticity','Pre-order. Ships when the run is full'],branded:true,pre:true},
+{id:'pendant',n:'IoT Pendant Amulet MK-1',c:'wear',p:275,run:150,left:150,img:'hz-pendant',pos:'50% 50%',sz:'one',s:'Brass bezel, radar-style display, braided cord',d:'An octagonal machined pendant with a brass bezel, a domed crystal over a radar-style amber display, knurled brass studs and a braided cord. Carries a Hex Node and joins the Hertz mesh. Pre-order.',dt:['Machined octagonal case, brass bezel','Domed crystal over an amber display','Knurled brass studs, braided cord','Hex Node inside for authenticity','Pre-order. Ships when the run is full'],branded:true,pre:true},
 {id:'fidget-ray',n:'Fidget Ray MK-IV',c:'tech',p:100,run:500,left:312,img:'hz-ray-mk4',pos:'50% 45%',sz:'one',s:'Laser pointer, NFC, amber LED strips',d:'A frontier-sci-fi sidearm for the desk. Machined metal body with brass knurled controls, amber LED strips, a click-trigger fidget action, a Class 2 laser pointer and a programmable NFC core. Pre-order.',dt:['Class 2 visible laser pointer','Programmable NFC core','Amber LED strips, brass knurled controls','USB-C rechargeable. Pre-order'],branded:true,pre:true},
 {id:'beacon',n:'Telemetry Beacon MK-II',c:'tech',p:795,run:100,left:100,img:'hz-beacon-3',pos:'50% 50%',sz:'one',s:'ESP32 LoRa, Wi-Fi, Bluetooth, RFID and MFA keyfob with camera and mic',d:'A programmable security and telemetry instrument for your belt or lanyard, built on an ESP32. It is a LoRa radio node, a Wi-Fi and Bluetooth gateway with a camera and microphone, an RFID reader and emulator, a USB HID security key, a one-time-password token and a fingerprint-unlocked keyfob in one machined case, with a round amber display and brass controls. Pre-order.',dt:['ESP32 core with Wi-Fi and Bluetooth, open and programmable','Built-in camera and microphone','LoRa radio for long-range, low-power telemetry and messaging','RFID reader and emulator, 125 kHz and 13.56 MHz, programmable credentials','USB HID device class: works as a security key or keystroke token','Built-in MFA: TOTP and HOTP one-time-password token, RSA-style token codes','Fingerprint sensor for biometric unlock, with the template kept on the device','USB-C, open API and programmable firmware. Pre-order'],branded:true,pre:true},
 {id:'modcam',n:'Mod-Cam 4K Beacon Cam',c:'tech',p:395,run:200,left:200,img:'hz-modcam',pos:'50% 50%',sz:'one',s:'Standalone 4K camera with the beacon\'s tech in a smaller case',d:'A compact brushed-metal camera with the same ESP32 brain and radios as the Telemetry Beacon in a much smaller package. Clip it to goggles, glasses, a collar or a strap, and it works with the Hex Nodes, the goggles and the Fidget Ray. Pre-order.',dt:['4K camera and microphone','ESP32 core with Wi-Fi and Bluetooth','LoRa, RFID and MFA token, same as the Telemetry Beacon','Clip mounts for goggles, glasses and apparel','Works with Hex Nodes, goggles and the Fidget Ray','Pre-order'],branded:true,pre:true},
@@ -595,6 +624,7 @@ function openProduct(id,keep){
       <button class="btn solid" id="pdAdd" style="justify-content:center" ${l===0?'disabled':''}>${l===0?'Retired':'Add to bag'}</button>
       ${p.ref?'<p class="note">Reference photo. Studio shots of the finished product are in production.</p>':''}
       ${p.pre?'<p class="note">Concept render. This product is in development and ships when its run is full.</p>':''}
+      <p class="note"><b>Proof of piece.</b> Edition No. ${String(p.run-l+1).padStart(3,'0')} is meant to carry a Hex Node that the Hertz mesh can verify. In development.</p>
     </div></div>`;
   if(!d.open)d.showModal();
   if(!p.custom)setHash(id);
@@ -711,7 +741,7 @@ const SYS=[
 {k:'beacon',n:'Beacon',id:'beacon',t:'Telemetry Beacon MK-II',d:'The key. LoRa telemetry, an MFA token and a fingerprint unlock that opens the rest of the system.',l:['CPU Board','AR Shades']},
 {k:'ray',n:'Fidget Ray',id:'fidget-ray',t:'Fidget Ray MK-IV',d:'The remote. Click the trigger or tap its NFC core to switch profiles, and its LED colour follows the system.',l:['CPU Board','Hex Nodes']},
 {k:'apparel',n:'Apparel',id:'board-racer',t:'Jackets and knits',d:'The skin. The board drives the amber LED strips on the jackets and hoods, and a Hex Node in the sleeve tells it which garment you are wearing.',l:['CPU Board','Hex Nodes']},
-{k:'hex',n:'Hex Nodes',id:'hex-nodes',t:'NFC Hex Nodes',d:'The tags. Stick or sew one onto any piece and tap it to the board. The system learns what you have on and what it can do.',l:['CPU Board','Apparel','Fidget Ray']}
+{k:'hex',n:'Hex Nodes',id:'hex-nodes',t:'NFC Hex Nodes',d:'The identity. Sewn into every garment and built into every device, it holds the piece\'s serial and edition number. Tap it to the board and the mesh checks it is genuine and learns what you have on.',l:['CPU Board','Apparel','Fidget Ray']}
 ];
 let sysOn='cpu';
 function drawSys(){
