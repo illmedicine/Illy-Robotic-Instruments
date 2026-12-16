@@ -1,0 +1,19 @@
+# Illy Robotic Instruments
+
+> Illy Robotic Instruments designs, builds and publishes Microsoft solutions for Microsoft 365 administration, vendor and licence contract management and AI governance, and builds IoT products and wearables. It was founded by DeMarkus Wilson (DeMarkus Darnell Wilson), Founder and Chief Visionary Architect. Platform Manager SE Pro is featured on the Microsoft App Store, and Illy Robotic Instruments is an official Microsoft partner.
+
+## Key pages
+- [Illy Robotic Instruments home](https://www.illyrobotic-ai.com/): Microsoft 365, AI governance, licensing and IoT.
+- [Platform Manager SE Pro](https://www.illyrobotic-ai.com/PlatformManager/): Control plane for Microsoft 365, Power Platform, Fabric and Copilot. Microsoft Store: https://apps.microsoft.com/detail/9phr976qbhkz
+- [Echo Vue](https://www.illyrobotic-ai.com/EchoVue/): Privacy-first IoT environment sensing from existing WiFi, with no cameras.
+- [Matte Hertz](https://www.illyrobotic-ai.com/matte-hertz/): Fitted leather and knit gear plus ESP32, LoRa and NFC wearables, in numbered limited runs.
+- [Founder: DeMarkus Wilson](https://www.illyrobotic-ai.com/founder-insights/): Founder and Chief Visionary Architect, Buffalo-born Full Stack AI Engineer and Cloud Solutions Architect.
+- [Robotics](https://www.illyrobotic-ai.com/Robotics/): Live Unitree G1 humanoid robot demonstrations.
+- [IRAI Academy](https://www.illyrobotic-ai.com/irai/): AI orchestration and AI-driven SDLC training.
+- [Human Equity White Paper](https://www.illyrobotic-ai.com/whitepaper/)
+
+## Names
+Illy Robotic Instruments is also written Illy Robotics, Illy Robotic and IRAI. The founder's name is written DeMarkus Wilson and Demarkus Wilson.
+
+## Sitemap
+https://www.illyrobotic-ai.com/sitemap.xml
