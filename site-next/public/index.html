@@ -299,23 +299,63 @@
     .shelf-name { margin: 4px 0 0; font-size: 1.5rem; font-weight: 650; line-height: 1.1; color: #fff; }
     .shelf-blurb { margin: 0; font-size: 0.98rem; line-height: 1.55; color: rgba(255,255,255,0.88); }
     .shelf-buy {
-      margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 999px;
-      background: #8ff3ff; color: #00131a; font-weight: 650; text-decoration: none; transition: background 0.2s;
+      position: relative; isolation: isolate; overflow: hidden; margin-top: auto; align-self: flex-start;
+      display: inline-flex; align-items: center; gap: 12px; padding: 14px 22px 14px 24px; border-radius: 12px;
+      font: 700 0.78rem/1 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0.24em; text-transform: uppercase;
+      text-decoration: none; color: #e9fdff;
+      background: linear-gradient(135deg, #0c2d3a 0%, #06141d 100%);
+      border: 1px solid rgba(143,243,255,0.6);
+      box-shadow: inset 0 0 22px rgba(143,243,255,0.14), 0 0 22px -6px rgba(143,243,255,0.55);
+      animation: buy-pulse 2.6s ease-out infinite;
+      transition: background 0.25s, color 0.25s, transform 0.15s;
     }
-    .shelf-buy:hover { background: #fff; }
+    .shelf-buy::before {
+      content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      background: linear-gradient(105deg, transparent 35%, rgba(143,243,255,0.6) 50%, transparent 65%);
+      transform: translateX(-130%); animation: buy-sheen 3s ease-in-out infinite;
+    }
+    .shelf-buy .arr { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; animation: buy-nudge 1.4s ease-in-out infinite; }
+    .shelf-buy:hover { background: #8ff3ff; color: #00131a; transform: translateY(-1px); }
+    .shelf-buy:active { transform: translateY(1px); }
     .shelf-buy:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-    .shelf-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start; }
-    .shelf-chip {
-      display: flex; align-items: center; gap: 8px; text-align: left; font: inherit; font-size: 0.86rem; font-weight: 600; color: #0c1a2e;
-      background: #fff; border: 1px solid rgba(12,26,46,0.14); border-radius: 10px; padding: 8px 10px; cursor: pointer; transition: all 0.15s;
-      min-width: 0;
+    @keyframes buy-sheen { 0%, 45% { transform: translateX(-130%); } 100% { transform: translateX(130%); } }
+    @keyframes buy-pulse {
+      0% { box-shadow: inset 0 0 22px rgba(143,243,255,0.14), 0 0 0 0 rgba(143,243,255,0.5); }
+      70%, 100% { box-shadow: inset 0 0 22px rgba(143,243,255,0.14), 0 0 0 14px rgba(143,243,255,0); }
     }
-    .shelf-chip img { width: 22px; height: 22px; object-fit: contain; flex: 0 0 auto; }
-    .shelf-chip .num { font: 500 0.64rem ui-monospace, "Cascadia Mono", Consolas, monospace; color: #3b6fb0; letter-spacing: 0.06em; }
-    .shelf-chip:hover { border-color: #3b6fb0; }
-    .shelf-chip[aria-pressed="true"] { background: #0c1a2e; color: #fff; border-color: #0c1a2e; }
-    .shelf-chip[aria-pressed="true"] .num { color: #8ff3ff; }
+    @keyframes buy-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+    .shelf-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: start; }
+    .shelf-chip {
+      position: relative; isolation: isolate; overflow: hidden; min-width: 0;
+      display: flex; align-items: center; gap: 10px; text-align: left; font: inherit; font-size: 0.86rem; font-weight: 650; color: #14202b;
+      padding: 9px 12px 9px 10px; border-radius: 9px; cursor: pointer; border: 1px solid #7d8a96;
+      background: linear-gradient(180deg, #fbfdfe 0%, #dfe6ec 40%, #bfcad4 58%, #e6edf2 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(20,30,40,0.35), 0 2px 3px rgba(15,25,35,0.28), 0 8px 14px -8px rgba(15,25,35,0.5);
+      transition: transform 0.12s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+    .shelf-chip::before {
+      content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+      background: repeating-linear-gradient(90deg, rgba(255,255,255,0.09) 0 1px, rgba(0,0,0,0.025) 1px 2px, transparent 2px 4px);
+    }
+    .shelf-chip::after {
+      content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.8) 50%, transparent 70%);
+      transform: translateX(-120%); transition: transform 0.6s ease;
+    }
+    .shelf-chip > * { position: relative; }
+    .shelf-chip img { width: 22px; height: 22px; object-fit: contain; flex: 0 0 auto; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.25)); }
+    .shelf-chip .num { font: 600 0.64rem ui-monospace, "Cascadia Mono", Consolas, monospace; color: #41556a; letter-spacing: 0.06em; }
+    .shelf-chip:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(20,30,40,0.35), 0 4px 8px -3px rgba(15,25,35,0.35), 0 12px 18px -10px rgba(15,25,35,0.55); }
+    .shelf-chip:hover::after { transform: translateX(120%); }
+    .shelf-chip:active { transform: translateY(1px); box-shadow: inset 0 2px 4px rgba(10,20,30,0.45), inset 0 -1px 0 rgba(255,255,255,0.4); }
     .shelf-chip:focus-visible { outline: 2px solid #3b6fb0; outline-offset: 2px; }
+    .shelf-chip[aria-pressed="true"] {
+      color: #e8f7fb; border-color: #8ff3ff;
+      background: linear-gradient(180deg, #6b7a88 0%, #33414e 46%, #1c262f 54%, #3d4b58 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), inset 0 0 0 1px rgba(143,243,255,0.35), 0 0 18px -4px rgba(143,243,255,0.6);
+    }
+    .shelf-chip[aria-pressed="true"] .num { color: #8ff3ff; }
+    .shelf-chip[aria-pressed="true"]::before { background: repeating-linear-gradient(90deg, rgba(255,255,255,0.07) 0 1px, transparent 1px 3px); }
     @media (max-width: 900px) { .shelf-side { grid-template-columns: 1fr; } }
     @media (max-width: 520px) {
       .shelf-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -796,7 +836,7 @@
                 </div>
               </div>
               <p class="shelf-blurb" id="shelf-blurb"></p>
-              <a class="shelf-buy" id="shelf-checkout" href="#">Checkout →</a>
+              <a class="shelf-buy" id="shelf-checkout" href="#"><span>Visit</span><svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9.5M9 4.5 12.5 8 9 11.5"/></svg></a>
             </article>
             <div class="shelf-list" id="shelf-list" role="group" aria-label="Products"></div>
           </div>

@@ -18,7 +18,7 @@
   var SC = 2.3, FLOOR = 384;
   var R = 8, L = 38, TORSO = 40, NECK = 4, PHONE = 19;     // wheel radius, leg, torso, neck, phone (cm)
   var DOCK = { back: -60, fwd: 130 };                        // head reach relative to the torso, degrees; + tilts toward the shelf
-  var RANGE = 420;                                           // the camera sees about 183 cm (420 px) along the corridor
+  var RANGE = 2000;                                          // the laser spans the whole corridor, so every product is in range
   var VIEW_X0 = -600, VIEW_W = 1200, VIEW_H = 420;           // the whole corridor is on screen at once
 
   // Joint angles per posture. s = shin, t = thigh, q = torso lean, a1/a2 = arm joints.
@@ -315,7 +315,7 @@
       logoEl.src = P.logo;
       logoEl.alt = '';
       buyEl.href = P.href;
-      buyEl.setAttribute('aria-label', 'Checkout ' + P.name);
+      buyEl.setAttribute('aria-label', 'Visit ' + P.name);
       if (/^https?:\/\//.test(P.href)) { buyEl.target = '_blank'; buyEl.rel = 'noopener'; }
       else { buyEl.removeAttribute('target'); buyEl.removeAttribute('rel'); }
 
