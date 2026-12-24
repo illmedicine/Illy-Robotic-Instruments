@@ -69,7 +69,11 @@
     { name: 'WorldSAR', cat: 'Emergency tech · open data', href: 'https://illmedicine.github.io/IR-SAR-VUE/', logo: 'assets/products/worldsar.png',
       blurb: 'Emergency technology built on open data.' },
     { name: 'Web Designs', cat: 'Studio service', href: '/web-designs/', logo: 'assets/products/webdesigns.png',
-      blurb: 'Web design and marketing services.' }
+      blurb: 'Web design and marketing services.' },
+    { name: 'Platform Manager', cat: 'Microsoft 365 control plane', href: '/PlatformManager/', logo: '/PlatformManager/assets/img/favicon.svg',
+      blurb: 'Connects the APIs behind Microsoft 365, Power Platform, Fabric and Copilot. Answers questions about usage, licences and spend.' },
+    { name: 'Echo Vue', cat: 'Privacy-first room sensing', href: '/EchoVue/', logo: '/assets/echo-vue/favicon.svg',
+      blurb: 'Anonymised room occupancy from the WiFi a building already has. No cameras.' }
   ];
 
   // Product i sits in SLOTS[i]: the left bank's steps first (near to far), then the right bank's.
@@ -77,6 +81,9 @@
   for (var li = 0; li < LEFT_STEPS; li++) SLOTS.push({ side: -1, x: -(STEP_X0 + STEP_DX * li), cm: 24 + 18 * li });
   for (var ri = 0; ri < RIGHT_STEPS; ri++) SLOTS.push({ side: 1, x: STEP_X0 + STEP_DX * ri, cm: 33 + 18 * ri });
   SLOTS.forEach(function (s) { s.y = FLOOR - s.cm * SC; });
+  // Drone pedestals hover over the walking corridor, where the robot can lock on from above its head.
+  var DRONE_BASE = [{ x: -70, y: 140 }, { x: 80, y: 170 }];
+  DRONE_BASE.forEach(function (b) { SLOTS.push({ side: 0, drone: true, cm: 150, base: b, x: b.x, y: b.y }); });
 
   function rad(d) { return d * Math.PI / 180; }
   function deg(r) { return r * 180 / Math.PI; }
@@ -109,7 +116,7 @@
     var rel = wrap(want - p.q);
     var held = Math.max(DOCK.back, Math.min(DOCK.fwd, rel));
     var tooFar = worldLx > RANGE;
-    return { abs: p.q + held, reach: Math.abs(rel - held) < 1 && !tooFar && worldLx >= MIN_SIGHT, far: tooFar, dev: Math.abs(rel - held) };
+    return { abs: p.q + held, reach: Math.abs(rel - held) < 1 && !tooFar && (T.drone || worldLx >= MIN_SIGHT), far: tooFar, dev: Math.abs(rel - held) };
   }
 
   // How far the robot may walk in a posture.
@@ -178,7 +185,7 @@
     }
 
     // Bleachers: a block under each step, drawn far to near so the nearer steps sit in front.
-    var order = SLOTS.map(function (s, i) { return i; }).sort(function (a, b) { return Math.abs(SLOTS[b].x) - Math.abs(SLOTS[a].x); });
+    var order = SLOTS.map(function (s, i) { return i; }).filter(function (i) { return !SLOTS[i].drone; }).sort(function (a, b) { return Math.abs(SLOTS[b].x) - Math.abs(SLOTS[a].x); });
     order.forEach(function (i) {
       var s = SLOTS[i];
       var top = s.y + 31;                                     // the top of the step, under the product's plate
@@ -261,7 +268,29 @@
       }
     }
 
+    // Drone pedestals: a small drone holds a platform with its mini logo, which turns with the logo's own animation.
+    var droneG = el('g', {});
+    function buildDrone(i, s) {
+      var g = el('g', { class: 'slot drone' }, droneG);
+      s.g = g;
+      g.setAttribute('transform', 'translate(' + s.x + ' ' + s.y + ')');
+      el('line', { x1: -22, y1: -30, x2: -40, y2: -52, stroke: 'rgba(143,243,255,0.55)', 'stroke-width': 1.4 }, g);
+      el('line', { x1: 22, y1: -30, x2: 40, y2: -52, stroke: 'rgba(143,243,255,0.55)', 'stroke-width': 1.4 }, g);
+      el('ellipse', { cx: -40, cy: -54, rx: 15, ry: 3.2, class: 'rotor', fill: 'rgba(143,243,255,0.18)', stroke: '#8ff3ff', 'stroke-width': 0.8 }, g);
+      el('ellipse', { cx: 40, cy: -54, rx: 15, ry: 3.2, class: 'rotor', fill: 'rgba(143,243,255,0.18)', stroke: '#8ff3ff', 'stroke-width': 0.8 }, g);
+      el('rect', { x: -12, y: -38, width: 24, height: 8, rx: 3, fill: '#0f1820', stroke: 'rgba(190,215,235,0.55)' }, g);
+      el('rect', { x: -31, y: -31, width: 62, height: 62, rx: 8, class: 'plate' }, g);
+      el('image', { href: PRODUCTS[i].logo, x: -26, y: -26, width: 52, height: 52, preserveAspectRatio: 'xMidYMid meet' }, g);
+      var hit = el('rect', { x: -31, y: -31, width: 62, height: 62, fill: 'rgba(0,0,0,0)', class: 'hit drone-hit' }, g);
+      hit.addEventListener('click', function () {
+        if (suppressClick) return;
+        lock(i);
+        stage.focus({ preventScroll: true });
+      });
+      return g;
+    }
     var slotEls = SLOTS.map(function (s, i) {
+      if (s.drone) return buildDrone(i, s);
       var g = el('g', { class: 'slot' }, staticG);
       buildCircuit(g, i, s);
       el('rect', { x: s.x - 31, y: s.y - 31, width: 62, height: 62, rx: 8, class: 'plate' }, g);
@@ -455,6 +484,7 @@
       var dt = lastNow === null ? 0.016 : Math.min(0.05, (now - lastNow) / 1000);
       lastNow = now;
       var moving = false;
+      if (T.drone) moving = true;                              // a locked drone keeps moving, so the head keeps tracking it
       // a jump: impulses (a second one for a double hop), gravity, and a flip that turns once in the air
       if (jumping) {
         var air = (now - jumpT0) / 1000;
@@ -656,7 +686,8 @@
     stage.addEventListener('pointerdown', function (e) {
       if (e.button !== undefined && e.button !== 0) return;
       var w = worldAt(e);
-      press = { id: e.pointerId, x: e.clientX, y: e.clientY, body: inBody(w) && w.y >= 150, dragging: false, vertical: false };
+      var onDrone = !!(e.target && e.target.classList && e.target.classList.contains('drone-hit'));
+      press = { id: e.pointerId, x: e.clientX, y: e.clientY, body: !onDrone && inBody(w) && w.y >= 150, dragging: false, vertical: false };
     });
     stage.addEventListener('pointermove', function (e) {
       if (!press || press.id !== e.pointerId) return;
@@ -746,6 +777,32 @@
     // The hangar loop plays behind the shelf; reduced motion holds it still on its poster frame.
     var bg = document.getElementById('shelf-bg');
     if (bg) { if (reduce) bg.pause(); else { var pl = bg.play(); if (pl && pl.catch) pl.catch(function () {}); } }
+    // The wind: each drone drifts at random with a gentle bob. A locked drone is tracked by the robot's head.
+    var droneIdx = [];
+    SLOTS.forEach(function (s, i) { if (s.drone) droneIdx.push(i); });
+    var windState = droneIdx.map(function (i, k) { return { i: i, ox: 0, oy: 0, tx: 0, ty: 0, next: 0, ph: k * 2.1 }; });
+    function windStep(now) {
+      windState.forEach(function (w) {
+        if (now >= w.next) {
+          w.tx = (Math.random() - 0.5) * 36;
+          w.ty = (Math.random() - 0.5) * 14;
+          w.next = now + 900 + Math.random() * 1400;
+        }
+        w.ox += (w.tx - w.ox) * 0.02;
+        w.oy += (w.ty - w.oy) * 0.02;
+        var t = now / 1000;
+        var dx = w.ox + 6 * Math.sin(t * 1.1 + w.ph);
+        var dy = w.oy + 3 * Math.sin(t * 1.7 + w.ph * 1.3);
+        var s = SLOTS[w.i];
+        s.x = s.base.x + dx;
+        s.y = s.base.y + dy;
+        s.g.setAttribute('transform', 'translate(' + s.x.toFixed(2) + ' ' + s.y.toFixed(2) + ') rotate(' + (dx * 0.25).toFixed(2) + ')');
+      });
+      if (T && T.drone) kick();
+      requestAnimationFrame(windStep);
+    }
+    if (!reduce) requestAnimationFrame(windStep);
+
     host.hidden = false;
     lock(0);
     paint();
