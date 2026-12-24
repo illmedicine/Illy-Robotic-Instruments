@@ -22,7 +22,7 @@
   var ROBOT_SCALE = 0.5;                                     // the robot is drawn at half its rig size, standing on the same floor
   var BODY_CY = 200;                                         // the rig's body centre, where it turns in a flip (rig px)
   var GRAV = 1500, JUMP_H = 70;                              // jump physics, world px and seconds
-  var CLICK_MS = 360, IDLE_MS = 5000, DRUNK_MS = 3600, FALL_MS = 850;
+  var CLICK_MS = 360, IDLE_MS = 5000, DRUNK_MS = 6500, FALL_MS = 850;
   var VIEW_X0 = -600, VIEW_W = 1200, VIEW_H = 420;           // the whole corridor is on screen at once
 
   // Joint angles per posture. s = shin, t = thigh, q = torso lean, a1/a2 = arm joints.
@@ -241,6 +241,9 @@
     // (a double hop) or a flip. mode is normal, drunk (the idle wander), fall (folding to the floor) or charging.
     var jy = 0, jv = 0, jumping = false, jumpT0 = 0, impulses = [], flipping = false, flightLen = 1, spinFlip = 0;
     var mode = 'normal', drunkT0 = 0, fallT0 = 0, fallK = 0, wobble = 0, charge = 20, chargeTimer = 0;
+    // While wandering, the head and beam look at random products in turn; otherwise they look at the locked one.
+    var wanderT = null, wanderNext = 0;
+    function aimTarget() { return (mode === 'drunk' && wanderT) ? wanderT : T; }
     var lastActive = performance.now(), clickCount = 0, clickTimer = 0, lastNow = null;
 
     var readout = document.getElementById('shelf-read');
@@ -273,6 +276,8 @@
 
     function paint() {
       // The rig is drawn half size, standing on the floor at rx, turned by sx (the facing), with its jump and spin.
+      // Below, T is the target the head is looking at: the locked product, or a wander target.
+      var T = aimTarget();
       var pv = pivot();
       robotG.setAttribute('transform', 'translate(' + rx + ' ' + pv.base + ') rotate(' + pv.spin + ') scale(' + (sx * ROBOT_SCALE) + ' ' + ROBOT_SCALE + ') translate(0 ' + (-pv.cy) + ')');
       [beamG, lockG, farArm, farLeg, legG, torsoG, armG, headG].forEach(function (g) { g.replaceChildren(); });
@@ -394,7 +399,12 @@
         var te = (now - drunkT0) / 1000;
         rGoal = clamp(Math.sin(te * Math.PI * 2 / 2.2) * WALL * 0.75 + Math.sin(te * Math.PI * 2 / 0.7) * 8, -WALL, WALL);
         wobble = 7 * Math.sin(te * Math.PI * 2 / 0.9);
-        if (now - drunkT0 >= DRUNK_MS) { mode = 'fall'; fallT0 = now; posture = 'lay'; goal = POSES.lay; }
+        // the head wanders: a random product every 0.7 to 1.4 seconds
+        if (!wanderT || now >= wanderNext) {
+          wanderT = SLOTS[Math.floor(Math.random() * SLOTS.length)];
+          wanderNext = now + 700 + Math.random() * 700;
+        }
+        if (now - drunkT0 >= DRUNK_MS) { mode = 'fall'; fallT0 = now; wanderT = null; posture = 'lay'; goal = POSES.lay; }
         moving = true;
       }
       if (mode === 'fall') {
@@ -416,9 +426,10 @@
         moving = true;
       } else rx = rGoal;
       // turn: ease the facing toward the target's side
-      var fg = (mode === 'drunk' && Math.abs(dw) > 1) ? (dw > 0 ? 1 : -1) : facingOf(T);
+      var aimT = aimTarget();
+      var fg = facingOf(aimT);
       if (Math.abs(fg - sx) > 0.01) { sx += (fg - sx) * 0.12; moving = true; } else sx = fg;
-      var hd = aimAt(cur, rx, T).abs;
+      var hd = aimAt(cur, rx, aimT).abs;
       if (Math.abs(hd - head) > 0.05) { head += (hd - head) * 0.2; moving = true; } else head = hd;
       paint();
       if (moving) raf = requestAnimationFrame(tick); else lastNow = null;
@@ -439,7 +450,7 @@
     // Activity springs the robot up from wherever it is and ends the charging.
     function wake() {
       if (mode === 'normal') return;
-      mode = 'normal'; fallK = 0; wobble = 0;
+      mode = 'normal'; fallK = 0; wobble = 0; wanderT = null;
       stopCharging();
       posture = 'stand'; goal = POSES.stand;
       jy = 0; jv = 0; jumping = true; jumpT0 = performance.now();
