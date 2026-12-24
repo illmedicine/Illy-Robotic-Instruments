@@ -187,8 +187,83 @@
     });
 
     // Product slots: a plate, the logo, and a transparent hit area for clicks.
+    // Tiny circuits, unique to each step. A seeded generator lays orthogonal and 45-degree traces up the riser from
+    // the floor, with pads, vias and small chips. Locking a product draws the traces in and sends pulses up them.
+    function rng(seed) {
+      return function () {
+        seed = seed + 0x6D2B79F5 | 0;
+        var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+    function buildCircuit(g, i, s) {
+      var x0 = s.x - 34, W = 68, yTop = s.y + 31, H = FLOOR - yTop, G = 4;
+      var defs = svg.querySelector('defs');
+      var cp = el('clipPath', { id: 'ckt-' + i }, defs);
+      el('rect', { x: x0, y: yTop, width: W, height: H }, cp);
+      var cg = el('g', { class: 'ckt', 'clip-path': 'url(#ckt-' + i + ')' }, g);
+      el('rect', { x: x0, y: yTop, width: W, height: H, class: 'pcb' }, cg);
+
+      var rnd = rng(9001 + i * 7919);
+      var cols = Math.floor((W - 8) / G) + 1, rows = Math.floor((H - 8) / G) + 1;
+      var used = {};
+      function free(c, r) { return c >= 0 && c < cols && r >= 0 && r < rows && !used[c + ',' + r]; }
+      function at(c, r) { return [x0 + 4 + c * G, FLOOR - 4 - r * G]; }
+
+      var nTr = 3 + Math.floor(rnd() * 3) + Math.floor(H / 80);
+      for (var t = 0; t < nTr; t++) {
+        var c = 1 + Math.floor(rnd() * (cols - 2)), r = 0;
+        if (!free(c, r)) continue;
+        used[c + ',' + r] = 1;
+        var cells = [[c, r]];
+        for (var step = 0; step < 40 && r < rows - 1; step++) {
+          var roll = rnd(), nc = c, nr = r;
+          if (roll < 0.5) {                                    // run upward
+            var n = 1 + Math.floor(rnd() * 4), k = 0;
+            while (k < n && free(nc, nr + 1)) { nr++; used[nc + ',' + nr] = 1; k++; }
+          } else if (roll < 0.85) {                            // run sideways
+            var dirc = rnd() < 0.5 ? -1 : 1, m = 1 + Math.floor(rnd() * 3), kh = 0;
+            while (kh < m && free(nc + dirc, nr)) { nc += dirc; used[nc + ',' + nr] = 1; kh++; }
+          } else {                                             // 45 degrees up
+            var dc = rnd() < 0.5 ? -1 : 1;
+            if (free(nc + dc, nr + 1)) { nc += dc; nr++; used[nc + ',' + nr] = 1; }
+          }
+          if (nc === c && nr === r) continue;
+          c = nc; r = nr;
+          cells.push([c, r]);
+        }
+        var P = cells.map(function (q) { return at(q[0], q[1]); });
+        var d = 'M' + P.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' L');
+        el('path', { d: d, pathLength: 100, class: 'base' }, cg);
+        el('path', { d: d, pathLength: 100, class: 'live' }, cg);
+        el('path', { d: d, pathLength: 100, class: 'pulse', style: 'animation-delay:-' + (rnd() * 1.6).toFixed(2) + 's' }, cg);
+        el('circle', { cx: P[0][0], cy: P[0][1], r: 1.6, class: 'dot' }, cg);                 // pad on the floor end
+        el('circle', { cx: P[P.length - 1][0], cy: P[P.length - 1][1], r: 2.2, class: 'pad' }, cg); // ring at the top end
+        P.forEach(function (q, k) {
+          if (k > 0 && k < P.length - 1 && rnd() < 0.3) el('circle', { cx: q[0], cy: q[1], r: 1.1, class: 'pad' }, cg);
+        });
+      }
+      // small chips: a 2 x 2 block of cells with pins either side
+      var chips = 1 + Math.floor(H / 70) + (rnd() < 0.5 ? 1 : 0);
+      for (var p = 0; p < chips; p++) {
+        var pc = 1 + Math.floor(rnd() * (cols - 3)), pr = 1 + Math.floor(rnd() * (rows - 3));
+        var block = [[pc, pr], [pc + 1, pr], [pc, pr + 1], [pc + 1, pr + 1]];
+        if (!block.every(function (q) { return free(q[0], q[1]); })) continue;
+        block.forEach(function (q) { used[q[0] + ',' + q[1]] = 1; });
+        var o = at(pc, pr + 1), cx = o[0] - 2, cy = o[1] - 2;
+        el('rect', { x: cx, y: cy, width: 8, height: 8, rx: 1, class: 'ic' }, cg);
+        for (var pin = 0; pin < 3; pin++) {
+          var py = cy + 1.5 + pin * 2.5;
+          el('line', { x1: cx - 2, y1: py, x2: cx, y2: py, class: 'pin' }, cg);
+          el('line', { x1: cx + 8, y1: py, x2: cx + 10, y2: py, class: 'pin' }, cg);
+        }
+      }
+    }
+
     var slotEls = SLOTS.map(function (s, i) {
       var g = el('g', { class: 'slot' }, staticG);
+      buildCircuit(g, i, s);
       el('rect', { x: s.x - 31, y: s.y - 31, width: 62, height: 62, rx: 8, class: 'plate' }, g);
       el('image', { href: PRODUCTS[i].logo, x: s.x - 26, y: s.y - 26, width: 52, height: 52, preserveAspectRatio: 'xMidYMid meet' }, g);
       var hit = el('rect', { x: s.x - 31, y: s.y - 31, width: 62, height: 62, fill: 'rgba(0,0,0,0)', class: 'hit' }, g);
