@@ -274,7 +274,12 @@
       touch-action: pan-y; user-select: none; -webkit-user-select: none;
     }
     .stage:focus-visible { box-shadow: 0 0 0 2px #38d6ee; }
-    .stage svg { display: block; width: 100%; height: auto; }
+    .stage svg { display: block; width: 100%; height: auto; position: relative; z-index: 1; }
+    .stage .stage-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.7; z-index: 0; pointer-events: none; }
+    .stage .stage-shade {
+      position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background: radial-gradient(ellipse at 50% 60%, rgba(4,8,12,0.15) 0%, rgba(4,8,12,0.6) 70%), linear-gradient(180deg, rgba(4,8,12,0.55) 0%, rgba(4,8,12,0.1) 40%, rgba(4,8,12,0.55) 100%);
+    }
     .stage-tag, .stage-read {
       position: absolute; top: 14px; z-index: 1; margin: 0;
       font: 500 0.66rem/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0.16em; text-transform: uppercase; color: #8a97a6;
@@ -834,6 +839,11 @@
           <div class="stage" id="shelf-stage" tabindex="0" role="group" aria-roledescription="product shelf" aria-label="RAVEN-1 product shelf. Move the mouse across the stage and the robot follows it. Click a product to lock its beam.">
             <p class="stage-tag">RAVEN-1 · product shelf</p>
             <p class="stage-read" id="shelf-read" aria-hidden="true"></p>
+            <video class="stage-bg" id="shelf-bg" autoplay muted loop playsinline preload="auto" poster="assets/catalog/hangar-poster.jpg" aria-hidden="true" tabindex="-1">
+              <source src="assets/catalog/hangar-loop.webm" type="video/webm">
+              <source src="assets/catalog/hangar-loop.mp4" type="video/mp4">
+            </video>
+            <div class="stage-shade" aria-hidden="true"></div>
             <svg id="shelf-rig" viewBox="-600 0 1200 420" aria-hidden="true" focusable="false">
               <defs>
                 <linearGradient id="shelf-sight" x1="0" x2="1"><stop offset="0" stop-color="#8ff3ff" stop-opacity=".9"/><stop offset="1" stop-color="#8ff3ff" stop-opacity=".1"/></linearGradient>

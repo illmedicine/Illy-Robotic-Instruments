@@ -743,6 +743,9 @@
       if (k === 'Enter') { e.preventDefault(); buyEl.click(); }
     });
 
+    // The hangar loop plays behind the shelf; reduced motion holds it still on its poster frame.
+    var bg = document.getElementById('shelf-bg');
+    if (bg) { if (reduce) bg.pause(); else { var pl = bg.play(); if (pl && pl.catch) pl.catch(function () {}); } }
     host.hidden = false;
     lock(0);
     paint();
