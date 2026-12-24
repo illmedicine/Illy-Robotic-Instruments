@@ -20,6 +20,9 @@
   var DOCK = { back: -60, fwd: 130 };                        // head reach relative to the torso, degrees; + tilts toward the shelf
   var RANGE = 2000;                                          // the laser spans the whole corridor, so every product is in range
   var ROBOT_SCALE = 0.5;                                     // the robot is drawn at half its rig size, standing on the same floor
+  var BODY_CY = 200;                                         // the rig's body centre, where it turns in a flip (rig px)
+  var GRAV = 1500, JUMP_H = 70;                              // jump physics, world px and seconds
+  var CLICK_MS = 360, IDLE_MS = 5000, DRUNK_MS = 3600, FALL_MS = 850;
   var VIEW_X0 = -600, VIEW_W = 1200, VIEW_H = 420;           // the whole corridor is on screen at once
 
   // Joint angles per posture. s = shin, t = thigh, q = torso lean, a1/a2 = arm joints.
@@ -234,6 +237,12 @@
     var raf = 0;
     var press = null, suppressClick = false, hoverX = null;
 
+    // Life. jy is the robot's height in the air (world px) and jv its speed. A jump can carry a second impulse
+    // (a double hop) or a flip. mode is normal, drunk (the idle wander), fall (folding to the floor) or charging.
+    var jy = 0, jv = 0, jumping = false, jumpT0 = 0, impulses = [], flipping = false, flightLen = 1, spinFlip = 0;
+    var mode = 'normal', drunkT0 = 0, fallT0 = 0, fallK = 0, wobble = 0, charge = 20, chargeTimer = 0;
+    var lastActive = performance.now(), clickCount = 0, clickTimer = 0, lastNow = null;
+
     var readout = document.getElementById('shelf-read');
     var tagEl = stage.querySelector('.stage-tag');
     var status = document.getElementById('shelf-status');
@@ -244,9 +253,28 @@
     var logoEl = document.getElementById('shelf-logo');
     var chips = [];
 
+    // The pivot: the body's centre while standing or flipping, lifting to the feet as the robot falls. The base
+    // rises with a jump, and the spin is the flip plus the drunk wobble.
+    function pivot() {
+      var cy = BODY_CY + (FLOOR - BODY_CY) * fallK;
+      return { cy: cy, base: FLOOR - jy - ROBOT_SCALE * (FLOOR - cy), spin: spinFlip + wobble };
+    }
+    function rotV(x, y, deg_) {
+      var a = rad(deg_), c = Math.cos(a), s = Math.sin(a);
+      return { x: x * c - y * s, y: x * s + y * c };
+    }
+    // A rig point to a world point, with the same transform the robot group uses.
+    function toWorld(lx, ly) {
+      var pv = pivot();
+      var ux = lx * sx * ROBOT_SCALE, uy = (ly - pv.cy) * ROBOT_SCALE;
+      var v = rotV(ux, uy, pv.spin);
+      return { x: rx + v.x, y: pv.base + v.y };
+    }
+
     function paint() {
-      // The rig is drawn half size, standing on the floor at rx, turned by sx (the facing).
-      robotG.setAttribute('transform', 'translate(' + rx + ' ' + FLOOR + ') scale(' + (sx * ROBOT_SCALE) + ' ' + ROBOT_SCALE + ') translate(0 ' + (-FLOOR) + ')');
+      // The rig is drawn half size, standing on the floor at rx, turned by sx (the facing), with its jump and spin.
+      var pv = pivot();
+      robotG.setAttribute('transform', 'translate(' + rx + ' ' + pv.base + ') rotate(' + pv.spin + ') scale(' + (sx * ROBOT_SCALE) + ' ' + ROBOT_SCALE + ') translate(0 ' + (-pv.cy) + ')');
       [beamG, lockG, farArm, farLeg, legG, torsoG, armG, headG].forEach(function (g) { g.replaceChildren(); });
 
       var f = skeleton(cur, 0), fx = skeleton(cur, 9);
@@ -282,7 +310,7 @@
       // The beam runs in world coordinates from the phone's camera. A cone onto the product when in reach; a
       // warm dashed line along the head when not.
       var camL = camera(neck, head);
-      var cam = { x: rx + sx * ROBOT_SCALE * camL.x, y: FLOOR + ROBOT_SCALE * (camL.y - FLOOR) };
+      var cam = toWorld(camL.x, camL.y);
       var here = aimAt(cur, rx, T);
       if (here.reach) {
         var dx = T.x - cam.x, dy = T.y - cam.y, d = Math.max(1, Math.hypot(dx, dy)), nx = -dy / d, ny = dx / d, sp = 14;
@@ -293,9 +321,10 @@
         el('line', { x1: cam.x, y1: cam.y, x2: T.x, y2: T.y, stroke: '#8ff3ff', 'stroke-width': 1, 'stroke-dasharray': '4 5', opacity: .8 }, beamG);
       } else {
         var len = Math.min(Math.hypot(T.x - cam.x, T.y - cam.y), 320);
+        var dir = rotV(sx * Math.sin(rad(head)), -Math.cos(rad(head)), pivot().spin);
         el('line', {
           x1: cam.x, y1: cam.y,
-          x2: cam.x + sx * Math.sin(rad(head)) * len, y2: cam.y - Math.cos(rad(head)) * len,
+          x2: cam.x + dir.x * len, y2: cam.y + dir.y * len,
           stroke: '#ffd9b8', 'stroke-width': 1, 'stroke-dasharray': '2 6', opacity: .85
         }, beamG);
       }
@@ -307,7 +336,16 @@
       if (tagEl.textContent !== tagText) tagEl.textContent = tagText;
       tagEl.style.color = here.reach ? '' : '#ffd9b8';
 
-      readout.textContent = 'Camera ' + Math.round((FLOOR - camL.y) / SC) + ' cm';
+      if (mode === 'charging') {
+        readout.textContent = charge >= 100 ? 'Fully charged' : 'Charging ' + Math.round(charge) + '%';
+        // a battery above the charging robot, filling as it charges
+        var bx = rx - 24, by = FLOOR - 74, bw = 48, bh = 16;
+        el('rect', { x: bx, y: by, width: bw, height: bh, rx: 4, fill: 'rgba(4,10,16,0.75)', stroke: '#8ff3ff', 'stroke-width': 1.2 }, lockG);
+        el('rect', { x: bx + bw, y: by + bh * 0.3, width: 3, height: bh * 0.4, fill: '#8ff3ff' }, lockG);
+        el('rect', { x: bx + 3, y: by + 3, width: Math.max(2, (bw - 6) * charge / 100), height: bh - 6, rx: 2, fill: '#8ff3ff', class: 'lock-ring' }, lockG);
+      } else {
+        readout.textContent = 'Camera ' + Math.round((FLOOR - camL.y) / SC) + ' cm';
+      }
     }
 
     // Reach is judged where the robot is heading (rGoal), in the posture it is in.
@@ -332,8 +370,39 @@
       slotEls.forEach(function (g, i) { g.classList.toggle('on', i === index); });
     }
 
-    function tick() {
+    function tick(now) {
+      raf = 0;
+      var dt = lastNow === null ? 0.016 : Math.min(0.05, (now - lastNow) / 1000);
+      lastNow = now;
       var moving = false;
+      // a jump: impulses (a second one for a double hop), gravity, and a flip that turns once in the air
+      if (jumping) {
+        var air = (now - jumpT0) / 1000;
+        while (impulses.length && air >= impulses[0].t) jv = impulses.shift().v;
+        jv -= GRAV * dt;
+        jy += jv * dt;
+        if (flipping) spinFlip = Math.min(360, 360 * air / flightLen);
+        if (jy <= 0 && jv <= 0 && air > 0.05) {
+          jy = 0; jv = 0; jumping = false; impulses = [];
+          if (flipping) { flipping = false; spinFlip = 0; }
+        }
+        moving = true;
+      }
+      // the idle wander: stagger side to side with a wobble, then fold to the floor
+      wobble = 0;
+      if (mode === 'drunk') {
+        var te = (now - drunkT0) / 1000;
+        rGoal = clamp(Math.sin(te * Math.PI * 2 / 2.2) * WALL * 0.75 + Math.sin(te * Math.PI * 2 / 0.7) * 8, -WALL, WALL);
+        wobble = 7 * Math.sin(te * Math.PI * 2 / 0.9);
+        if (now - drunkT0 >= DRUNK_MS) { mode = 'fall'; fallT0 = now; posture = 'lay'; goal = POSES.lay; }
+        moving = true;
+      }
+      if (mode === 'fall') {
+        fallK = clamp((now - fallT0) / FALL_MS, 0, 1);
+        rGoal = rx;
+        moving = true;
+        if (fallK >= 1) { mode = 'charging'; startCharging(); }
+      }
       for (var k in goal) {
         var dv = goal[k] - cur[k];
         if (Math.abs(dv) > 0.05) { cur[k] += dv * 0.12; moving = true; } else cur[k] = goal[k];
@@ -347,12 +416,72 @@
         moving = true;
       } else rx = rGoal;
       // turn: ease the facing toward the target's side
-      var fg = facingOf(T);
+      var fg = (mode === 'drunk' && Math.abs(dw) > 1) ? (dw > 0 ? 1 : -1) : facingOf(T);
       if (Math.abs(fg - sx) > 0.01) { sx += (fg - sx) * 0.12; moving = true; } else sx = fg;
       var hd = aimAt(cur, rx, T).abs;
       if (Math.abs(hd - head) > 0.05) { head += (hd - head) * 0.2; moving = true; } else head = hd;
       paint();
-      raf = moving ? requestAnimationFrame(tick) : 0;
+      if (moving) raf = requestAnimationFrame(tick); else lastNow = null;
+    }
+
+    // Charging: the robot lies on the floor and the battery fills, until activity wakes it.
+    function stopCharging() { clearInterval(chargeTimer); chargeTimer = 0; }
+    function startCharging() {
+      stopCharging();
+      charge = Math.max(charge, 20);
+      chargeTimer = setInterval(function () {
+        charge = Math.min(100, charge + 1);
+        if (charge >= 100) stopCharging();
+        paint();
+      }, 400);
+      paint();
+    }
+    // Activity springs the robot up from wherever it is and ends the charging.
+    function wake() {
+      if (mode === 'normal') return;
+      mode = 'normal'; fallK = 0; wobble = 0;
+      stopCharging();
+      posture = 'stand'; goal = POSES.stand;
+      jy = 0; jv = 0; jumping = true; jumpT0 = performance.now();
+      impulses = [{ t: 0, v: Math.sqrt(2 * GRAV * 26) }];
+      flipping = false; spinFlip = 0;
+      refresh();
+      kick();
+    }
+    // Any mouse movement or tap on the section counts as activity.
+    function markActive() {
+      lastActive = performance.now();
+      if (mode !== 'normal') wake();
+    }
+    // Five seconds with no activity and the robot starts to wander.
+    function checkIdle() {
+      if (reduce || mode !== 'normal' || jumping) return;
+      if (performance.now() - lastActive < IDLE_MS) return;
+      mode = 'drunk'; drunkT0 = performance.now();
+      posture = 'stand'; goal = POSES.stand;
+      kick();
+    }
+    // A click on the robot: one jumps, two hop again from the air, three flip.
+    function jump(kind) {
+      if (reduce) return;
+      var V0 = Math.sqrt(2 * GRAV * JUMP_H);
+      jy = 0; jv = 0; jumping = true; jumpT0 = performance.now();
+      impulses = [{ t: 0, v: V0 }];
+      if (kind === 'double') impulses.push({ t: 0.42, v: V0 * 0.8 });
+      flipping = kind === 'flip';
+      flightLen = 2 * V0 / GRAV;
+      spinFlip = 0;
+      kick();
+    }
+    function robotClick() {
+      markActive();
+      clickCount++;
+      clearTimeout(clickTimer);
+      clickTimer = setTimeout(function () {
+        var n = clickCount;
+        clickCount = 0;
+        jump(n >= 3 ? 'flip' : n === 2 ? 'double' : 'single');
+      }, CLICK_MS);
     }
     function kick() {
       if (reduce) {
@@ -361,6 +490,7 @@
         head = aimAt(cur, rx, T).abs;
         paint();
       } else if (!raf) {
+        lastNow = null;
         raf = requestAnimationFrame(tick);
       }
     }
@@ -440,7 +570,7 @@
     stage.addEventListener('pointerdown', function (e) {
       if (e.button !== undefined && e.button !== 0) return;
       var w = worldAt(e);
-      press = { id: e.pointerId, x: e.clientX, y: e.clientY, body: inBody(w), dragging: false, vertical: false };
+      press = { id: e.pointerId, x: e.clientX, y: e.clientY, body: inBody(w) && w.y >= 150, dragging: false, vertical: false };
     });
     stage.addEventListener('pointermove', function (e) {
       if (!press || press.id !== e.pointerId) return;
@@ -465,16 +595,25 @@
     });
     function endPress(e) {
       if (!press || press.id !== e.pointerId) return;
+      var tapped = !press.dragging && press.body;
       if (press.dragging) {
         suppressClick = true;
         setTimeout(function () { suppressClick = false; }, 0);
       }
       press = null;
       stage.classList.remove('walking');
+      if (tapped) robotClick();
     }
     // Release anywhere, not only over the stage, so a press can never stick.
     window.addEventListener('pointerup', endPress);
     window.addEventListener('pointercancel', endPress);
+
+    // Any mouse movement or tap on the section is activity. Left alone for five seconds, the robot wanders off.
+    var section = host.closest('section') || host;
+    ['pointermove', 'pointerdown', 'touchstart', 'keydown'].forEach(function (t) {
+      section.addEventListener(t, markActive, { passive: true });
+    });
+    setInterval(checkIdle, 250);
 
     function inRow(t) {
       return SLOTS.map(function (s, i) { return i; }).filter(function (i) { return SLOTS[i].side === t; });
