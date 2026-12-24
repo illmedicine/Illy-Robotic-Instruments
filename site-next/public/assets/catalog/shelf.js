@@ -19,6 +19,7 @@
   var R = 8, L = 38, TORSO = 40, NECK = 4, PHONE = 19;     // wheel radius, leg, torso, neck, phone (cm)
   var DOCK = { back: -60, fwd: 130 };                        // head reach relative to the torso, degrees; + tilts toward the shelf
   var RANGE = 2000;                                          // the laser spans the whole corridor, so every product is in range
+  var ROBOT_SCALE = 0.5;                                     // the robot is drawn at half its rig size, standing on the same floor
   var VIEW_X0 = -600, VIEW_W = 1200, VIEW_H = 420;           // the whole corridor is on screen at once
 
   // Joint angles per posture. s = shin, t = thigh, q = torso lean, a1/a2 = arm joints.
@@ -36,7 +37,8 @@
   var STEP_X0 = 220, STEP_DX = 52;                           // first step's distance from the centre, and the step pitch (px)
   var LEFT_STEPS = 7, RIGHT_STEPS = 6;
   var WALL = STEP_X0 - 50;                                   // the robot stays at least 50 px from the nearest step
-  var LAY_MARGIN = 95;                                       // lying down needs room for the torso along the floor
+  var LAY_MARGIN = 50;                                       // lying down needs room for the torso along the floor (half size)
+  var MIN_SIGHT = 20;                                        // closer than this, the phone cannot see the product (world px)
 
   var PRODUCTS = [
     { name: 'Matte Hertz', cat: 'Numbered-run gear and wearables', href: '/matte-hertz/', logo: 'assets/products/matte-hertz.png',
@@ -88,18 +90,23 @@
     return { W: W, knee: knee, hip: hip, sh: sh, neck: neck };
   }
 
-  // The robot faces the side its target is on. For a robot at world x rx, this solves the head angle that
-  // points the phone at T, held inside the dock's range. abs is the angle to draw. A product is in reach when
-  // the head can point at it and it is within the camera's range; far means only the range is the problem.
+  // The robot faces the side its target is on. The head angle is worked out in the robot's own rig units, where
+  // the robot is ROBOT_SCALE times its drawn size, so a target's offset is converted into rig units first.
+  // abs is the angle to draw. A product is in reach when the head can point at it and it is within the camera's
+  // range; far means only the range is the problem.
   function facingOf(T) { return T.x < 0 ? -1 : 1; }
+  function rigTarget(rx, T) {
+    return { x: (T.x - rx) * facingOf(T) / ROBOT_SCALE, y: FLOOR - (FLOOR - T.y) / ROBOT_SCALE };
+  }
   function aimAt(p, rx, T) {
-    var lx = (T.x - rx) * facingOf(T);
+    var worldLx = (T.x - rx) * facingOf(T);
+    var r = rigTarget(rx, T);
     var n = skeleton(p, 0).neck;
-    var want = deg(Math.atan2(lx - n.x, -(T.y - n.y)));
+    var want = deg(Math.atan2(r.x - n.x, -(r.y - n.y)));
     var rel = wrap(want - p.q);
     var held = Math.max(DOCK.back, Math.min(DOCK.fwd, rel));
-    var tooFar = lx > RANGE;
-    return { abs: p.q + held, reach: Math.abs(rel - held) < 1 && !tooFar && lx >= 70, far: tooFar, dev: Math.abs(rel - held) };
+    var tooFar = worldLx > RANGE;
+    return { abs: p.q + held, reach: Math.abs(rel - held) < 1 && !tooFar && worldLx >= MIN_SIGHT, far: tooFar, dev: Math.abs(rel - held) };
   }
 
   // How far the robot may walk in a posture.
@@ -122,9 +129,10 @@
 
   // Pointing up and down over the body sets the posture: head height, then squat, sit, lay.
   function postureAtY(y) {
-    if (y < 160) return 'stand';
-    if (y < 225) return 'squat';
-    if (y < 290) return 'sit';
+    var ry = FLOOR + (y - FLOOR) / ROBOT_SCALE;              // the pointer in rig units
+    if (ry < 160) return 'stand';
+    if (ry < 225) return 'squat';
+    if (ry < 290) return 'sit';
     return 'lay';
   }
 
@@ -237,7 +245,8 @@
     var chips = [];
 
     function paint() {
-      robotG.setAttribute('transform', 'translate(' + rx + ' 0) scale(' + sx + ' 1)');
+      // The rig is drawn half size, standing on the floor at rx, turned by sx (the facing).
+      robotG.setAttribute('transform', 'translate(' + rx + ' ' + FLOOR + ') scale(' + (sx * ROBOT_SCALE) + ' ' + ROBOT_SCALE + ') translate(0 ' + (-FLOOR) + ')');
       [beamG, lockG, farArm, farLeg, legG, torsoG, armG, headG].forEach(function (g) { g.replaceChildren(); });
 
       var f = skeleton(cur, 0), fx = skeleton(cur, 9);
@@ -273,7 +282,7 @@
       // The beam runs in world coordinates from the phone's camera. A cone onto the product when in reach; a
       // warm dashed line along the head when not.
       var camL = camera(neck, head);
-      var cam = { x: rx + sx * camL.x, y: camL.y };
+      var cam = { x: rx + sx * ROBOT_SCALE * camL.x, y: FLOOR + ROBOT_SCALE * (camL.y - FLOOR) };
       var here = aimAt(cur, rx, T);
       if (here.reach) {
         var dx = T.x - cam.x, dy = T.y - cam.y, d = Math.max(1, Math.hypot(dx, dy)), nx = -dy / d, ny = dx / d, sp = 14;
@@ -410,7 +419,7 @@
       var r = svg.getBoundingClientRect();
       return { x: VIEW_X0 + (e.clientX - r.left) / r.width * VIEW_W, y: (e.clientY - r.top) / r.height * VIEW_H };
     }
-    function inBody(w) { return Math.abs(w.x - rx) <= 60; }
+    function inBody(w) { return Math.abs(w.x - rx) <= 45; }
 
     // Mouse hover: the robot follows the pointer's sideways movement, and the pointer over the body sets posture.
     stage.addEventListener('pointermove', function (e) {
