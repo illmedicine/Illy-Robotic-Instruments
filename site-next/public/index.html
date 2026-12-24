@@ -265,37 +265,65 @@
     .about-line { margin-top: 44px; padding-top: 28px; border-top: 1px solid var(--line); color: var(--muted); max-width: 820px; }
     .about-line strong { color: var(--ink); }
 
-    /* ── Products ── */
-    .product-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-    .product {
-      position: relative; isolation: isolate; overflow: hidden;
-      display: flex; flex-direction: column; align-items: flex-start; gap: 16px;
-      background: #0c1a2e; border: 1px solid var(--line); border-radius: 12px; padding: 26px 22px 20px;
-      text-decoration: none; color: #fff; transition: border-color 0.2s, transform 0.2s;
+    /* ── Products: RAVEN-1 shelf catalog ── */
+    .shelf[hidden] { display: none; }
+    .shelf { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 40px); align-items: start; }
+    .shelf-main, .shelf-side { min-width: 0; }
+    .stage {
+      position: relative; border-radius: 14px; border: 1px solid rgba(190,215,235,0.16); outline: none; overflow: hidden;
+      background: radial-gradient(ellipse at 40% 100%, rgba(56,214,238,0.10), transparent 62%), #080c12;
     }
-    .product::before {
-      content: ""; position: absolute; inset: 0; z-index: -2;
-      background: var(--bg) center / cover no-repeat; transition: transform 0.6s ease;
+    .stage:focus-visible { box-shadow: 0 0 0 2px #38d6ee; }
+    .stage svg { display: block; width: 100%; height: auto; }
+    .stage-tag, .stage-read {
+      position: absolute; top: 14px; z-index: 1; margin: 0;
+      font: 500 0.66rem/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0.16em; text-transform: uppercase; color: #8a97a6;
     }
-    .product::after {
-      content: ""; position: absolute; inset: 0; z-index: -1;
-      background: linear-gradient(180deg, rgba(12,26,46,0.62) 0%, rgba(12,26,46,0.84) 55%, rgba(12,26,46,0.95) 100%);
+    .stage-tag { left: 16px; }
+    .stage-read { right: 16px; color: #8ff3ff; }
+    .stage .plate { fill: rgba(143,243,255,0.05); stroke: rgba(143,243,255,0.16); }
+    .stage .slot { cursor: pointer; }
+    .stage .slot:hover .plate { fill: rgba(143,243,255,0.12); }
+    .stage .slot.on .plate { fill: rgba(143,243,255,0.16); stroke: #8ff3ff; }
+    .stage .lock-ring { animation: shelf-breathe 2.4s ease-in-out infinite; }
+    @keyframes shelf-breathe { 50% { opacity: 0.35; } }
+    .shelf-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+    .shelf-bar .pose {
+      position: relative; font: 500 0.66rem/1 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0.14em; text-transform: uppercase;
+      color: #0c1a2e; background: #fff; border: 1px solid rgba(12,26,46,0.22); border-radius: 999px; padding: 10px 16px; cursor: pointer; transition: all 0.2s;
     }
-    .product:hover { border-color: #3b6fb0; transform: translateY(-2px); }
-    .product:hover::before { transform: scale(1.06); }
-    .product-logo {
-      width: 104px; height: 104px; object-fit: contain; flex: 0 0 auto;
-      filter: drop-shadow(0 10px 18px rgba(0,0,0,0.55));
-      animation: product-float 6s ease-in-out infinite;
+    .shelf-bar .pose:hover, .shelf-bar .pose:focus-visible { border-color: #3b6fb0; outline: none; }
+    .shelf-bar .pose[aria-pressed="true"] { background: #0c1a2e; color: #8ff3ff; border-color: #0c1a2e; }
+    .shelf-bar .pose.reach::after { content: ""; position: absolute; top: 5px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: #3ddc84; }
+    .shelf-status { flex-basis: 100%; margin: 4px 0 0; font-size: 0.88rem; color: var(--ink-2); }
+    .shelf-help { margin: 12px 0 0; font-size: 0.86rem; color: var(--ink-2); max-width: 70ch; }
+    .shelf-card {
+      display: flex; flex-direction: column; gap: 10px; min-height: 230px; padding: 26px 24px; border-radius: 14px;
+      background: #0c1a2e; border: 1px solid rgba(190,215,235,0.16); color: #fff;
     }
-    .product:nth-child(2n) .product-logo { animation-delay: -2s; }
-    .product:nth-child(3n) .product-logo { animation-delay: -4s; }
-    .product:hover .product-logo { animation-play-state: paused; filter: drop-shadow(0 16px 22px rgba(15,95,184,0.35)); }
-    @keyframes product-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
-    .product-body { display: flex; flex-direction: column; gap: 2px; }
-    .product-name { font-weight: 650; font-size: 1rem; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,0.5); }
-    .product-cat { font-size: 0.86rem; color: rgba(255,255,255,0.88); }
-    .product-link { font-size: 0.86rem; color: #9cc7ff; font-weight: 600; }
+    .shelf-cat { margin: 0; font: 500 0.66rem/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0.16em; text-transform: uppercase; color: #8ff3ff; }
+    .shelf-name { margin: 0; font-size: 1.6rem; font-weight: 650; line-height: 1.1; color: #fff; }
+    .shelf-blurb { margin: 0; font-size: 0.98rem; line-height: 1.55; color: rgba(255,255,255,0.88); }
+    .shelf-buy {
+      margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 999px;
+      background: #8ff3ff; color: #00131a; font-weight: 650; text-decoration: none; transition: background 0.2s;
+    }
+    .shelf-buy:hover { background: #fff; }
+    .shelf-buy:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    .shelf-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .shelf-chip {
+      display: flex; align-items: center; gap: 8px; text-align: left; font: inherit; font-size: 0.86rem; font-weight: 600; color: #0c1a2e;
+      background: #fff; border: 1px solid rgba(12,26,46,0.14); border-radius: 10px; padding: 9px 11px; cursor: pointer; transition: all 0.15s;
+    }
+    .shelf-chip .num { font: 500 0.66rem ui-monospace, "Cascadia Mono", Consolas, monospace; color: #3b6fb0; letter-spacing: 0.08em; }
+    .shelf-chip:hover { border-color: #3b6fb0; }
+    .shelf-chip[aria-pressed="true"] { background: #0c1a2e; color: #fff; border-color: #0c1a2e; }
+    .shelf-chip[aria-pressed="true"] .num { color: #8ff3ff; }
+    .shelf-chip:focus-visible { outline: 2px solid #3b6fb0; outline-offset: 2px; }
+    .product-fallback { margin: 24px 0 0; padding-left: 18px; }
+    @media (max-width: 1020px) { .shelf { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .shelf-name { font-size: 1.3rem; } .shelf-card { min-height: 0; } }
+    @media (prefers-reduced-motion: reduce) { .stage .lock-ring { animation: none; } }
 
     /* ── Contact ── */
     .contact { background: var(--ink); color: #fff; padding: 88px 0; }
@@ -311,7 +339,6 @@
 
     /* ── Responsive ── */
     @media (max-width: 1020px) {
-      .product-grid { grid-template-columns: repeat(2, 1fr); }
       .service-grid, .pillars, .features { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 820px) {
@@ -341,15 +368,14 @@
     @media (max-width: 640px) {
       .wrap { padding: 0 18px; }
       .stats, .practice-grid { grid-template-columns: 1fr; }
-      .service-grid, .pillars, .features, .product-grid { grid-template-columns: 1fr; }
+      .service-grid, .pillars, .features { grid-template-columns: 1fr; }
       .slide-caption { padding: 18px 20px 22px; }
       .savings { padding: 24px; }
       .savings-figs { gap: 26px; }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
-      .slider-track, .btn, .service, .product { transition: none; }
-      .product-logo { animation: none; }
+      .slider-track, .btn, .service { transition: none; }
     }
   </style>
 <!--SEO-HEAD:START-->
@@ -750,73 +776,53 @@
         <h2>More from Illy Robotic Instruments.</h2>
         <p class="lead">Thirteen products built across fintech, social commerce, proptech, health, food, transit, education, emergency response and wearable gear.</p>
       </div>
-        <div class="product-grid">
-          <a class="product" style="--bg: url(assets/products/bg/matte-hertz.jpg)" href="/matte-hertz/">
-            <img class="product-logo" src="assets/products/matte-hertz.png" alt="Matte Hertz logo" width="104" height="104" loading="lazy">
-            <div class="product-body"><div class="product-name">Matte Hertz</div><div class="product-cat">Numbered-run gear and wearables</div></div>
-            <span class="product-link">Shop the collection →</span>
-          </a>
-          <a class="product" style="--bg: url(assets/products/bg/illysocial.jpg)" href="/isocial/">
-            <img class="product-logo" src="assets/products/illysocial.png" alt="IllySocial logo" width="104" height="104" loading="lazy">
-            <div class="product-body"><div class="product-name">IllySocial</div><div class="product-cat">Creator ecosystem hub</div></div>
-            <span class="product-link">Visit →</span>
-          </a>
-          <a class="product" style="--bg: url(assets/products/bg/discryptobank.jpg)" href="https://dcb-gm.com/" target="_blank" rel="noopener">
-            <img class="product-logo" src="assets/products/discryptobank.png" alt="DisCryptoBank logo" width="104" height="104" loading="lazy">
-            <div class="product-body"><div class="product-name">DisCryptoBank</div><div class="product-cat">Payroll</div></div>
-            <span class="product-link">Explore →</span>
-          </a>
-          <a class="product" style="--bg: url(assets/products/bg/coindrop.jpg)" href="https://coindrop.in/" target="_blank" rel="noopener">
-            <img class="product-logo" src="assets/products/coindrop.png" alt="Coindrop logo" width="104" height="104" loading="lazy">
-            <div class="product-body"><div class="product-name">Coindrop</div><div class="product-cat">Earn</div></div>
-            <span class="product-link">Explore →</span>
-          </a>
-          <a class="product" style="--bg: url(assets/products/bg/socialplug.jpg)" href="/socialplug/">
-            <img class="product-logo" src="assets/products/socialplug.png" alt="SocialPlug logo" width="104" height="104" loading="lazy">
-            <div class="product-body"><div class="product-name">SocialPlug</div><div class="product-cat">Distribution</div></div>
-            <span class="product-link">Explore →</span>
-          </a>
-          <a class="product" style="--bg: url(assets/products/bg/livepay.jpg)" href="https://www.livepay.io/" target="_blank" rel="noopener">
-            <img class="product-logo" src="assets/products/livepay.png" alt="LivePay logo" width="104" height="104" loading="lazy">
-            <div class="product-body"><div class="product-name">LivePay</div><div class="product-cat">Payments</div></div>
-            <span class="product-link">Explore →</span>
-          </a>
-          <a class="product" style="--bg: url(assets/products/bg/resigrid.jpg)" href="https://resigrid.co/" target="_blank" rel="noopener">
-            <img class="product-logo" src="assets/products/resigrid.png" alt="ResiGrid logo" width="104" height="104" loading="lazy">
-            <div class="product-body"><div class="product-name">ResiGrid</div><div class="product-cat">PropTech · fair data</div></div>
-            <span class="product-link">Explore →</span>
-          </a>
-          <a class="product" style="--bg: url(assets/products/bg/buffaloeats.jpg)" href="https://buffaloeats.food" target="_blank" rel="noopener">
-            <img class="product-logo" src="assets/products/buffaloeats.png" alt="Buffalo Eats logo" width="104" height="104" loading="lazy">
-            <div class="product-body"><div class="product-name">Buffalo Eats</div><div class="product-cat">Ghost kitchen · POS</div></div>
-            <span class="product-link">Explore →</span>
-          </a>
-          <a class="product" style="--bg: url(assets/products/bg/squad-ren.jpg)" href="https://www.squad-ren.com/" target="_blank" rel="noopener">
-            <img class="product-logo" src="assets/products/squad-ren.png" alt="SquadREN logo" width="104" height="104" loading="lazy">
-            <div class="product-body"><div class="product-name">SquadREN</div><div class="product-cat">Transit · mobility</div></div>
-            <span class="product-link">Explore →</span>
-          </a>
-          <a class="product" style="--bg: url(assets/products/bg/irai-academy.jpg)" href="https://www.illyrobotic-ai.com/IR-AIcademy/" target="_blank" rel="noopener">
-            <img class="product-logo" src="assets/products/irai-academy.png" alt="IRAI Academy logo" width="104" height="104" loading="lazy">
-            <div class="product-body"><div class="product-name">IRAI Academy</div><div class="product-cat">EdTech · AI training</div></div>
-            <span class="product-link">Explore →</span>
-          </a>
-          <a class="product" style="--bg: url(assets/products/bg/i-ris.jpg)" href="https://illy-ris.com" target="_blank" rel="noopener">
-            <img class="product-logo" src="assets/products/i-ris.png" alt="I-RIS logo" width="104" height="104" loading="lazy">
-            <div class="product-body"><div class="product-name">I-RIS</div><div class="product-cat">Creative studio</div></div>
-            <span class="product-link">Explore →</span>
-          </a>
-          <a class="product" style="--bg: url(assets/products/bg/worldsar.jpg)" href="https://illmedicine.github.io/IR-SAR-VUE/" target="_blank" rel="noopener">
-            <img class="product-logo" src="assets/products/worldsar.png" alt="WorldSAR logo" width="104" height="104" loading="lazy">
-            <div class="product-body"><div class="product-name">WorldSAR</div><div class="product-cat">Emergency tech · open data</div></div>
-            <span class="product-link">Explore →</span>
-          </a>
-          <a class="product" style="--bg: url(assets/products/bg/webdesigns.jpg)" href="/web-designs/">
-            <img class="product-logo" src="assets/products/webdesigns.png" alt="Web Designs logo" width="104" height="104" loading="lazy">
-            <div class="product-body"><div class="product-name">Web Designs</div><div class="product-cat">Studio service</div></div>
-            <span class="product-link">Explore →</span>
-          </a>
+        <div class="shelf" id="shelf" hidden>
+          <div class="shelf-main">
+            <div class="stage" id="shelf-stage" tabindex="0" role="group" aria-roledescription="product shelf" aria-label="RAVEN-1 product shelf. Press Tab or Shift+Tab, or the arrow keys, to choose a product. Press 1 to 4 to change posture.">
+              <p class="stage-tag">RAVEN-1 · product shelf</p>
+              <p class="stage-read" id="shelf-read" aria-hidden="true"></p>
+              <svg id="shelf-rig" viewBox="0 0 640 420" aria-hidden="true" focusable="false">
+                <defs>
+                  <linearGradient id="shelf-sight" x1="0" x2="1"><stop offset="0" stop-color="#8ff3ff" stop-opacity=".9"/><stop offset="1" stop-color="#8ff3ff" stop-opacity=".1"/></linearGradient>
+                </defs>
+              </svg>
+            </div>
+            <div class="shelf-bar" role="group" aria-label="Posture">
+              <button type="button" class="pose" data-pose="stand" aria-pressed="true">Stand</button>
+              <button type="button" class="pose" data-pose="squat" aria-pressed="false">Squat</button>
+              <button type="button" class="pose" data-pose="sit" aria-pressed="false">Sit</button>
+              <button type="button" class="pose" data-pose="lay" aria-pressed="false">Lay down</button>
+              <p class="shelf-status" id="shelf-status" role="status" aria-live="polite"></p>
+            </div>
+            <p class="shelf-help">Click a product, or press Tab and Shift+Tab, or the arrow keys, to choose one. Press 1 to 4 for stand, squat, sit or lay down. The head only reaches what its neck can tilt to, so the lower shelves need a lower posture.</p>
+          </div>
+          <aside class="shelf-side">
+            <article class="shelf-card" id="shelf-card" aria-live="polite">
+              <p class="shelf-cat" id="shelf-cat"></p>
+              <h3 class="shelf-name" id="shelf-name"></h3>
+              <p class="shelf-blurb" id="shelf-blurb"></p>
+              <a class="shelf-buy" id="shelf-checkout" href="#">Checkout →</a>
+            </article>
+            <div class="shelf-list" id="shelf-list" role="group" aria-label="Products"></div>
+          </aside>
         </div>
+        <noscript>
+          <ul class="product-fallback">
+            <li><a href="/matte-hertz/">Matte Hertz</a></li>
+            <li><a href="/isocial/">IllySocial</a></li>
+            <li><a href="https://dcb-gm.com/">DisCryptoBank</a></li>
+            <li><a href="https://coindrop.in/">Coindrop</a></li>
+            <li><a href="/socialplug/">SocialPlug</a></li>
+            <li><a href="https://www.livepay.io/">LivePay</a></li>
+            <li><a href="https://resigrid.co/">ResiGrid</a></li>
+            <li><a href="https://buffaloeats.food">Buffalo Eats</a></li>
+            <li><a href="https://www.squad-ren.com/">SquadREN</a></li>
+            <li><a href="https://www.illyrobotic-ai.com/IR-AIcademy/">IRAI Academy</a></li>
+            <li><a href="https://illy-ris.com">I-RIS</a></li>
+            <li><a href="https://illmedicine.github.io/IR-SAR-VUE/">WorldSAR</a></li>
+            <li><a href="/web-designs/">Web Designs</a></li>
+          </ul>
+        </noscript>
     </div>
   </section>
 
@@ -1032,5 +1038,6 @@
       requestAnimationFrame(frame);
     })();
   </script>
+  <script src="assets/catalog/shelf.js" defer></script>
 </body>
 </html>
