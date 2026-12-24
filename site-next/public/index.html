@@ -275,6 +275,8 @@
     }
     .stage:focus-visible { box-shadow: 0 0 0 2px #38d6ee; }
     .stage svg { display: block; width: 100%; height: auto; }
+    .stage { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+    .stage.walking { cursor: grabbing; }
     .stage-tag, .stage-read {
       position: absolute; top: 14px; z-index: 1; margin: 0;
       font: 500 0.66rem/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0.16em; text-transform: uppercase; color: #8a97a6;
@@ -778,7 +780,7 @@
       </div>
         <div class="shelf" id="shelf" hidden>
           <div class="shelf-main">
-            <div class="stage" id="shelf-stage" tabindex="0" role="group" aria-roledescription="product shelf" aria-label="RAVEN-1 product shelf. Press Tab or Shift+Tab, or the arrow keys, to choose a product. Press 1 to 4 to change posture.">
+            <div class="stage" id="shelf-stage" tabindex="0" role="group" aria-roledescription="product shelf" aria-label="RAVEN-1 product shelf. Drag to walk. Click a product, or press Tab or Shift+Tab, or the arrow keys, to choose one. Shift with the arrow keys walks. Press 1 to 4 to change posture.">
               <p class="stage-tag">RAVEN-1 · product shelf</p>
               <p class="stage-read" id="shelf-read" aria-hidden="true"></p>
               <svg id="shelf-rig" viewBox="0 0 640 420" aria-hidden="true" focusable="false">
@@ -794,7 +796,7 @@
               <button type="button" class="pose" data-pose="lay" aria-pressed="false">Lay down</button>
               <p class="shelf-status" id="shelf-status" role="status" aria-live="polite"></p>
             </div>
-            <p class="shelf-help">Click a product, or press Tab and Shift+Tab, or the arrow keys, to choose one. Press 1 to 4 for stand, squat, sit or lay down. The head only reaches what its neck can tilt to, so the lower shelves need a lower posture.</p>
+            <p class="shelf-help">Drag the stage, or swipe on a phone, to walk between the shelves. Click a product, or press Tab and Shift+Tab, or the arrow keys, to choose one; the robot walks to a spot where it can reach it. Press 1 to 4 for stand, squat, sit or lay down. The head only reaches what its neck can tilt to, so some products need a lower posture.</p>
           </div>
           <aside class="shelf-side">
             <article class="shelf-card" id="shelf-card" aria-live="polite">
