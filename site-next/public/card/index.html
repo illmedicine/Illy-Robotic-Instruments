@@ -48,6 +48,8 @@
     .ios.show { display: block; }
     .foot { margin-top: 18px; color: var(--mute); font-size: 0.8rem; }
     .foot a { color: var(--mute); }
+    .count { margin: 16px 0 0; color: var(--mute); font: 600 0.72rem/1.4 ui-monospace, Consolas, monospace; letter-spacing: 0.14em; text-transform: uppercase; }
+    .count b { color: var(--ice); font-weight: 700; }
   </style>
 </head>
 <body>
@@ -74,6 +76,8 @@
 
     <p class="ios" id="iosHint">On iPhone: tap Share, then Add to Home Screen to install the app. The contact card opens for you to add.</p>
 
+    <p class="count" aria-live="polite"><b id="dlCount">–</b> business card downloads</p>
+
     <p class="foot"><a href="/">illyrobotic-ai.com</a></p>
   </main>
 
@@ -90,7 +94,39 @@
     });
     window.addEventListener('appinstalled', function () { deferredPrompt = null; });
 
+    // Public download counter, stored in Firestore. Each visit that downloads the contact card adds one.
+    var FS = 'https://firestore.googleapis.com/v1/projects/isocial-e5297/databases/(default)/documents';
+    var countedThisVisit = false;
+
+    function loadCount() {
+      fetch(FS + '/stats/businessCard')
+        .then(function (r) { return r.ok ? r.json() : { fields: { downloads: { integerValue: '0' } } }; })
+        .then(function (doc) {
+          var n = parseInt(doc.fields.downloads.integerValue, 10) || 0;
+          document.getElementById('dlCount').textContent = n.toLocaleString();
+        })
+        .catch(function () {});
+    }
+
+    function countDownload() {
+      if (countedThisVisit) return;
+      countedThisVisit = true;
+      fetch(FS + ':commit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          writes: [{
+            transform: {
+              document: 'projects/isocial-e5297/databases/(default)/documents/stats/businessCard',
+              fieldTransforms: [{ fieldPath: 'downloads', increment: { integerValue: '1' } }]
+            }
+          }]
+        })
+      }).then(loadCount).catch(function () {});
+    }
+
     function saveContact() {
+      countDownload();
       var a = document.createElement('a');
       a.href = '/card/illy-contact.vcf';
       a.download = 'DeMarkus-Wilson.vcf';
@@ -117,6 +153,9 @@
     window.addEventListener('load', function () {
       setTimeout(saveContact, 500);
     });
+
+    document.querySelector('a.ghost').addEventListener('click', countDownload);
+    loadCount();
 
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {});
   </script>
