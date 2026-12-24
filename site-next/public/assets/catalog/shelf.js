@@ -1,10 +1,12 @@
 /* Illy Robotic Instruments product shelf.
  *
  * The RAVEN-1 robot is ported from the ScreenBuddy rig (SCREENBUDDY/screen-buddy-starter/web/js/robot.js):
- * the same side-elevation skeleton and four postures. Here the robot walks a corridor between two shelf banks,
- * one on each side, and its head locks the phone on a product. The head only reaches what its neck can tilt to
- * from where the robot stands and in its current posture, so the robot walks to a spot it can reach.
- * Mouse or touch drag walks it manually; choosing a product walks it to that product.
+ * the same side-elevation skeleton and four postures. It walks a corridor between two bleacher-style banks,
+ * each product on its own step. Its head locks the phone on a product, but only where the neck can tilt to,
+ * from where the robot stands and in its current posture.
+ *
+ * The robot answers the pointer: moving the mouse across the stage walks it, and pointing up and down over its
+ * body changes its posture. Touch drags do the same. Clicking a product locks the beam on it.
  *
  * No dependencies. Pure geometry is exported for tests; the DOM is only touched in a browser.
  */
@@ -15,10 +17,9 @@
   var NS = 'http://www.w3.org/2000/svg';
   var SC = 2.3, FLOOR = 384;
   var R = 8, L = 38, TORSO = 40, NECK = 4, PHONE = 19;     // wheel radius, leg, torso, neck, phone (cm)
-  var VIEW_W = 640, CENTER = 320;                            // the stage is 640 wide; the robot stays at its centre
-  var ZOOM = 0.72;                                           // shows both banks at once
   var DOCK = { back: -60, fwd: 130 };                        // head reach relative to the torso, degrees; + tilts toward the shelf
-  var RANGE = 420;                                           // the camera sees about 183 cm (420 px) across the corridor
+  var RANGE = 420;                                           // the camera sees about 183 cm (420 px) along the corridor
+  var VIEW_X0 = -600, VIEW_W = 1200, VIEW_H = 420;           // the whole corridor is on screen at once
 
   // Joint angles per posture. s = shin, t = thigh, q = torso lean, a1/a2 = arm joints.
   var POSES = {
@@ -30,13 +31,12 @@
   var ORDER = ['stand', 'squat', 'sit', 'lay'];
   var LABEL = { stand: 'Stand', squat: 'Squat', sit: 'Sit', lay: 'Lay down' };
 
-  // Two shelf banks face each other across the corridor. Each bank has four tiers, top to bottom.
-  // A tier holds two products (near and far column) or one (near column).
-  var TIER_CM = [118, 86, 54, 22];
-  var UNIT_FRONT = 300, UNIT_DEPTH = 150, NEAR = 40, FAR = 120;   // px from the centre line
-  var WALL = UNIT_FRONT - 60;                                     // the robot stays at least 60 px from either bank
-  var LEFT_COUNTS = [2, 2, 2, 1], RIGHT_COUNTS = [2, 2, 1, 1];    // 7 products on the left, 6 on the right
-  var SHELF_TOP = 72, FRAME_BOTTOM = FLOOR - TIER_CM[3] * SC + 36;
+  // Bleachers: each product stands on its own step. Left steps climb outward on even levels, right steps on odd
+  // levels, so all 13 products sit at different heights.
+  var STEP_X0 = 220, STEP_DX = 52;                           // first step's distance from the centre, and the step pitch (px)
+  var LEFT_STEPS = 7, RIGHT_STEPS = 6;
+  var WALL = STEP_X0 - 50;                                   // the robot stays at least 50 px from the nearest step
+  var LAY_MARGIN = 95;                                       // lying down needs room for the torso along the floor
 
   var PRODUCTS = [
     { name: 'Matte Hertz', cat: 'Numbered-run gear and wearables', href: '/matte-hertz/', logo: 'assets/products/matte-hertz.png',
@@ -67,17 +67,11 @@
       blurb: 'Web design and marketing services.' }
   ];
 
-  // Product i sits in SLOTS[i]. Left bank first, then right; each bank top to bottom, near column then far.
+  // Product i sits in SLOTS[i]: the left bank's steps first (near to far), then the right bank's.
   var SLOTS = [];
-  function bank(side, counts) {
-    counts.forEach(function (n, t) {
-      (n === 2 ? [NEAR, FAR] : [NEAR]).forEach(function (off) {
-        SLOTS.push({ x: side * (UNIT_FRONT + off), y: FLOOR - TIER_CM[t] * SC, tier: t, side: side });
-      });
-    });
-  }
-  bank(-1, LEFT_COUNTS);
-  bank(1, RIGHT_COUNTS);
+  for (var li = 0; li < LEFT_STEPS; li++) SLOTS.push({ side: -1, x: -(STEP_X0 + STEP_DX * li), cm: 24 + 18 * li });
+  for (var ri = 0; ri < RIGHT_STEPS; ri++) SLOTS.push({ side: 1, x: STEP_X0 + STEP_DX * ri, cm: 33 + 18 * ri });
+  SLOTS.forEach(function (s) { s.y = FLOOR - s.cm * SC; });
 
   function rad(d) { return d * Math.PI / 180; }
   function deg(r) { return r * 180 / Math.PI; }
@@ -95,9 +89,9 @@
   }
 
   // The robot faces the side its target is on. For a robot at world x rx, this solves the head angle that
-  // points the phone at T, held inside the dock's range. abs is the angle to draw; reach says it lands on T.
+  // points the phone at T, held inside the dock's range. abs is the angle to draw. A product is in reach when
+  // the head can point at it and it is within the camera's range; far means only the range is the problem.
   function facingOf(T) { return T.x < 0 ? -1 : 1; }
-  // A product is in reach when the head can point at it and it is within the camera's range.
   function aimAt(p, rx, T) {
     var lx = (T.x - rx) * facingOf(T);
     var n = skeleton(p, 0).neck;
@@ -105,16 +99,17 @@
     var rel = wrap(want - p.q);
     var held = Math.max(DOCK.back, Math.min(DOCK.fwd, rel));
     var tooFar = lx > RANGE;
-    return { abs: p.q + held, reach: Math.abs(rel - held) < 1 && !tooFar, far: tooFar, dev: Math.abs(rel - held) };
+    return { abs: p.q + held, reach: Math.abs(rel - held) < 1 && !tooFar && lx >= 70, far: tooFar, dev: Math.abs(rel - held) };
   }
+
+  // How far the robot may walk in a posture.
+  function limitFor(p) { return p === 'lay' ? WALL - LAY_MARGIN : WALL; }
 
   // The nearest spot along the corridor where the phone can reach T from posture p. null if there is none.
   function spotFor(T, p, from) {
-    var best = null, f = facingOf(T);
-    for (var x = -WALL; x <= WALL; x += 2) {
-      var lx = (T.x - x) * f;
-      if (lx < 70 || lx > 420) continue;
-      if (!aimAt(p, x, T).reach) continue;
+    var best = null, lim = limitFor(p);
+    for (var x = -lim; x <= lim; x += 2) {
+      if (!aimAt(POSES[p], x, T).reach) continue;
       if (best === null || Math.abs(x - from) < Math.abs(best - from)) best = x;
     }
     return best;
@@ -125,13 +120,21 @@
     return { x: neck.x + PHONE * SC * 0.9 * Math.sin(rad(head)), y: neck.y - PHONE * SC * 0.9 * Math.cos(rad(head)) };
   }
 
+  // Pointing up and down over the body sets the posture: head height, then squat, sit, lay.
+  function postureAtY(y) {
+    if (y < 160) return 'stand';
+    if (y < 225) return 'squat';
+    if (y < 290) return 'sit';
+    return 'lay';
+  }
+
   var lib = {
     POSES: POSES, ORDER: ORDER, LABEL: LABEL, DOCK: DOCK, PRODUCTS: PRODUCTS, SLOTS: SLOTS, WALL: WALL,
-    skeleton: skeleton, aimAt: aimAt, spotFor: spotFor, camera: camera, FLOOR: FLOOR, SC: SC
+    skeleton: skeleton, aimAt: aimAt, spotFor: spotFor, postureAtY: postureAtY, camera: camera, FLOOR: FLOOR, SC: SC
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = lib;
 
-  // ---- Browser: draw the corridor, the shelves and the robot; handle mouse, touch and keyboard ----
+  // ---- Browser: draw the bleachers and the robot; handle the mouse, touch and keyboard ----
   function init() {
     var host = document.getElementById('shelf');
     var stage = document.getElementById('shelf-stage');
@@ -149,29 +152,27 @@
       return e;
     }
 
-    // World layer: everything here moves with the camera, which keeps the robot at the centre.
-    var worldG = el('g', {});
-    var staticG = el('g', {}, worldG);
-    var beamG = el('g', {}, worldG);
-    var robotG = el('g', {}, worldG);
-    var lockG = el('g', {}, worldG);
+    // Layers in world coordinates: floor and bleachers, beam, robot, lock ring.
+    var staticG = el('g', {});
+    var beamG = el('g', {});
+    var robotG = el('g', {});
+    var lockG = el('g', {});
     var farArm = el('g', { opacity: .38 }, robotG), farLeg = el('g', { opacity: .38 }, robotG);
     var legG = el('g', {}, robotG), torsoG = el('g', {}, robotG), armG = el('g', {}, robotG), headG = el('g', {}, robotG);
 
-    // Floor and ticks: long enough to walk the whole corridor and past both banks.
-    el('line', { x1: -900, x2: 900, y1: FLOOR, y2: FLOOR, stroke: 'rgba(190,215,235,.3)' }, staticG);
-    for (var x = -880; x < 900; x += 40) el('line', { x1: x, x2: x - 14, y1: FLOOR, y2: FLOOR + 12, stroke: 'rgba(190,215,235,.08)' }, staticG);
+    // Floor and ticks across the whole corridor.
+    el('line', { x1: VIEW_X0, x2: VIEW_X0 + VIEW_W, y1: FLOOR, y2: FLOOR, stroke: 'rgba(190,215,235,.3)' }, staticG);
+    for (var x = VIEW_X0 + 20; x < VIEW_X0 + VIEW_W; x += 40) {
+      el('line', { x1: x, x2: x - 14, y1: FLOOR, y2: FLOOR + 12, stroke: 'rgba(190,215,235,.08)' }, staticG);
+    }
 
-    // Shelf banks: a frame, boards under each tier.
-    [-1, 1].forEach(function (side) {
-      var a = side * UNIT_FRONT, b = side * (UNIT_FRONT + UNIT_DEPTH);
-      var x0 = Math.min(a, b), w = Math.abs(b - a);
-      el('rect', { x: x0, y: SHELF_TOP, width: w, height: 6, fill: '#16212b', stroke: 'rgba(190,215,235,.35)' }, staticG);
-      el('rect', { x: side < 0 ? x0 : x0 + w - 6, y: SHELF_TOP, width: 6, height: FRAME_BOTTOM - SHELF_TOP, fill: '#0f1820', stroke: 'rgba(190,215,235,.25)' }, staticG);
-      el('rect', { x: side < 0 ? x0 + w - 6 : x0, y: SHELF_TOP, width: 6, height: FRAME_BOTTOM - SHELF_TOP, fill: '#0f1820', stroke: 'rgba(190,215,235,.25)' }, staticG);
-      TIER_CM.forEach(function (cm) {
-        el('rect', { x: x0, y: FLOOR - cm * SC + 31, width: w, height: 5, fill: '#16212b', stroke: 'rgba(190,215,235,.3)' }, staticG);
-      });
+    // Bleachers: a block under each step, drawn far to near so the nearer steps sit in front.
+    var order = SLOTS.map(function (s, i) { return i; }).sort(function (a, b) { return Math.abs(SLOTS[b].x) - Math.abs(SLOTS[a].x); });
+    order.forEach(function (i) {
+      var s = SLOTS[i];
+      var top = s.y + 31;                                     // the top of the step, under the product's plate
+      el('rect', { x: s.x - 34, y: top, width: 68, height: FLOOR - top, fill: '#0f1820', stroke: 'rgba(190,215,235,.28)' }, staticG);
+      el('rect', { x: s.x - 34, y: top, width: 68, height: 4, fill: '#1b2935', stroke: 'rgba(190,215,235,.35)' }, staticG);
     });
 
     // Product slots: a plate, the logo, and a transparent hit area for clicks.
@@ -188,7 +189,7 @@
       return g;
     });
 
-    // Robot parts, drawn in the robot's own frame (the robot group is moved and flipped as a whole).
+    // Robot parts, drawn in the robot's own frame (the robot group is moved and turned as a whole).
     function limb(g, pts, w) {
       var d = pts.map(function (q) { return q[0] + ',' + q[1]; }).join(' ');
       el('polyline', { points: d, fill: 'none', stroke: 'rgba(190,215,235,.5)', 'stroke-width': w + 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
@@ -215,15 +216,15 @@
       return [s, e, h];
     }
 
-    // State: the robot's position rx (eased toward rGoal), its facing sx (eased toward the target's side),
-    // the posture being shown (cur, eased toward goal), the head angle (eased), and the locked product.
+    // State. rx eases toward rGoal (walking), sx eases toward the target's side (turning), cur eases toward goal
+    // (the posture), head eases toward its aim, and T is the locked product.
     var index = 0, posture = 'stand';
     var T = SLOTS[0];
     var rx = 0, rGoal = 0, sx = facingOf(T), roll = 0;
     var goal = POSES.stand, cur = Object.assign({}, POSES.stand);
     var head = aimAt(cur, rx, T).abs;
     var raf = 0;
-    var press = null, suppressClick = false;
+    var press = null, suppressClick = false, hoverX = null;
 
     var readout = document.getElementById('shelf-read');
     var tagEl = stage.querySelector('.stage-tag');
@@ -232,11 +233,10 @@
     var catEl = document.getElementById('shelf-cat');
     var blurbEl = document.getElementById('shelf-blurb');
     var buyEl = document.getElementById('shelf-checkout');
-    var poseBtns = Array.prototype.slice.call(document.querySelectorAll('[data-pose]'));
+    var logoEl = document.getElementById('shelf-logo');
     var chips = [];
 
     function paint() {
-      worldG.setAttribute('transform', 'translate(' + (CENTER - ZOOM * rx) + ' 0) scale(' + ZOOM + ')');
       robotG.setAttribute('transform', 'translate(' + rx + ' 0) scale(' + sx + ' 1)');
       [beamG, lockG, farArm, farLeg, legG, torsoG, armG, headG].forEach(function (g) { g.replaceChildren(); });
 
@@ -270,8 +270,8 @@
       el('circle', { cx: 3, cy: -PHONE * SC + 5, r: 1.3, fill: '#fff' }, hg);
       joint(headG, neck.x, neck.y, 3);
 
-      // The beam runs in world coordinates from the phone's camera. Cone onto the product when in reach;
-      // a warm dashed line along the head when not.
+      // The beam runs in world coordinates from the phone's camera. A cone onto the product when in reach; a
+      // warm dashed line along the head when not.
       var camL = camera(neck, head);
       var cam = { x: rx + sx * camL.x, y: camL.y };
       var here = aimAt(cur, rx, T);
@@ -283,7 +283,7 @@
         }, beamG);
         el('line', { x1: cam.x, y1: cam.y, x2: T.x, y2: T.y, stroke: '#8ff3ff', 'stroke-width': 1, 'stroke-dasharray': '4 5', opacity: .8 }, beamG);
       } else {
-        var len = Math.min(Math.hypot(T.x - cam.x, T.y - cam.y), 260);
+        var len = Math.min(Math.hypot(T.x - cam.x, T.y - cam.y), 320);
         el('line', {
           x1: cam.x, y1: cam.y,
           x2: cam.x + sx * Math.sin(rad(head)) * len, y2: cam.y - Math.cos(rad(head)) * len,
@@ -291,37 +291,29 @@
         }, beamG);
       }
 
-      // The lock ring on the product. Its state also goes in the stage tag.
+      // The lock ring on the product. Its state shows in the stage tag.
       var col = here.reach ? '#8ff3ff' : '#ffd9b8';
       el('circle', { cx: T.x, cy: T.y, r: 40, fill: 'none', stroke: col, 'stroke-width': 1.2, 'stroke-dasharray': here.reach ? '3 5' : '2 4', class: 'lock-ring' }, lockG);
-      var tagText = (here.reach ? 'Locked · ' : 'Out of reach · ') + PRODUCTS[index].name;
+      var tagText = (here.reach ? 'Locked · ' : here.far ? 'Too far · ' : 'Out of reach · ') + PRODUCTS[index].name;
       if (tagEl.textContent !== tagText) tagEl.textContent = tagText;
       tagEl.style.color = here.reach ? '' : '#ffd9b8';
 
       readout.textContent = 'Camera ' + Math.round((FLOOR - camL.y) / SC) + ' cm';
     }
 
-    // The stage's posture and target text. Reach is judged where the robot is heading (rGoal).
-    function reachableFrom(p) { return aimAt(POSES[p], rGoal, T).reach; }
-
-    function joinOr(items) {
-      if (items.length < 2) return items.join('');
-      return items.slice(0, -1).join(', ') + ' or ' + items[items.length - 1];
-    }
+    // Reach is judged where the robot is heading (rGoal), in the posture it is in.
+    function reachFrom(p) { return aimAt(POSES[p], rGoal, T); }
 
     function refresh() {
       var P = PRODUCTS[index];
-      var reachable = ORDER.filter(reachableFrom);
-      var msg;
-      if (reachableFrom(posture)) msg = 'Locked on ' + P.name + ' from ' + LABEL[posture].toLowerCase() + '.';
-      else if (aimAt(POSES[posture], rGoal, T).far) msg = P.name + ' is too far away. Drag or use Shift and the arrow keys to walk closer.';
-      else if (reachable.length) msg = P.name + ' is out of reach from ' + LABEL[posture].toLowerCase() + '. Try ' + joinOr(reachable.map(function (p) { return LABEL[p].toLowerCase(); })) + '.';
-      else msg = P.name + ' is out of reach from every posture.';
-      status.textContent = msg;
+      var here = reachFrom(posture);
+      status.textContent = P.name + (here.reach ? ': in reach from ' : here.far ? ': too far from ' : ': out of reach from ') + LABEL[posture].toLowerCase() + '.';
 
       nameEl.textContent = P.name;
       catEl.textContent = P.cat;
       blurbEl.textContent = P.blurb;
+      logoEl.src = P.logo;
+      logoEl.alt = '';
       buyEl.href = P.href;
       buyEl.setAttribute('aria-label', 'Checkout ' + P.name);
       if (/^https?:\/\//.test(P.href)) { buyEl.target = '_blank'; buyEl.rel = 'noopener'; }
@@ -329,11 +321,6 @@
 
       chips.forEach(function (c, i) { c.setAttribute('aria-pressed', String(i === index)); });
       slotEls.forEach(function (g, i) { g.classList.toggle('on', i === index); });
-      poseBtns.forEach(function (b) {
-        var p = b.getAttribute('data-pose');
-        b.setAttribute('aria-pressed', String(p === posture));
-        b.classList.toggle('reach', reachableFrom(p));
-      });
     }
 
     function tick() {
@@ -369,10 +356,14 @@
       }
     }
 
+    function walkTo(x) {
+      var lim = limitFor(posture);
+      rGoal = clamp(x, -lim, lim);
+    }
     // Walk to the nearest spot that reaches T from the given posture, unless the robot is already in reach.
     function walkToReach(p) {
       if (aimAt(POSES[p], rGoal, T).reach) return;
-      var spot = spotFor(T, POSES[p], rGoal);
+      var spot = spotFor(T, p, rGoal);
       if (spot !== null) rGoal = spot;
     }
 
@@ -383,55 +374,85 @@
       refresh();
       kick();
     }
-    function setPosture(p) {
-      if (POSES[p] === undefined) return;
+    // Posture changes from the pointer do not walk the robot; a posture from the keyboard does.
+    function setPosture(p, quiet) {
+      if (POSES[p] === undefined || p === posture) return;
       posture = p;
       goal = POSES[p];
-      walkToReach(p);
+      if (!quiet) walkToReach(p);
+      walkTo(rGoal);
       refresh();
       kick();
     }
     function walkBy(d) {
-      rGoal = clamp(rGoal + d, -WALL, WALL);
+      walkTo(rGoal + d);
       refresh();
       kick();
     }
 
-    // Chips, posture buttons.
+    // Chips: each product with its mini logo.
     PRODUCTS.forEach(function (p, i) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'shelf-chip';
       b.setAttribute('aria-pressed', 'false');
+      var img = document.createElement('img');
+      img.src = p.logo; img.alt = ''; img.width = 22; img.height = 22;
       var n = document.createElement('span'); n.className = 'num'; n.textContent = String(i + 1).padStart(2, '0');
-      b.appendChild(n); b.appendChild(document.createTextNode(p.name));
+      b.appendChild(n); b.appendChild(img); b.appendChild(document.createTextNode(p.name));
       b.addEventListener('click', function () { lock(i); });
       list.appendChild(b);
       chips.push(b);
     });
-    poseBtns.forEach(function (b) {
-      b.addEventListener('click', function () { setPosture(b.getAttribute('data-pose')); });
-    });
 
-    // Drag to walk, with a mouse or a finger. A small move still counts as a click on a product.
+    // World x and y for a pointer event.
+    function worldAt(e) {
+      var r = svg.getBoundingClientRect();
+      return { x: VIEW_X0 + (e.clientX - r.left) / r.width * VIEW_W, y: (e.clientY - r.top) / r.height * VIEW_H };
+    }
+    function inBody(w) { return Math.abs(w.x - rx) <= 60; }
+
+    // Mouse hover: the robot follows the pointer's sideways movement, and the pointer over the body sets posture.
+    stage.addEventListener('pointermove', function (e) {
+      if (press && press.dragging) return;                    // a drag is handled below
+      if (e.pointerType !== 'mouse') return;
+      var w = worldAt(e);
+      if (hoverX !== null) {
+        var dxw = (e.clientX - hoverX) / svg.getBoundingClientRect().width * VIEW_W;
+        if (Math.abs(dxw) >= 0.5) { walkTo(rGoal + dxw); refresh(); kick(); }
+      }
+      hoverX = e.clientX;
+      if (inBody(w)) setPosture(postureAtY(w.y), true);
+    });
+    stage.addEventListener('pointerleave', function () { hoverX = null; });
+
+    // Press and drag, with a mouse or a finger. A press on the body that moves mostly up or down changes the
+    // posture; a sideways drag walks. A small move still counts as a click on a product.
     stage.addEventListener('pointerdown', function (e) {
       if (e.button !== undefined && e.button !== 0) return;
-      press = { id: e.pointerId, x: e.clientX, dragging: false };
+      var w = worldAt(e);
+      press = { id: e.pointerId, x: e.clientX, y: e.clientY, body: inBody(w), dragging: false, vertical: false };
     });
     stage.addEventListener('pointermove', function (e) {
       if (!press || press.id !== e.pointerId) return;
-      var dxc = e.clientX - press.x;
+      var dxc = e.clientX - press.x, dyc = e.clientY - press.y;
       if (!press.dragging) {
-        if (Math.abs(dxc) < 6) return;
+        if (Math.abs(dxc) < 6 && Math.abs(dyc) < 6) return;
         press.dragging = true;
+        press.vertical = press.body && Math.abs(dyc) > Math.abs(dxc) * 1.2;
         stage.setPointerCapture(e.pointerId);
         stage.classList.add('walking');
       }
-      var vb = dxc * VIEW_W / svg.getBoundingClientRect().width / ZOOM;   // screen px to world units
-      press.x = e.clientX;
-      rGoal = clamp(rGoal + vb, -WALL, WALL);
-      refresh();
-      kick();
+      if (press.vertical) {
+        var w = worldAt(e);
+        setPosture(postureAtY(w.y), true);
+      } else {
+        var vb = dxc / svg.getBoundingClientRect().width * VIEW_W;
+        walkTo(rGoal + vb);
+        refresh();
+        kick();
+      }
+      press.x = e.clientX; press.y = e.clientY;
     });
     function endPress(e) {
       if (!press || press.id !== e.pointerId) return;
@@ -442,18 +463,16 @@
       press = null;
       stage.classList.remove('walking');
     }
-    stage.addEventListener('pointerup', endPress);
-    stage.addEventListener('pointercancel', endPress);
+    // Release anywhere, not only over the stage, so a press can never stick.
+    window.addEventListener('pointerup', endPress);
+    window.addEventListener('pointercancel', endPress);
 
-    function inTier(t) {
-      return SLOTS.map(function (s, i) { return i; }).filter(function (i) { return SLOTS[i].tier === t; })
-        .sort(function (a, b) { return SLOTS[a].x - SLOTS[b].x; });
+    function inRow(t) {
+      return SLOTS.map(function (s, i) { return i; }).filter(function (i) { return SLOTS[i].side === t; });
     }
-
-    // Keyboard: Tab cycles products; arrows pick neighbours; Shift+arrows walk; 1 to 4 set the posture.
+    // Keyboard: Tab cycles products; arrows move between neighbours; Shift+arrows walk; 1 to 4 set the posture.
     stage.addEventListener('keydown', function (e) {
       var k = e.key;
-      var tier = SLOTS[index].tier;
       if (k === 'Tab') {
         var next = e.shiftKey ? index - 1 : index + 1;
         if (next >= 0 && next < PRODUCTS.length) { e.preventDefault(); lock(next); }
@@ -464,19 +483,26 @@
         return;
       }
       if (k === 'ArrowLeft' || k === 'ArrowRight') {
-        var row = inTier(tier), pos = row.indexOf(index), step = k === 'ArrowRight' ? 1 : -1;
+        // neighbours by distance from the centre line on the same bank
+        var same = inRow(T.side).sort(function (a, b) { return Math.abs(SLOTS[a].x) - Math.abs(SLOTS[b].x); });
+        var pos = same.indexOf(index), step = k === 'ArrowRight' ? 1 : -1;
         e.preventDefault();
-        if (pos + step >= 0 && pos + step < row.length) lock(row[pos + step]);
+        if (pos + step >= 0 && pos + step < same.length) lock(same[pos + step]);
         return;
       }
       if (k === 'ArrowUp' || k === 'ArrowDown') {
-        var t2 = tier + (k === 'ArrowUp' ? -1 : 1);
+        // the product one step higher or lower, nearest first
         e.preventDefault();
-        if (t2 < 0 || t2 >= TIER_CM.length) return;
-        var best = inTier(t2).reduce(function (a, b) {
-          return Math.abs(SLOTS[b].x - T.x) < Math.abs(SLOTS[a].x - T.x) ? b : a;
+        var up = k === 'ArrowUp';
+        var cands = SLOTS.map(function (s, i) { return i; }).filter(function (i) {
+          return up ? SLOTS[i].cm > T.cm : SLOTS[i].cm < T.cm;
         });
-        lock(best);
+        if (!cands.length) return;
+        var target = cands.reduce(function (a, b) {
+          var da = Math.abs(SLOTS[a].cm - T.cm), db = Math.abs(SLOTS[b].cm - T.cm);
+          return db < da ? b : a;
+        });
+        lock(target);
         return;
       }
       if (k >= '1' && k <= '4') { e.preventDefault(); setPosture(ORDER[+k - 1]); return; }
