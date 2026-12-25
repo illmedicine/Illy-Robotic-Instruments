@@ -140,10 +140,10 @@
     .hero-badge:hover { transform: translateY(-4px); }
     .hero-badge img { width: 150px; height: 150px; }
     /* Realistic steel case (product render). The window is see-through and the logo bounces behind it. */
-    .gw-pane { position: relative; width: 250px; aspect-ratio: 640 / 699; }
+    .gw-pane { position: relative; flex: 0 0 auto; width: 250px; aspect-ratio: 640 / 699; }
     .hero-badge .gw-case { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; user-select: none; }
     .gw-glass { position: absolute; left: 10.6%; top: 8.15%; width: 78.8%; height: 71.7%; overflow: hidden; border-radius: 12%; z-index: 1; }
-    .gw-logo { position: absolute; left: 0; top: 0; width: 128px; height: 128px; will-change: transform; filter: drop-shadow(0 0 6px rgba(56,189,248,0.55)); }
+    .gw-logo { position: absolute; left: 0; top: 0; width: 65%; height: auto; aspect-ratio: 1; will-change: transform; filter: drop-shadow(0 0 6px rgba(56,189,248,0.55)); }
     .gw-arcs { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .hero-badge-title { font-weight: 700; font-size: 1.15rem; margin-top: 4px; }
     .hero-badge-sub { font-size: 0.85rem; color: var(--dark-orange); font-weight: 600; }
@@ -445,7 +445,6 @@
       .hero-badge { justify-self: start; min-width: 0; flex-direction: row; text-align: left; padding: 18px 22px; gap: 16px; }
       .hero-badge img, .echo-logo { width: 84px; height: 84px; }
       .gw-pane { width: 180px; }
-      .gw-logo { width: 96px; height: 96px; }
       .echo-grid .hero-badge { min-width: 0; }
       .hero-badge-title { margin-top: 0; }
       .practice-grid { grid-template-columns: repeat(2, 1fr); }
