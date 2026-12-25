@@ -37,6 +37,12 @@
   .infog svg { width: 100%; height: auto; display: block; }
   .infog svg text { font-family: var(--sans); fill: var(--ink); }
   .infog .sub { fill: var(--muted); }
+  .tenant-flow { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .tenant-flow .tn { font: 600 12.5px/1 var(--sans); color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; transition: border-color .3s, transform .3s; }
+  .tenant-flow .tn:hover { border-color: #0f6cbd; transform: translateY(-2px); }
+  .tenant-flow .pm { color: #fff; background: #0f6cbd; border-color: #0f6cbd; font-weight: 700; }
+  .tenant-flow .arr { color: #0f6cbd; font: 700 18px/1 var(--sans); }
+  .tenant-flow .all { color: var(--muted); font-size: 12px; font-weight: 600; }
   .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
   .legend span { font: 600 12px/1 var(--sans); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; }
   .legend span::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #84c341; margin-right: 7px; vertical-align: 1px; }
@@ -201,6 +207,13 @@
           <text x="500" y="262" text-anchor="middle" font-size="14" font-weight="700">Platform Manager</text>
           <text class="sub" x="500" y="280" text-anchor="middle" font-size="11.5">one read-only view</text>
         </svg>
+      </div>
+      <div class="tenant-flow" aria-label="Several tenants connect to one Platform Manager, which covers every product">
+        <span class="tn">Tenant A</span><span class="tn">Tenant B</span><span class="tn">Tenant C</span><span class="tn">+ more tenants</span>
+        <span class="arr" aria-hidden="true">&rarr;</span>
+        <span class="tn pm">Platform Manager</span>
+        <span class="arr" aria-hidden="true">&rarr;</span>
+        <span class="tn all">Microsoft 365 · Power Platform · Fabric · Copilot</span>
       </div>
       <div class="legend" aria-hidden="true">
         <span>Read-only connections</span><span>Sweeps on a schedule</span><span>One tenant or many</span><span>Every product in one view</span>
@@ -458,7 +471,7 @@
 <!--SEO-FAQ:START-->
   <section class="faq" id="faq" aria-labelledby="faqH">
     <style>
-      .faq-wrap { display: block; max-width: 920px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 96px); }
+      .faq-wrap { display: block; max-width: 920px; margin: clamp(48px, 7vw, 88px) auto 0; padding: 0 clamp(20px, 5vw, 96px); }
       .faq-wrap .eyebrow { display: block; font: 600 12px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--blue); margin-bottom: 10px; }
       .faq-wrap h2 { font: 700 clamp(26px, 3vw, 36px)/1.15 var(--display); color: var(--ink); margin-bottom: 18px; }
       .faq details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; margin-bottom: 12px; }

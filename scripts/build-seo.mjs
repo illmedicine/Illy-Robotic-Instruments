@@ -56,7 +56,7 @@ const SVC_FAQ = [
 const faqSection = (items = FAQ, { wrap = 'wrap', id = 'faq', eyebrow = 'Questions', heading = 'About Illy Robotic Instruments.' } = {}) => `
   <section class="faq" id="${id}" aria-labelledby="${id}H">
     <style>
-      .faq-wrap { display: block; max-width: 920px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 96px); }
+      .faq-wrap { display: block; max-width: 920px; margin: clamp(48px, 7vw, 88px) auto 0; padding: 0 clamp(20px, 5vw, 96px); }
       .faq-wrap .eyebrow { display: block; font: 600 12px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--blue); margin-bottom: 10px; }
       .faq-wrap h2 { font: 700 clamp(26px, 3vw, 36px)/1.15 var(--display); color: var(--ink); margin-bottom: 18px; }
       .faq details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; margin-bottom: 12px; }
