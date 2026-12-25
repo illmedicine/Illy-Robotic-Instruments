@@ -29,6 +29,50 @@
   .svc-ctas .btn { margin-top: 0; }
   .svc-foot { max-width: 1100px; margin: 0 auto; padding: 48px var(--pad) 56px; font: 400 13px/1.6 var(--sans); color: var(--muted); }
   .svc-foot a { color: var(--blue); }
+
+  /* ---------- Infographics ---------- */
+  .infog { margin: 28px 0 0; background: radial-gradient(circle at 1px 1px, rgba(11,42,74,.08) 1px, transparent 0) 0 0 / 18px 18px, #fff; border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 18px 40px rgba(11,42,74,.08); padding: clamp(12px, 2vw, 22px); overflow: hidden; }
+  .infog-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .infog svg { width: 100%; height: auto; display: block; }
+  .infog svg text { font-family: var(--sans); fill: var(--ink); }
+  .infog .sub { fill: var(--muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .legend span { font: 600 12px/1 var(--sans); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; }
+  .legend span::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #84c341; margin-right: 7px; vertical-align: 1px; }
+
+  .infog .nbox, .infog .chip-w, .infog .frame { fill: #fff; stroke: #d5deea; stroke-width: 1.5; transition: stroke .3s, stroke-width .3s; }
+  .infog .chip { fill: #117865; }
+  .infog .chip-azure { fill: #0078d4; }
+  .infog .chip-txt { fill: #fff; font: 700 20px/1 var(--sans); text-anchor: middle; }
+  .infog .node, .infog .station { transition: transform .35s ease; transform-box: fill-box; transform-origin: center; cursor: default; outline: none; }
+  .infog .node:hover, .infog .station:hover { transform: scale(1.06); }
+  .infog .node:hover .nbox { stroke: #0f6cbd; stroke-width: 2.5; }
+  .infog .station circle.stn { transition: stroke-width .3s; }
+  .infog .station:hover circle.stn, .infog .station:focus-visible circle.stn { stroke-width: 5; }
+  .infog .node:focus-visible .nbox, .infog .station:focus-visible circle { stroke: #ea580c; stroke-width: 3; }
+  .infog .panel:hover .frame, .infog .qcard:hover .frame { stroke: var(--c); stroke-width: 2.5; }
+  .infog .panel, .infog .qcard { transition: transform .35s ease; transform-box: fill-box; transform-origin: center; }
+  .infog .panel:hover, .infog .qcard:hover { transform: translateY(-3px); }
+  .infog .flow { fill: none; stroke: #9db7d2; stroke-width: 2.2; stroke-dasharray: 5 7; animation: dash 1.4s linear infinite; }
+  .infog .flow-solid { fill: none; stroke: #0f6cbd; stroke-width: 2.2; stroke-opacity: .35; }
+  .infog .ring { transform-origin: 500px 230px; animation: spin 22s linear infinite; }
+  .infog .spin { animation: spin 6s linear infinite; }
+  .infog .knob { animation: knob 3.2s ease-in-out infinite alternate; }
+  .infog .bar { transform-box: fill-box; transform-origin: 50% 100%; animation: grow 3.6s ease-in-out infinite alternate; }
+  .infog .doc { animation: hand 2.6s ease-in-out infinite; }
+  .infog .line-draw { stroke-dasharray: 400; stroke-dashoffset: 400; animation: draw 4s ease-in-out infinite; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  @keyframes dash { to { stroke-dashoffset: -24; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes knob { from { transform: translateX(0); } to { transform: translateX(90px); } }
+  @keyframes grow { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+  @keyframes hand { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(34px); } }
+  @keyframes draw { 0% { stroke-dashoffset: 400; } 55%, 100% { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .infog *, .infog *::before { animation: none !important; transition: none !important; }
+  }
+  @media (max-width: 640px) {
+    .infog-scroll svg { min-width: 680px; }
+  }
 </style>
 <!--SEO-HEAD:START-->
 <link rel="canonical" href="https://www.illyrobotic-ai.com/PlatformManager/services/">
@@ -63,21 +107,176 @@
 </header>
 
 <main>
+  <!-- Shared avatar stencil, reused by every infographic below. Colour comes from the CSS colour of each <use>. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="av" viewBox="0 0 64 96">
+        <circle cx="32" cy="22" r="16" fill="#fff" stroke="currentColor" stroke-width="2.5"/>
+        <path d="M18 15 C20 4 44 4 46 15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M6 95 C6 62 16 48 32 48 C48 48 58 62 58 95 Z" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+      </symbol>
+    </defs>
+  </svg>
+
   <section class="svc-wrap" aria-labelledby="svc-h1">
     <div class="kicker">Installation and custom builds</div>
     <h1 id="svc-h1">Platform Manager, installed and built around your Microsoft environment</h1>
-    <p class="lede">We install Platform Manager in your Microsoft estate, configure it for how your organisation works, and build the enhancements your environment needs. You get one control plane across Microsoft 365, Power Platform, Fabric and Copilot, plus the capabilities that fit your tenants and nothing else does.</p>
-    <div class="tags"><span class="tag">Microsoft 365</span><span class="tag">Power Platform</span><span class="tag">Fabric</span><span class="tag">Copilot</span><span class="tag">Read-only by design</span></div>
+    <p class="lede">Platform Manager gives you one clear view of Microsoft 365, Power Platform, Fabric and Copilot. We install it, tailor it to how your organisation works, and build the extras only your environment needs, so your team spends less time searching and more time deciding.</p>
     <div class="svc-ctas">
       <a class="btn" href="https://calendar.app.google/KbygymCietHJbKBb8">Book a briefing</a>
       <a class="btn btn-ghost" href="https://apps.microsoft.com/detail/9phr976qbhkz">Get Platform Manager SE Pro</a>
     </div>
+
+    <figure class="infog" aria-label="Platform Manager connected to your Microsoft products">
+      <div class="infog-scroll">
+        <svg viewBox="0 0 1000 460" role="img" aria-labelledby="inf-hero-t">
+          <title id="inf-hero-t">Platform Manager at the centre, connected to Microsoft 365, Power Platform, Power BI, Fabric, Copilot, SharePoint, Dynamics 365 and Azure, read-only</title>
+          <defs>
+            <radialGradient id="halo"><stop offset="0" stop-color="#0f6cbd" stop-opacity=".22"/><stop offset="1" stop-color="#0f6cbd" stop-opacity="0"/></radialGradient>
+          </defs>
+          <circle cx="500" cy="230" r="170" fill="url(#halo)"/>
+          <circle class="ring" cx="500" cy="230" r="124" fill="none" stroke="#0f6cbd" stroke-opacity=".35" stroke-width="2" stroke-dasharray="6 10"/>
+
+          <path id="h1" class="flow" d="M500 60 L500 230"/>
+          <path id="h2" class="flow" d="M776 103 L500 230"/>
+          <path id="h3" class="flow" d="M890 230 L500 230"/>
+          <path id="h4" class="flow" d="M776 357 L500 230"/>
+          <path id="h5" class="flow" d="M500 400 L500 230"/>
+          <path id="h6" class="flow" d="M224 357 L500 230"/>
+          <path id="h7" class="flow" d="M110 230 L500 230"/>
+          <path id="h8" class="flow" d="M224 103 L500 230"/>
+          <circle r="5" fill="#84c341"><animateMotion dur="2.8s" repeatCount="indefinite" begin="0s"><mpath href="#h1"/></animateMotion></circle>
+          <circle r="5" fill="#84c341"><animateMotion dur="2.8s" repeatCount="indefinite" begin="0.35s"><mpath href="#h2"/></animateMotion></circle>
+          <circle r="5" fill="#84c341"><animateMotion dur="2.8s" repeatCount="indefinite" begin="0.7s"><mpath href="#h3"/></animateMotion></circle>
+          <circle r="5" fill="#84c341"><animateMotion dur="2.8s" repeatCount="indefinite" begin="1.05s"><mpath href="#h4"/></animateMotion></circle>
+          <circle r="5" fill="#84c341"><animateMotion dur="2.8s" repeatCount="indefinite" begin="1.4s"><mpath href="#h5"/></animateMotion></circle>
+          <circle r="5" fill="#84c341"><animateMotion dur="2.8s" repeatCount="indefinite" begin="1.75s"><mpath href="#h6"/></animateMotion></circle>
+          <circle r="5" fill="#84c341"><animateMotion dur="2.8s" repeatCount="indefinite" begin="2.1s"><mpath href="#h7"/></animateMotion></circle>
+          <circle r="5" fill="#84c341"><animateMotion dur="2.8s" repeatCount="indefinite" begin="2.45s"><mpath href="#h8"/></animateMotion></circle>
+
+          <g class="node" tabindex="0">
+            <rect class="nbox" x="441" y="21" width="118" height="78" rx="16"/>
+            <image href="/PlatformManager/assets/img/products/microsoft-365.svg" x="466" y="29" width="68" height="40" preserveAspectRatio="xMidYMid meet"/>
+            <text x="500" y="87" text-anchor="middle" font-size="12.5" font-weight="600">Microsoft 365</text>
+          </g>
+          <g class="node" tabindex="0">
+            <rect class="nbox" x="717" y="64" width="118" height="78" rx="16"/>
+            <image href="/PlatformManager/assets/img/products/power-platform.svg" x="742" y="72" width="68" height="40" preserveAspectRatio="xMidYMid meet"/>
+            <text x="776" y="130" text-anchor="middle" font-size="12.5" font-weight="600">Power Platform</text>
+          </g>
+          <g class="node" tabindex="0">
+            <rect class="nbox" x="831" y="191" width="118" height="78" rx="16"/>
+            <image href="/PlatformManager/assets/img/products/power-bi.svg" x="856" y="199" width="68" height="40" preserveAspectRatio="xMidYMid meet"/>
+            <text x="890" y="257" text-anchor="middle" font-size="12.5" font-weight="600">Power BI</text>
+          </g>
+          <g class="node" tabindex="0">
+            <rect class="chip" x="717" y="318" width="118" height="78" rx="16"/>
+            <text class="chip-txt" x="776" y="364">Fabric</text>
+          </g>
+          <g class="node" tabindex="0">
+            <rect class="nbox" x="441" y="361" width="118" height="78" rx="16"/>
+            <image href="/PlatformManager/assets/img/products/microsoft-copilot.svg" x="466" y="369" width="68" height="40" preserveAspectRatio="xMidYMid meet"/>
+            <text x="500" y="427" text-anchor="middle" font-size="12.5" font-weight="600">Copilot</text>
+          </g>
+          <g class="node" tabindex="0">
+            <rect class="nbox" x="165" y="318" width="118" height="78" rx="16"/>
+            <image href="/PlatformManager/assets/img/products/sharepoint.svg" x="190" y="326" width="68" height="40" preserveAspectRatio="xMidYMid meet"/>
+            <text x="224" y="384" text-anchor="middle" font-size="12.5" font-weight="600">SharePoint</text>
+          </g>
+          <g class="node" tabindex="0">
+            <rect class="nbox" x="51" y="191" width="118" height="78" rx="16"/>
+            <image href="/PlatformManager/assets/img/products/dynamics-365.svg" x="76" y="199" width="68" height="40" preserveAspectRatio="xMidYMid meet"/>
+            <text x="110" y="257" text-anchor="middle" font-size="12.5" font-weight="600">Dynamics 365</text>
+          </g>
+          <g class="node" tabindex="0">
+            <rect class="chip-azure" x="165" y="64" width="118" height="78" rx="16"/>
+            <text class="chip-txt" x="224" y="110">Azure</text>
+          </g>
+
+          <circle cx="500" cy="230" r="96" fill="#fff" stroke="#0f6cbd" stroke-width="2.5"/>
+          <image href="/PlatformManager/assets/img/favicon.svg" x="468" y="168" width="64" height="64" preserveAspectRatio="xMidYMid meet"/>
+          <text x="500" y="262" text-anchor="middle" font-size="14" font-weight="700">Platform Manager</text>
+          <text class="sub" x="500" y="280" text-anchor="middle" font-size="11.5">one read-only view</text>
+        </svg>
+      </div>
+      <div class="legend" aria-hidden="true">
+        <span>Read-only connections</span><span>Sweeps on a schedule</span><span>One tenant or many</span><span>Every product in one view</span>
+      </div>
+    </figure>
+
+    <div class="tags"><span class="tag">Microsoft 365</span><span class="tag">Power Platform</span><span class="tag">Fabric</span><span class="tag">Copilot</span><span class="tag">Read-only by design</span></div>
   </section>
 
   <section class="svc-wrap svc-section" id="what" aria-labelledby="svc-what">
     <div class="kicker">What we do</div>
     <h2 id="svc-what">Three things, scoped to your estate</h2>
     <p class="svc-sub">Every engagement starts from your tenants and what you need to see, not from a template.</p>
+
+    <figure class="infog" aria-label="Three things we do: install and connect, configure, build">
+      <div class="infog-scroll">
+        <svg viewBox="0 0 1000 380" role="img" aria-labelledby="inf-what-t">
+          <title id="inf-what-t">Three panels: an installer connects Microsoft 365, Power Platform and Power BI to Platform Manager; a configurer tunes licence, naming and approval settings; a builder assembles custom dashboards from Power Platform and Power BI</title>
+
+          <!-- Panel 1: install and connect -->
+          <g class="panel" style="--c:#0f6cbd">
+            <rect class="frame" x="20" y="20" width="300" height="340" rx="20"/>
+            <use href="#av" x="52" y="90" width="72" height="108" style="color:#0f6cbd"/>
+            <path class="line-draw" d="M190 92 C158 92 150 150 126 150" stroke="#0f6cbd"/>
+            <path class="line-draw" d="M190 168 C160 168 150 152 126 150" stroke="#0f6cbd" style="animation-delay:.4s"/>
+            <path class="line-draw" d="M190 244 C158 244 150 152 126 150" stroke="#0f6cbd" style="animation-delay:.8s"/>
+            <rect class="chip-w" x="190" y="66" width="96" height="52" rx="12"/>
+            <image href="/PlatformManager/assets/img/products/microsoft-365.svg" x="200" y="73" width="76" height="38" preserveAspectRatio="xMidYMid meet"/>
+            <rect class="chip-w" x="190" y="142" width="96" height="52" rx="12"/>
+            <image href="/PlatformManager/assets/img/products/power-platform.svg" x="200" y="149" width="76" height="38" preserveAspectRatio="xMidYMid meet"/>
+            <rect class="chip-w" x="190" y="218" width="96" height="52" rx="12"/>
+            <image href="/PlatformManager/assets/img/products/power-bi.svg" x="200" y="225" width="76" height="38" preserveAspectRatio="xMidYMid meet"/>
+            <text x="170" y="322" text-anchor="middle" font-size="16" font-weight="700">Install &amp; connect</text>
+            <text class="sub" x="170" y="344" text-anchor="middle" font-size="12.5">Connect the APIs behind each service</text>
+          </g>
+
+          <!-- Panel 2: configure for your organisation -->
+          <g class="panel" style="--c:#5b9a1f">
+            <rect class="frame" x="350" y="20" width="300" height="340" rx="20"/>
+            <use href="#av" x="382" y="90" width="72" height="108" style="color:#5b9a1f"/>
+            <rect x="474" y="78" width="150" height="120" rx="12" fill="#f6f8fb" stroke="#d5deea"/>
+            <text class="sub" x="486" y="102" font-size="10">Licences</text>
+            <line x1="486" y1="108" x2="612" y2="108" stroke="#9db7d2" stroke-width="3" stroke-linecap="round"/>
+            <circle class="knob" cx="486" cy="108" r="6.5" fill="#fff" stroke="#5b9a1f" stroke-width="2.5"/>
+            <text class="sub" x="486" y="132" font-size="10">Naming</text>
+            <line x1="486" y1="138" x2="612" y2="138" stroke="#9db7d2" stroke-width="3" stroke-linecap="round"/>
+            <circle class="knob" cx="486" cy="138" r="6.5" fill="#fff" stroke="#5b9a1f" stroke-width="2.5" style="animation-delay:-1.2s"/>
+            <text class="sub" x="486" y="162" font-size="10">Approvals</text>
+            <line x1="486" y1="168" x2="612" y2="168" stroke="#9db7d2" stroke-width="3" stroke-linecap="round"/>
+            <circle class="knob" cx="486" cy="168" r="6.5" fill="#fff" stroke="#5b9a1f" stroke-width="2.5" style="animation-delay:-2s"/>
+            <rect class="chip-w" x="474" y="214" width="70" height="40" rx="10"/>
+            <image href="/PlatformManager/assets/img/products/microsoft-365.svg" x="480" y="220" width="58" height="28" preserveAspectRatio="xMidYMid meet"/>
+            <rect class="chip-w" x="554" y="214" width="70" height="40" rx="10"/>
+            <image href="/PlatformManager/assets/img/products/microsoft-copilot.svg" x="560" y="220" width="58" height="28" preserveAspectRatio="xMidYMid meet"/>
+            <text x="500" y="322" text-anchor="middle" font-size="16" font-weight="700">Configure for your organisation</text>
+            <text class="sub" x="500" y="344" text-anchor="middle" font-size="12.5">Views, rules and standards that match your work</text>
+          </g>
+
+          <!-- Panel 3: build custom enhancements -->
+          <g class="panel" style="--c:#ea580c">
+            <rect class="frame" x="680" y="20" width="300" height="340" rx="20"/>
+            <use href="#av" x="712" y="90" width="72" height="108" style="color:#ea580c"/>
+            <rect x="804" y="78" width="160" height="120" rx="12" fill="#f6f8fb" stroke="#d5deea"/>
+            <rect class="bar" x="820" y="152" width="18" height="30" rx="3" fill="#ea580c" style="animation-delay:0s"/>
+            <rect class="bar" x="846" y="132" width="18" height="50" rx="3" fill="#ea580c" style="animation-delay:-.6s"/>
+            <rect class="bar" x="872" y="142" width="18" height="40" rx="3" fill="#2b88d8" style="animation-delay:-1.2s"/>
+            <rect class="bar" x="898" y="112" width="18" height="70" rx="3" fill="#ea580c" style="animation-delay:-1.8s"/>
+            <rect class="bar" x="924" y="122" width="18" height="60" rx="3" fill="#2b88d8" style="animation-delay:-2.4s"/>
+            <rect class="chip-w" x="804" y="214" width="70" height="40" rx="10"/>
+            <image href="/PlatformManager/assets/img/products/power-platform.svg" x="810" y="220" width="58" height="28" preserveAspectRatio="xMidYMid meet"/>
+            <rect class="chip-w" x="884" y="214" width="70" height="40" rx="10"/>
+            <image href="/PlatformManager/assets/img/products/power-bi.svg" x="890" y="220" width="58" height="28" preserveAspectRatio="xMidYMid meet"/>
+            <text x="830" y="322" text-anchor="middle" font-size="16" font-weight="700">Build custom enhancements</text>
+            <text class="sub" x="830" y="344" text-anchor="middle" font-size="12.5">Reports, checks and agents built for you</text>
+          </g>
+        </svg>
+      </div>
+    </figure>
+
     <div class="svc-grid">
       <article class="card">
         <h3>Install and connect</h3>
@@ -97,6 +296,60 @@
   <section class="svc-wrap svc-section" id="process" aria-labelledby="svc-process">
     <div class="kicker">How it runs</div>
     <h2 id="svc-process">From discovery to handover</h2>
+    <p class="svc-sub">Four stages, each reviewed with you before the next one starts.</p>
+
+    <figure class="infog" aria-label="Four stages from discovery to handover">
+      <div class="infog-scroll">
+        <svg viewBox="0 0 1000 340" role="img" aria-labelledby="inf-proc-t">
+          <title id="inf-proc-t">Four stations on a timeline: discovery with a magnifier, install and connect with a Platform Manager logo, configure and build with a gear, and handover where a document passes between two people</title>
+
+          <path id="trk" class="flow-solid" d="M125 110 L875 110" stroke-width="3"/>
+          <path class="flow" d="M125 110 L875 110"/>
+          <circle r="6" fill="#84c341"><animateMotion dur="7s" repeatCount="indefinite"><mpath href="#trk"/></animateMotion></circle>
+
+          <!-- Station 1: discovery -->
+          <g class="station" tabindex="0">
+            <circle class="stn" cx="125" cy="110" r="32" fill="#fff" stroke="#0f6cbd" stroke-width="3"/>
+            <text x="125" y="118" text-anchor="middle" font-size="20" font-weight="700" fill="#0f6cbd">1</text>
+            <use href="#av" x="89" y="150" width="72" height="108" style="color:#0f6cbd"/>
+            <circle cx="170" cy="196" r="16" fill="none" stroke="#0f6cbd" stroke-width="4"/>
+            <line x1="182" y1="208" x2="194" y2="220" stroke="#0f6cbd" stroke-width="6" stroke-linecap="round"/>
+            <text x="125" y="300" text-anchor="middle" font-size="15" font-weight="700">Discovery</text>
+          </g>
+
+          <!-- Station 2: install and connect -->
+          <g class="station" tabindex="0">
+            <circle class="stn" cx="375" cy="110" r="32" fill="#fff" stroke="#0f6cbd" stroke-width="3"/>
+            <text x="375" y="118" text-anchor="middle" font-size="20" font-weight="700" fill="#0f6cbd">2</text>
+            <use href="#av" x="339" y="150" width="72" height="108" style="color:#0f6cbd"/>
+            <path class="line-draw" d="M411 200 C425 200 425 196 440 196" stroke="#0f6cbd" style="animation-delay:.3s"/>
+            <image href="/PlatformManager/assets/img/favicon.svg" x="440" y="170" width="56" height="56" preserveAspectRatio="xMidYMid meet"/>
+            <text x="375" y="300" text-anchor="middle" font-size="15" font-weight="700">Install &amp; connect</text>
+          </g>
+
+          <!-- Station 3: configure and build -->
+          <g class="station" tabindex="0">
+            <circle class="stn" cx="625" cy="110" r="32" fill="#fff" stroke="#0f6cbd" stroke-width="3"/>
+            <text x="625" y="118" text-anchor="middle" font-size="20" font-weight="700" fill="#0f6cbd">3</text>
+            <use href="#av" x="589" y="150" width="72" height="108" style="color:#0f6cbd"/>
+            <circle class="spin" cx="688" cy="196" r="18" fill="none" stroke="#0f6cbd" stroke-width="8" stroke-dasharray="6 5" style="transform-origin:688px 196px"/>
+            <circle cx="688" cy="196" r="7" fill="none" stroke="#0f6cbd" stroke-width="3"/>
+            <text x="625" y="300" text-anchor="middle" font-size="15" font-weight="700">Configure &amp; build</text>
+          </g>
+
+          <!-- Station 4: handover -->
+          <g class="station" tabindex="0">
+            <circle class="stn" cx="875" cy="110" r="32" fill="#fff" stroke="#0f6cbd" stroke-width="3"/>
+            <text x="875" y="118" text-anchor="middle" font-size="20" font-weight="700" fill="#0f6cbd">4</text>
+            <use href="#av" x="820" y="160" width="56" height="84" style="color:#0f6cbd"/>
+            <use href="#av" x="894" y="160" width="56" height="84" style="color:#5b9a1f"/>
+            <rect class="doc" x="862" y="184" width="20" height="26" rx="3" fill="#fff" stroke="#ea580c" stroke-width="2.5"/>
+            <text x="875" y="300" text-anchor="middle" font-size="15" font-weight="700">Handover</text>
+          </g>
+        </svg>
+      </div>
+    </figure>
+
     <ol class="svc-steps">
       <li><b>Discovery.</b> We map your tenants, the Microsoft services you use, and the questions your team needs answered.</li>
       <li><b>Install and connect.</b> Platform Manager is installed and connected to your environment, read-only.</li>
@@ -108,6 +361,77 @@
   <section class="svc-wrap svc-section" id="who" aria-labelledby="svc-who">
     <div class="kicker">Who it is for</div>
     <h2 id="svc-who">Organisations that run Microsoft at scale</h2>
+    <p class="svc-sub">Whoever runs the estate, Platform Manager gives them the same clear view.</p>
+
+    <figure class="infog" aria-label="Four kinds of teams who use Platform Manager">
+      <div class="infog-scroll">
+        <svg viewBox="0 0 1000 440" role="img" aria-labelledby="inf-who-t">
+          <title id="inf-who-t">Four audience cards: administrators see one view of Microsoft 365 and Power Platform; managed-service providers keep several tenants separate; finance teams track Copilot licences and spend; Fabric and Power BI builders follow workspaces and reports</title>
+
+          <!-- Administrators -->
+          <g class="qcard" style="--c:#0f6cbd">
+            <rect class="frame" x="20" y="20" width="470" height="200" rx="20"/>
+            <use href="#av" x="56" y="76" width="64" height="96" style="color:#0f6cbd"/>
+            <text x="144" y="66" font-size="17" font-weight="700">Administrators</text>
+            <text class="sub" x="144" y="88" font-size="12.5">One view of the whole environment</text>
+            <rect class="chip-w" x="144" y="112" width="104" height="52" rx="12"/>
+            <image href="/PlatformManager/assets/img/products/microsoft-365.svg" x="154" y="119" width="84" height="38" preserveAspectRatio="xMidYMid meet"/>
+            <rect class="chip-w" x="260" y="112" width="104" height="52" rx="12"/>
+            <image href="/PlatformManager/assets/img/products/power-platform.svg" x="270" y="119" width="84" height="38" preserveAspectRatio="xMidYMid meet"/>
+            <path class="flow" d="M124 124 L144 138" />
+            <text class="sub" x="144" y="196" font-size="12">Scheduled sweeps · read-only</text>
+          </g>
+
+          <!-- Managed-service providers -->
+          <g class="qcard" style="--c:#2b88d8">
+            <rect class="frame" x="510" y="20" width="470" height="200" rx="20"/>
+            <use href="#av" x="546" y="76" width="64" height="96" style="color:#2b88d8"/>
+            <text x="634" y="66" font-size="17" font-weight="700">Managed-service providers</text>
+            <text class="sub" x="634" y="88" font-size="12.5">Several tenants, each kept separate</text>
+            <rect class="chip-w" x="634" y="100" width="130" height="28" rx="8"/>
+            <text x="646" y="119" font-size="11.5" font-weight="600">Tenant A</text>
+            <rect class="chip-w" x="634" y="134" width="130" height="28" rx="8"/>
+            <text x="646" y="153" font-size="11.5" font-weight="600">Tenant B</text>
+            <rect class="chip-w" x="634" y="168" width="130" height="28" rx="8"/>
+            <text x="646" y="187" font-size="11.5" font-weight="600">Tenant C</text>
+            <path class="flow-solid" d="M764 114 C800 114 806 134 820 138" stroke="#2b88d8"/>
+            <path class="flow-solid" d="M764 148 L820 146" stroke="#2b88d8"/>
+            <path class="flow-solid" d="M764 182 C800 182 806 160 820 154" stroke="#2b88d8"/>
+            <image href="/PlatformManager/assets/img/favicon.svg" x="820" y="118" width="56" height="56" preserveAspectRatio="xMidYMid meet"/>
+          </g>
+
+          <!-- Finance and licensing -->
+          <g class="qcard" style="--c:#5b9a1f">
+            <rect class="frame" x="20" y="230" width="470" height="200" rx="20"/>
+            <use href="#av" x="56" y="286" width="64" height="96" style="color:#5b9a1f"/>
+            <text x="144" y="276" font-size="17" font-weight="700">Finance &amp; licensing</text>
+            <text class="sub" x="144" y="298" font-size="12.5">Licences, Copilot usage and spend</text>
+            <rect class="chip-w" x="144" y="322" width="104" height="52" rx="12"/>
+            <image href="/PlatformManager/assets/img/products/microsoft-copilot.svg" x="174" y="329" width="44" height="38" preserveAspectRatio="xMidYMid meet"/>
+            <rect x="268" y="322" width="206" height="90" rx="12" fill="#f6f8fb" stroke="#d5deea"/>
+            <rect class="bar" x="284" y="382" width="22" height="20" rx="3" fill="#5b9a1f" style="animation-delay:0s"/>
+            <rect class="bar" x="318" y="382" width="22" height="34" rx="3" fill="#5b9a1f" style="animation-delay:-.5s"/>
+            <rect class="bar" x="352" y="382" width="22" height="26" rx="3" fill="#84c341" style="animation-delay:-1s"/>
+            <rect class="bar" x="386" y="382" width="22" height="50" rx="3" fill="#5b9a1f" style="animation-delay:-1.5s"/>
+            <rect class="bar" x="420" y="382" width="22" height="40" rx="3" fill="#84c341" style="animation-delay:-2s"/>
+          </g>
+
+          <!-- Fabric and Power BI builders -->
+          <g class="qcard" style="--c:#117865">
+            <rect class="frame" x="510" y="230" width="470" height="200" rx="20"/>
+            <use href="#av" x="546" y="286" width="64" height="96" style="color:#117865"/>
+            <text x="634" y="276" font-size="17" font-weight="700">Fabric &amp; Power BI builders</text>
+            <text class="sub" x="634" y="298" font-size="12.5">Workspaces, reports and capacity</text>
+            <rect class="chip-w" x="634" y="322" width="104" height="52" rx="12"/>
+            <image href="/PlatformManager/assets/img/products/power-bi.svg" x="664" y="329" width="44" height="38" preserveAspectRatio="xMidYMid meet"/>
+            <rect class="chip" x="750" y="322" width="104" height="52" rx="12"/>
+            <text class="chip-txt" x="802" y="355">Fabric</text>
+            <path class="line-draw" d="M650 404 L684 388 L718 396 L752 372 L786 378 L820 352 L870 348" stroke="#117865"/>
+          </g>
+        </svg>
+      </div>
+    </figure>
+
     <div class="svc-grid">
       <article class="card">
         <h3>Administrators</h3>
