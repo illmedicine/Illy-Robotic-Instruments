@@ -145,6 +145,13 @@
     .gw-glass { position: absolute; left: 10.6%; top: 8.15%; width: 78.8%; height: 71.7%; overflow: hidden; border-radius: 12%; z-index: 1; }
     .gw-logo { position: absolute; left: 0; top: 0; width: 65%; height: auto; aspect-ratio: 1; will-change: transform; filter: drop-shadow(0 0 6px rgba(56,189,248,0.55)); }
     .gw-arcs { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .gw-cracks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: visible; }
+    .gw-cracks path { fill: none; stroke: rgba(224,247,255,0.9); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 2px #38bdf8); }
+    .boom-flash, .boom-black { position: fixed; inset: 0; pointer-events: none; }
+    .boom-flash { z-index: 9999; background: radial-gradient(circle at 50% 40%, #ffffff 0%, #bdefff 28%, rgba(56,189,248,0) 70%); opacity: 0; }
+    .boom-black { z-index: 9998; background: #000; opacity: 0; }
+    .boom-warning { display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; max-width: 280px; padding: 11px 14px; border-radius: 12px; background: linear-gradient(135deg, #7f1d1d, #b45309); color: #fff; font-size: 0.84rem; line-height: 1.4; border: 1px solid #fbbf24; box-shadow: 0 0 18px rgba(251,191,36,0.35); }
+    .boom-icon { font-size: 1.15rem; line-height: 1; color: #fde68a; }
     .hero-badge-title { font-weight: 700; font-size: 1.15rem; margin-top: 4px; }
     .hero-badge-sub { font-size: 0.85rem; color: var(--dark-orange); font-weight: 600; }
     .stats {
@@ -1143,6 +1150,13 @@
         if (!lastT) lastT = t;
         const dt = Math.min(0.05, (t - lastT) / 1000);
         lastT = t;
+        if (window.gwHold) {
+          // Held by the hover timer: the logo stays put and only shakes.
+          const amp = window.gwShake || 0;
+          logo.style.transform = `translate(${(x + rnd(-amp, amp)).toFixed(1)}px, ${(y + rnd(-amp, amp)).toFixed(1)}px)`;
+          requestAnimationFrame(frame);
+          return;
+        }
         const maxX = W - S, maxY = H - S;
 
         turnIn -= dt * 1000;
@@ -1198,6 +1212,146 @@
       hit.addEventListener('pointerleave', function () { ptrX = null; ptrY = null; });
       window.addEventListener('resize', measure);
       requestAnimationFrame(frame);
+    })();
+  </script>
+  <script>
+    /* Hold the Platform Manager logo for a full minute: the glass cracks as the strain builds, then the
+       logo breaks loose, the page blows apart, the screen goes black and the page comes back with a warning. */
+    (function () {
+      const logo = document.querySelector('.gw-logo');
+      const glass = document.querySelector('.gw-glass');
+      const anchor = document.querySelector('.pm-badge');
+      if (!logo || !glass || !anchor || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const NS = 'http://www.w3.org/2000/svg';
+      const HOLD_MS = 60000;
+      const CRACK_COUNT = 14;
+      const rnd = (a, b) => a + Math.random() * (b - a);
+      const cracks = document.createElementNS(NS, 'svg');
+      cracks.setAttribute('class', 'gw-cracks');
+      cracks.setAttribute('aria-hidden', 'true');
+      glass.appendChild(cracks);
+      let holding = false, exploded = false, startT = 0, raf = 0, shown = 0, pending = [];
+      let cx = 0, cy = 0;
+
+      function buildCracks() {
+        const W = glass.clientWidth, H = glass.clientHeight;
+        const g = glass.getBoundingClientRect(), r = logo.getBoundingClientRect();
+        cx = r.left - g.left + r.width / 2;
+        cy = r.top - g.top + r.height / 2;
+        cracks.setAttribute('viewBox', `0 0 ${W} ${H}`);
+        cracks.replaceChildren();
+        shown = 0;
+        pending = [];
+        const reach = Math.hypot(W, H) * 0.6;
+        for (let i = 0; i < CRACK_COUNT; i++) {
+          let a = (i / CRACK_COUNT) * Math.PI * 2 + rnd(-0.2, 0.2);
+          let x = cx, y = cy;
+          let d = `M${cx.toFixed(1)} ${cy.toFixed(1)}`;
+          const steps = 6 + Math.floor(rnd(0, 5));
+          const seg = (reach * rnd(0.6, 1)) / steps;
+          for (let s = 0; s < steps; s++) {
+            a += rnd(-0.35, 0.35);
+            x += Math.cos(a) * seg;
+            y += Math.sin(a) * seg;
+            d += ` L${x.toFixed(1)} ${y.toFixed(1)}`;
+          }
+          const path = document.createElementNS(NS, 'path');
+          path.setAttribute('d', d);
+          pending.push(path);
+        }
+      }
+
+      function showCracks(p) {
+        const target = Math.floor(p * CRACK_COUNT);
+        while (shown < target) { cracks.appendChild(pending[shown]); shown++; }
+      }
+
+      function healCracks() {
+        Array.from(cracks.children).forEach(function (c) {
+          const a = c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: 'forwards' });
+          a.onfinish = function () { c.remove(); };
+        });
+        pending = [];
+        shown = 0;
+      }
+
+      function tick(now) {
+        if (!holding) return;
+        const p = Math.min(1, (now - startT) / HOLD_MS);
+        window.gwShake = 0.6 + p * 4.5;
+        showCracks(p);
+        if (p >= 1) { explode(); return; }
+        raf = requestAnimationFrame(tick);
+      }
+
+      function explode() {
+        exploded = true;
+        holding = false;
+        window.gwHold = true;
+        window.gwShake = 0;
+        cancelAnimationFrame(raf);
+
+        const flash = document.createElement('div');
+        flash.className = 'boom-flash';
+        const black = document.createElement('div');
+        black.className = 'boom-black';
+        document.body.append(flash, black);
+        flash.animate([{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 0 }], { duration: 700 });
+        black.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: 800, fill: 'forwards' });
+
+        // The logo breaks loose and flies off the glass.
+        const current = logo.style.transform || 'translate(0px, 0px)';
+        logo.animate([
+          { transform: current, opacity: 1 },
+          { transform: `${current} translate(${rnd(-260, 260)}px, ${rnd(-320, -120)}px) rotate(${rnd(-720, 720)}deg) scale(1.8)`, opacity: 0 }
+        ], { duration: 900, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
+
+        // The rest of the page blows apart.
+        const parts = Array.from(document.body.children).filter(function (n) {
+          return !/^(SCRIPT|STYLE|LINK|NOSCRIPT|TEMPLATE)$/.test(n.tagName) && n !== flash && n !== black;
+        });
+        parts.forEach(function (part) {
+          part.animate([
+            { transform: 'translate(0px, 0px) rotate(0deg) scale(1)', opacity: 1, filter: 'blur(0px)' },
+            { transform: `translate(${rnd(-1, 1) * innerWidth * 0.5}px, ${rnd(-1, 1) * innerHeight * 0.6}px) rotate(${rnd(-35, 35)}deg) scale(${rnd(0.75, 1.2)})`, opacity: 0, filter: 'blur(5px)' }
+          ], { duration: rnd(900, 1300), delay: rnd(100, 260), easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
+        });
+
+        // Once the screen is black, the page comes back to normal with the warning under the box.
+        setTimeout(function () {
+          parts.forEach(function (part) { part.getAnimations().forEach(function (a) { a.cancel(); }); });
+          logo.getAnimations().forEach(function (a) { a.cancel(); });
+          cracks.replaceChildren();
+          window.gwHold = false;
+          black.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1400, fill: 'forwards' }).onfinish = function () {
+            flash.remove();
+            black.remove();
+          };
+          const warn = document.createElement('div');
+          warn.className = 'boom-warning';
+          warn.setAttribute('role', 'status');
+          warn.innerHTML = '<span class="boom-icon" aria-hidden="true">&#9888;</span><span><strong>Warning:</strong> a fusion nuclear explosion was recorded here. The logo was held for a full minute and the page blew apart.</span>';
+          anchor.insertAdjacentElement('afterend', warn);
+          warn.animate([{ opacity: 0, transform: 'scale(0.92)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 500, delay: 700, fill: 'backwards' });
+        }, 3000);
+      }
+
+      logo.addEventListener('pointerenter', function () {
+        if (exploded || holding) return;
+        holding = true;
+        window.gwHold = true;
+        startT = performance.now();
+        buildCracks();
+        raf = requestAnimationFrame(tick);
+      });
+      logo.addEventListener('pointerleave', function () {
+        if (!holding) return;
+        holding = false;
+        window.gwHold = false;
+        window.gwShake = 0;
+        cancelAnimationFrame(raf);
+        healCracks();
+      });
     })();
   </script>
   <script src="assets/catalog/shelf.js" defer></script>
