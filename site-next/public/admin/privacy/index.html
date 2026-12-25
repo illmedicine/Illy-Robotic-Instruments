@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Privacy policy · Illy Robotic Instruments marketing admin</title>
-  <meta name="description" content="How Illy Robotic Instruments handles data in its marketing admin dashboard and its LinkedIn, Facebook, Instagram and X publishing integrations.">
+  <meta name="description" content="How Illy Robotic Instruments handles data in its marketing admin dashboard and its LinkedIn, YouTube, Facebook, Instagram and X publishing integrations.">
   <link rel="icon" type="image/png" href="/assets/illy-robotic.png">
   <link rel="canonical" href="https://www.illyrobotic-ai.com/admin/privacy/">
   <style>
@@ -36,9 +36,9 @@
 
   <main>
     <h1>Privacy policy</h1>
-    <p class="meta">Marketing admin dashboard and social publishing integrations · Last updated 25 December 2026</p>
+    <p class="meta">Marketing admin dashboard and LinkedIn, YouTube and social publishing integrations · Last updated 25 December 2026</p>
 
-    <p>This policy explains how Illy Robotic Instruments ("we", "us") handles personal data in its marketing admin dashboard at illyrobotic-ai.com, including the integrations that publish approved posts to our company pages on LinkedIn and other social platforms. It applies to the Illy Robotic Instruments LinkedIn company page and to the LinkedIn developer application used with it.</p>
+    <p>This policy explains how Illy Robotic Instruments ("we", "us") handles personal data in its marketing admin dashboard at illyrobotic-ai.com, including the integrations that publish approved posts to our company pages on LinkedIn and other social platforms. It applies to the Illy Robotic Instruments LinkedIn company page and to the LinkedIn developer application used with it, and to the Illy Robotic Instruments YouTube channel (@illmedicineai) and the Google Cloud OAuth application used with it.</p>
 
     <h2>Who can use the dashboard</h2>
     <p>The dashboard is restricted to the company's founder. Sign-in uses Google sign-in through Firebase Authentication. Access is limited to one authorised account; no other person has access to the dashboard or to the connected accounts.</p>
@@ -50,8 +50,16 @@
       <li><strong>Company page identifiers:</strong> the LinkedIn organisation ID and the IDs of posts that we create or read.</li>
       <li><strong>Post content:</strong> text, images and links for posts that the administrator drafts, approves and publishes. Drafts and approved content are stored in Firebase Firestore and Firebase Storage.</li>
       <li><strong>Post performance data:</strong> aggregate figures for our own posts, such as impressions, clicks and reactions, where the platform makes them available to page administrators.</li>
+      <li><strong>YouTube connection tokens:</strong> a Google OAuth refresh token and access token for the YouTube channel. The refresh token is stored in Google Cloud Secret Manager and Firestore, is never sent to the browser and is used only by our server to upload videos.</li>
+      <li><strong>YouTube channel identifiers:</strong> the channel ID, channel name and public channel address (for example @illmedicineai).</li>
+      <li><strong>YouTube video content:</strong> the MP4 files we upload, and the title, description, tags, privacy setting, campaign name and scheduled time that the administrator sets for each video.</li>
     </ul>
     <p>We do not collect data about LinkedIn members who follow, react to or comment on our posts beyond what the platform shows us for our own page, and we do not use LinkedIn data to build profiles of individuals.</p>
+
+    <h2>YouTube channel data (Google APIs)</h2>
+    <p>The dashboard connects to the company's YouTube channel through Google's YouTube Data API. It requests two permissions: <strong>upload videos</strong> (so approved videos can be uploaded to the channel) and <strong>read the channel's basic details</strong> (so the dashboard can show which channel is connected). We do not request access to comments, viewer lists, private messages or any other person's YouTube data.</p>
+    <p>Illy Robotic Instruments' use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+    <p>We use YouTube data only to upload and manage videos on the company's own channel. We do not sell it, use it for advertising, use it to build profiles of viewers, or use it to train machine-learning models.</p>
 
     <h2>How we use the data</h2>
     <ul>
@@ -62,12 +70,13 @@
     <p>We do not sell, rent or share personal data, and we do not use it for advertising profiles. We do not use LinkedIn data for any purpose other than operating the company page and the dashboard.</p>
 
     <h2>Posting rules</h2>
-    <p>Posts are not published automatically without an explicit approval step in the dashboard, unless the administrator has chosen a scheduled publish time for an approved post. Every post is published through the platform's official API, under the connected company account.</p>
+    <p>Posts are not published automatically without an explicit approval step in the dashboard, unless the administrator has chosen a scheduled publish time for an approved post. Every post is published through the platform's official API, under the connected company account. YouTube videos follow the same approval step: a video is uploaded to the company's channel only after the administrator approves it, either immediately when the administrator chooses Publish now or at the scheduled time the administrator set for an approved video.</p>
 
     <h2>Storage and retention</h2>
     <ul>
       <li>Connected-account tokens are kept only while the connection is active. They are deleted when the connection is removed or when the administrator revokes access.</li>
       <li>Drafts and published-post records are kept for as long as they are useful to the company's marketing record, and can be deleted by the administrator at any time.</li>
+      <li>Uploaded video files stay in Firebase Storage until the administrator deletes them. The Google refresh token for the YouTube connection is deleted when the connection is removed.</li>
       <li>Sign-in records are kept by Firebase Authentication under Google's own retention rules.</li>
     </ul>
 
@@ -76,9 +85,10 @@
 
     <h2>Revoking access and deleting data</h2>
     <p>The company can disconnect LinkedIn at any time from the dashboard or from the LinkedIn settings for the application, which revokes our access tokens. Requests to delete data we hold can be sent to the contact address below. We will remove stored tokens and post records on request, except where we must keep records for legal or accounting reasons.</p>
+    <p><strong>YouTube:</strong> disconnect the channel from the dashboard, or remove the application at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Google then revokes the token, and we delete the stored token. Videos already on the channel stay there until the channel owner deletes them in YouTube.</p>
 
     <h2>Third parties</h2>
-    <p>We use these providers to run the dashboard: Google (sign-in, Firebase Hosting, Firestore, Storage and Cloud Functions), and LinkedIn, Meta, X or other platforms only for the publishing and performance features described above. Their own privacy policies apply to data they process.</p>
+    <p>We use these providers to run the dashboard: Google (sign-in, Firebase Hosting, Firestore, Storage and Cloud Functions), and LinkedIn, Meta, X or other platforms only for the publishing and performance features described above. Their own privacy policies apply to data they process. For YouTube, the <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a> and the <a href="https://policies.google.com/privacy">Google Privacy Policy</a> apply.</p>
 
     <h2>Changes to this policy</h2>
     <p>We will update this page when the integrations change and show the new date at the top.</p>
