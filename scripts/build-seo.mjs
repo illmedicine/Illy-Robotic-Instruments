@@ -25,26 +25,57 @@ const FAQ = [
     'Echo Vue is privacy-first smart environment sensing that reads anonymised occupancy from the WiFi a building already has, with no cameras. Matte Hertz is a line of fitted gear and IoT wearables built on ESP32, LoRa, Bluetooth and NFC, including AR glasses, a beacon, a ring and the Fidget Ray.'],
 ];
 
-const faqSection = () => `
-  <section class="faq" id="faq" aria-labelledby="faqH">
+const PM_FAQ = [
+  ['What is Platform Manager SE Pro?',
+    'Platform Manager SE Pro is a control plane for a Microsoft estate. It connects the APIs behind Microsoft 365, Power Platform, Fabric and Copilot, sweeps them on a schedule and answers questions about usage, licences, workflows and spend.'],
+  ['How is Platform Manager different from the Microsoft 365 admin center?',
+    'The Microsoft 365 admin center is the baseline for tenant administration. Platform Manager adds one view across Microsoft 365, Power Platform, Fabric and Copilot, scheduled sweeps, and answers about licences and spend, with each managed tenant kept separate.'],
+  ['Can Platform Manager show Power Platform, Fabric and Copilot as well as Microsoft 365?',
+    'Yes. It connects the APIs for Microsoft 365, Power Platform, Fabric and Copilot in one place, so administrators see the whole environment from one view.'],
+  ['Does Platform Manager change anything in my tenant?',
+    'Platform Manager is read-only by design. It reads your environment and reports on it.'],
+  ['Can Platform Manager be installed and customised for my organisation?',
+    'Yes. Illy Robotic Instruments installs and configures Platform Manager in your environment and builds custom enhancements for it. See Platform Manager installation and custom builds.'],
+  ['Where can I get Platform Manager SE Pro?',
+    'Platform Manager SE Pro is available on the Microsoft Store, where it is featured.'],
+];
+
+const SVC_FAQ = [
+  ['What does an engagement include?',
+    'Discovery of your tenants and goals, installation and a read-only connection of Platform Manager, configuration for your organisation, custom enhancements scoped with you, and training and documentation for your team.'],
+  ['How is pricing set?',
+    'Engagements are scoped after a discovery call. Pricing depends on how many tenants are involved and which custom enhancements you need.'],
+  ['Does Platform Manager change my Microsoft environment?',
+    'Platform Manager is read-only by design. It reads the APIs behind Microsoft 365, Power Platform, Fabric and Copilot. Any custom enhancement we build is scoped with you and reviewed before it runs.'],
+  ['Can you tailor Platform Manager to our environment?',
+    'Yes. Configuration and custom enhancements are built for your environment: your licence rules, naming standards, approval paths and contract terms.'],
+  ['Is Illy Robotic Instruments a Microsoft partner?',
+    'Yes. Illy Robotic Instruments is an official Microsoft partner, and Platform Manager SE Pro is featured on the Microsoft App Store.'],
+];
+
+const faqSection = (items = FAQ, { wrap = 'wrap', id = 'faq', eyebrow = 'Questions', heading = 'About Illy Robotic Instruments.' } = {}) => `
+  <section class="faq" id="${id}" aria-labelledby="${id}H">
     <style>
+      .faq-wrap { display: block; max-width: 920px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 96px); }
+      .faq-wrap .eyebrow { display: block; font: 600 12px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--blue); margin-bottom: 10px; }
+      .faq-wrap h2 { font: 700 clamp(26px, 3vw, 36px)/1.15 var(--display); color: var(--ink); margin-bottom: 18px; }
       .faq details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; margin-bottom: 12px; }
       .faq summary { cursor: pointer; font-weight: 650; color: var(--ink); }
       .faq details p { margin-top: 10px; color: var(--ink-2); max-width: 760px; }
     </style>
-    <div class="wrap">
+    <div class="${wrap}">
       <div class="section-head">
-        <span class="eyebrow">Questions</span>
-        <h2 id="faqH">About Illy Robotic Instruments.</h2>
+        <span class="eyebrow">${esc(eyebrow)}</span>
+        <h2 id="${id}H">${esc(heading)}</h2>
       </div>
-      ${FAQ.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n      ')}
+      ${items.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n      ')}
     </div>
   </section>
   `;
 
-const faqLd = () => ({
-  '@type': 'FAQPage', '@id': `${ORIGIN}/#faq`,
-  mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+const faqLd = (items = FAQ, id = `${ORIGIN}/#faq`) => ({
+  '@type': 'FAQPage', '@id': id,
+  mainEntity: items.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
 });
 
 const crumb = (items) => ({
@@ -76,6 +107,16 @@ const echoVue = {
   publisher: { '@id': ORG_ID }, author: { '@id': ORG_ID }, creator: { '@id': PERSON_ID },
 };
 
+const service = {
+  '@type': 'Service', '@id': `${ORIGIN}/PlatformManager/services/#service`,
+  name: 'Platform Manager installation, configuration and custom development',
+  serviceType: 'Microsoft 365 and Power Platform governance consulting',
+  description: 'Installation of Platform Manager SE Pro in a Microsoft 365, Power Platform, Fabric and Copilot environment, configuration for the organisation, and custom enhancements built for that environment.',
+  url: `${ORIGIN}/PlatformManager/services/`,
+  provider: { '@id': ORG_ID },
+  audience: { '@type': 'BusinessAudience', audienceType: 'Microsoft 365 and Power Platform administrators' },
+};
+
 // path, optional title/desc overrides, social image, and the extra JSON-LD nodes for that page.
 const PAGES = [
   {
@@ -85,15 +126,24 @@ const PAGES = [
     image: '/assets/hero/illy-instruments.png', imageAlt: 'Illy Robotic Instruments, Microsoft solutions and IoT products',
     keywords: 'Illy Robotic Instruments, Illy Robotics, DeMarkus Wilson, Demarkus Wilson, Microsoft 365 administration, Microsoft partner, Platform Manager SE Pro, Microsoft Store, AI governance, Microsoft licence management, IoT, Echo Vue, Matte Hertz',
     nodes: (p) => [organization, person, website, webPage(p, { '@type': ['WebPage', 'CollectionPage'], mainEntity: { '@id': ORG_ID } }), platformManager, echoVue, faqLd()],
-    faq: true,
   },
   {
     file: 'PlatformManager/index.html', path: '/PlatformManager/',
-    title: 'Platform Manager SE Pro | Microsoft 365 Admin and AI Governance',
-    desc: 'Platform Manager SE Pro, on the Microsoft Store, governs Microsoft 365, Power Platform, Fabric and Copilot usage, licences and spend. By Illy Robotic Instruments.',
+    title: 'Platform Manager SE Pro | One View of Microsoft 365, Power Platform and Fabric',
+    desc: 'One view of your whole Microsoft environment: Microsoft 365, Power Platform, Fabric and Copilot licences, usage and spend. Read-only, on the Microsoft Store.',
     image: '/assets/platform-manager/screens/overview.png', imageAlt: 'Platform Manager overview of Microsoft 365, Power Platform, Power BI and Fabric, SharePoint and Copilot',
-    keywords: 'Platform Manager SE Pro, Platform Manager, Microsoft Store, Microsoft 365 administration, Microsoft licence management, AI governance, Illy Robotic Instruments, DeMarkus Wilson',
-    nodes: (p) => [organization, website, webPage(p, { mainEntity: { '@id': platformManager['@id'] } }), platformManager, crumb([['Illy Robotic Instruments', '/'], ['Platform Manager SE Pro', p.path]])],
+    keywords: 'Platform Manager SE Pro, Platform Manager, Microsoft 365 governance, Power Platform governance, Microsoft Fabric governance, Copilot licence management, Microsoft 365 licence management, Microsoft tenant visibility, environment inventory, Microsoft 365 admin tool, Microsoft Store, Illy Robotic Instruments',
+    nodes: (p) => [organization, website, webPage(p, { mainEntity: { '@id': platformManager['@id'] } }), platformManager, faqLd(PM_FAQ, `${abs(p.path)}#faq`), crumb([['Illy Robotic Instruments', '/'], ['Platform Manager SE Pro', p.path]])],
+    faq: { items: PM_FAQ, opts: { wrap: 'faq-wrap', id: 'faq', heading: 'Platform Manager, answered.', before: '<script src="/PlatformManager/assets/js/showcase.js"></script>' } },
+  },
+  {
+    file: 'PlatformManager/services/index.html', path: '/PlatformManager/services/',
+    title: 'Hire Us to Install and Customise Platform Manager | Illy Robotic Instruments',
+    desc: 'Hire us to install Platform Manager in your Microsoft environment, configure it, and build custom enhancements for your tenants, Power Platform and Fabric.',
+    image: '/assets/platform-manager/screens/overview.png', imageAlt: 'Platform Manager installation and custom builds by Illy Robotic Instruments',
+    keywords: 'hire Microsoft 365 consultant, Platform Manager installation, Platform Manager consultant, custom Microsoft 365 administration tools, Power Platform governance consultant, Microsoft Fabric governance consulting, Copilot licence management consultant, Microsoft 365 custom development, Illy Robotic Instruments',
+    nodes: (p) => [organization, website, webPage(p, { mainEntity: { '@id': service['@id'] } }), service, faqLd(SVC_FAQ, `${abs(p.path)}#faq`), crumb([['Illy Robotic Instruments', '/'], ['Platform Manager SE Pro', '/PlatformManager/'], ['Installation and custom builds', p.path]])],
+    faq: { items: SVC_FAQ, opts: { wrap: 'faq-wrap', id: 'faq', eyebrow: 'Questions', heading: 'Installing and customising Platform Manager.', before: '</main>' } },
   },
   {
     file: 'EchoVue/index.html', path: '/EchoVue/',
@@ -150,6 +200,8 @@ const PAGES = [
   },
 ];
 
+// Existing text may already be entity-escaped; decode it so esc() encodes it exactly once.
+const unesc = (s) => { let out = s; let prev; do { prev = out; out = out.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&lt;/g, '<'); } while (out !== prev); return out; };
 const getTag = (h, re) => (re.exec(h) || [])[1];
 const setBlock = (h, name, content) => {
   const re = new RegExp(`<!--SEO-${name}:START-->[\\s\\S]*?<!--SEO-${name}:END-->`);
@@ -164,8 +216,8 @@ for (const pg of PAGES) {
 
   const titleRe = /<title>([^<]*)<\/title>/;
   const descRe = /<meta name="description" content="([^"]*)"\s*\/?>/;
-  pg.title = pg.title || getTag(h, titleRe);
-  pg.desc = pg.desc || getTag(h, descRe) || '';
+  pg.title = pg.title || unesc(getTag(h, titleRe) || '');
+  pg.desc = pg.desc || unesc(getTag(h, descRe) || '');
   if (!pg.title) throw new Error(`No title in ${pg.file}`);
 
   h = h.replace(titleRe, () => `<title>${esc(pg.title)}</title>`);
@@ -205,10 +257,14 @@ for (const pg of PAGES) {
   else throw new Error(`No </head> in ${pg.file}`);
 
   if (pg.faq) {
-    const section = setBlock(h, 'FAQ', faqSection());
-    if (section) h = section;
-    else if (h.includes('<section class="contact"')) h = h.replace('<section class="contact"', () => `<!--SEO-FAQ:START-->${faqSection()}<!--SEO-FAQ:END-->\n  <section class="contact"`);
-    else throw new Error('Contact section not found for FAQ');
+    const section = faqSection(pg.faq.items, pg.faq.opts);
+    const swappedFaq = setBlock(h, 'FAQ', section);
+    if (swappedFaq) h = swappedFaq;
+    else {
+      const anchor = pg.faq.opts?.before || '<section class="contact"';
+      if (!h.includes(anchor)) throw new Error(`FAQ anchor not found in ${pg.file}`);
+      h = h.replace(anchor, () => `<!--SEO-FAQ:START-->${section}<!--SEO-FAQ:END-->\n  ${anchor}`);
+    }
   }
   fs.writeFileSync(f, h);
   console.log(`seo: ${pg.file}`);
@@ -257,6 +313,7 @@ fs.writeFileSync(path.join(pub, 'llms.txt'), `# Illy Robotic Instruments
 ## Key pages
 - [Illy Robotic Instruments home](${ORIGIN}/): Microsoft 365, AI governance, licensing and IoT.
 - [Platform Manager SE Pro](${ORIGIN}/PlatformManager/): Control plane for Microsoft 365, Power Platform, Fabric and Copilot. Microsoft Store: ${STORE_URL}
+- [Platform Manager installation and custom builds](${ORIGIN}/PlatformManager/services/): Hire Illy Robotic Instruments to install, configure and customise Platform Manager for a Microsoft environment.
 - [Echo Vue](${ORIGIN}/EchoVue/): Privacy-first IoT environment sensing from existing WiFi, with no cameras.
 - [Matte Hertz](${ORIGIN}/matte-hertz/): Fitted leather and knit gear plus ESP32, LoRa and NFC wearables, in numbered limited runs.
 - [Founder: DeMarkus Wilson](${ORIGIN}/founder-insights/): Founder and Chief Visionary Architect, Buffalo-born Full Stack AI Engineer and Cloud Solutions Architect.
