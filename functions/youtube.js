@@ -198,6 +198,34 @@ export function mountYouTube(app, { requireAdmin, youtubeClientSecret }) {
     return res.json({ connected: true, configured: !!clientId(), channelId: d.channelId, channelTitle: d.channelTitle, customUrl: d.customUrl });
   });
 
+  // Chooses which channel on the connected Google account the dashboard uses. The account can own
+  // several channels (a personal one and brand channels); this picks the one with the given handle.
+  app.post("/api/youtube/channel/select", requireAdmin, async (req, res) => {
+    const handle = String(req.body?.handle || "illmedicineai").replace(/^@/, "").toLowerCase();
+    try {
+      const accessToken = await youtubeAccessToken(clientId(), clientSecret());
+      const chRes = await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true&maxResults=50", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const ch = await chRes.json();
+      const items = ch.items || [];
+      const match = items.find((c) => (c.snippet?.customUrl || "").replace(/^@/, "").toLowerCase() === handle);
+      if (!match) {
+        return res.status(404).json({ error: `No channel with handle @${handle} is on this Google account. Channels found: ${items.map((c) => c.snippet?.customUrl || c.snippet?.title).join(", ") || "none"}` });
+      }
+      await db().collection("marketing_secrets").doc("youtube").update({
+        channelId: match.id,
+        channelTitle: match.snippet?.title || "",
+        customUrl: match.snippet?.customUrl || "",
+        channelSelectedAt: FieldValue.serverTimestamp(),
+      });
+      return res.json({ channelId: match.id, channelTitle: match.snippet?.title || "", customUrl: match.snippet?.customUrl || "" });
+    } catch (err) {
+      console.error("YouTube channel select failed", err);
+      return res.status(502).json({ error: String(err.message || err) });
+    }
+  });
+
   app.get("/api/youtube/videos", requireAdmin, async (_req, res) => {
     const snap = await db().collection("marketing_posts").where("platform", "==", "youtube").get();
     const videos = snap.docs.map((d) => {

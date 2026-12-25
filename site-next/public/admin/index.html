@@ -269,7 +269,7 @@
         <h3>Channel</h3>
         <p><span class="beacon" id="ytBeacon"></span> <span id="ytStatus">Checking…</span></p>
         <p id="ytInfo" style="color:var(--muted);font-size:13px"></p>
-        <div class="uploader"><button class="btn-link" id="btnYouTubeAuth" style="display:none">Connect YouTube channel</button></div>
+        <div class="uploader"><button class="btn-link" id="btnYouTubeAuth" style="display:none">Connect YouTube channel</button><button class="btn-link" id="btnYouTubeSelect" style="margin-left:8px">Use @illmedicineai channel</button><span class="status" id="ytSelectStatus" style="margin-left:8px"></span></div>
       </div>
 
       <div class="soon" style="max-width:none;margin-top:20px">
@@ -745,6 +745,18 @@
         info.textContent = e.message;
       }
     }
+
+    document.getElementById('btnYouTubeSelect').onclick = async () => {
+      const st = document.getElementById('ytSelectStatus');
+      st.textContent = 'Switching…';
+      try {
+        const r = await apiCall('/youtube/channel/select', { method: 'POST', body: JSON.stringify({ handle: 'illmedicineai' }) });
+        st.textContent = 'Now using ' + (r.channelTitle || 'the channel') + ' (' + (r.customUrl || '') + ')';
+        loadYouTubeStatus();
+      } catch (e) {
+        st.textContent = e.message;
+      }
+    };
 
     document.getElementById('btnYouTubeAuth').onclick = async () => {
       try {
