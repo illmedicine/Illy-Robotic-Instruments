@@ -33,7 +33,7 @@ const PM_FAQ = [
   ['Can Platform Manager show Power Platform, Fabric and Copilot as well as Microsoft 365?',
     'Yes. It connects the APIs for Microsoft 365, Power Platform, Fabric and Copilot in one place, so administrators see the whole environment from one view.'],
   ['Does Platform Manager change anything in my tenant?',
-    'Platform Manager is read-only by design. It reads your environment and reports on it.'],
+    'Platform Manager reads your environment by default. Write actions stay off until a system administrator with elevated permissions enables them.'],
   ['Can Platform Manager be installed and customised for my organisation?',
     'Yes. Illy Robotic Instruments installs and configures Platform Manager in your environment and builds custom enhancements for it. See Platform Manager installation and custom builds.'],
   ['Where can I get Platform Manager SE Pro?',
@@ -42,11 +42,11 @@ const PM_FAQ = [
 
 const SVC_FAQ = [
   ['What does an engagement include?',
-    'Discovery of your tenants and goals, installation and a read-only connection of Platform Manager, configuration for your organisation, custom enhancements scoped with you, and training and documentation for your team.'],
+    'Discovery of your tenants and goals, installation and a connection to Platform Manager that reads by default, configuration for your organisation, custom enhancements scoped with you, and training and documentation for your team.'],
   ['How is pricing set?',
     'Engagements are scoped after a discovery call. Pricing depends on how many tenants are involved and which custom enhancements you need.'],
   ['Does Platform Manager change my Microsoft environment?',
-    'Platform Manager is read-only by design. It reads the APIs behind Microsoft 365, Power Platform, Fabric and Copilot. Any custom enhancement we build is scoped with you and reviewed before it runs.'],
+    'Platform Manager reads by default. Write actions stay off until a system administrator with elevated permissions enables them. Any custom enhancement that writes is scoped with you and reviewed before it runs.'],
   ['Can you tailor Platform Manager to our environment?',
     'Yes. Configuration and custom enhancements are built for your environment: your licence rules, naming standards, approval paths and contract terms.'],
   ['Is Illy Robotic Instruments a Microsoft partner?',
@@ -130,7 +130,7 @@ const PAGES = [
   {
     file: 'PlatformManager/index.html', path: '/PlatformManager/',
     title: 'Platform Manager SE Pro | One View of Microsoft 365, Power Platform and Fabric',
-    desc: 'One view of your whole Microsoft environment: Microsoft 365, Power Platform, Fabric and Copilot licences, usage and spend. Read-only, on the Microsoft Store.',
+    desc: 'One view of your whole Microsoft environment: Microsoft 365, Power Platform, Fabric and Copilot licences, usage and spend. Reads by default, writes need elevated admin permission.',
     image: '/assets/platform-manager/screens/overview.png', imageAlt: 'Platform Manager overview of Microsoft 365, Power Platform, Power BI and Fabric, SharePoint and Copilot',
     keywords: 'Platform Manager SE Pro, Platform Manager, Microsoft 365 governance, Power Platform governance, Microsoft Fabric governance, Copilot licence management, Microsoft 365 licence management, Microsoft tenant visibility, environment inventory, Microsoft 365 admin tool, Microsoft Store, Illy Robotic Instruments',
     nodes: (p) => [organization, website, webPage(p, { mainEntity: { '@id': platformManager['@id'] } }), platformManager, faqLd(PM_FAQ, `${abs(p.path)}#faq`), crumb([['Illy Robotic Instruments', '/'], ['Platform Manager SE Pro', p.path]])],

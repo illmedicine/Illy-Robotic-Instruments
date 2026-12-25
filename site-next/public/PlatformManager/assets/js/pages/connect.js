@@ -54,7 +54,7 @@ export async function render(ctx) {
     h("button", { class: "btn", type: "button", onclick: async () => { try { const r = await fetchRequests([]); download("platform-manager-access-request.txt", r.text + "\n\n" + Object.entries(r.ticket).map(([k, v]) => `${k}: ${v}`).join("\n"), "text/plain"); } catch (er) { say("error", er.message); } } }, icon("download"), "Download the request pack"),
     h("button", { class: "btn", type: "button", onclick: async (e) => { try { const r = await fetchRequests([]); copyText(Object.entries(r.ticket).map(([k, v]) => `${k}: ${v}`).join("\n"), e.currentTarget); } catch (er) { say("error", er.message); } } }, icon("copy"), "Copy service-ticket fields"));
   root.append(h("div", { class: "section" }, h("h2", { text: "1 and 2. Connect the data sources" }),
-    h("p", { class: "muted", text: "Every data source is read-only. Open one to see its permissions and who can grant them. As a limited administrator, copy the request and send it to the administrator who can." }), packBtns, status));
+    h("p", { class: "muted", text: "Every data source reads by default. Write access stays off until a system administrator with elevated permissions turns it on. Open one to see its permissions and who can grant them. As a limited administrator, copy the request and send it to the administrator who can." }), packBtns, status));
 
   // ---- the data sources
   const list = h("div", { class: "cs-list" });
@@ -180,7 +180,7 @@ const REQUIREMENTS = [
   ["Disk", "About 300 MB for the application, plus the storage estimate below for the data folder."],
   ["Account", "Standard user installs are per user and need no administrator rights. Machine-wide installs need an administrator. The Microsoft Store edition needs a Microsoft account signed in to the Store for the subscription."],
   ["Network", "Outbound HTTPS only, to Microsoft sign-in and the Microsoft 365, Power Platform, Power BI, Dynamics 365 and Azure endpoints the switched-on sources call. Nothing listens on the network: the server binds to 127.0.0.1 by default. [VERIFY] the endpoint list."],
-  ["Microsoft permissions", "Read-only application permissions for each switched-on source (see the table of data sources). Platform Manager never writes to Microsoft 365, except the approved actions in the Action Center."],
+  ["Microsoft permissions", "Read-only application permissions for each switched-on source (see the table of data sources). Platform Manager reads by default. It writes to Microsoft 365 only for actions a system administrator has enabled with elevated permissions, through the Action Center."],
 ];
 
 function requirementsSection(g) {
