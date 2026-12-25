@@ -137,7 +137,42 @@
     }
     .hero-badge:hover { transform: translateY(-4px); }
     .hero-badge img { width: 150px; height: 150px; }
-    .gw-pane { position: relative; width: 260px; height: 230px; overflow: hidden; border-radius: 18px; border: 1px solid var(--line); background: linear-gradient(160deg, #ffffff 0%, #eef4fb 100%); box-shadow: 0 10px 30px rgba(12,26,46,0.06); }
+    /* Stainless steel case with a thick glass window; the logo bounces inside the glass. */
+    .gw-pane {
+      position: relative; box-sizing: border-box; width: 260px; height: 230px; padding: 16px; border-radius: 26px;
+      background: linear-gradient(135deg, #f7f9fb 0%, #b4bdc7 20%, #eef2f5 38%, #8a94a0 58%, #dfe4ea 78%, #a2abb5 100%);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.7), inset 0 -4px 8px rgba(0,0,0,0.22), 0 16px 34px rgba(12,26,46,0.24);
+    }
+    .gw-pane::before {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      background: repeating-linear-gradient(90deg, rgba(255,255,255,0.10) 0 1px, rgba(0,0,0,0.035) 1px 2px);
+    }
+    .gw-pane::after {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      background:
+        radial-gradient(circle, #f4f7fa 0 2px, #5d6772 2.6px 3.4px, transparent 3.8px) 6px 6px / 10px 10px no-repeat,
+        radial-gradient(circle, #f4f7fa 0 2px, #5d6772 2.6px 3.4px, transparent 3.8px) right 6px top 6px / 10px 10px no-repeat,
+        radial-gradient(circle, #f4f7fa 0 2px, #5d6772 2.6px 3.4px, transparent 3.8px) left 6px bottom 6px / 10px 10px no-repeat,
+        radial-gradient(circle, #f4f7fa 0 2px, #5d6772 2.6px 3.4px, transparent 3.8px) right 6px bottom 6px / 10px 10px no-repeat;
+    }
+    .gw-glass {
+      position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 12px; z-index: 1;
+      background: radial-gradient(ellipse at 50% 40%, rgba(226,246,251,0.78) 0%, rgba(176,224,234,0.42) 62%, rgba(118,186,204,0.55) 100%);
+      box-shadow: inset 0 0 0 1px rgba(90,130,150,0.45), inset 0 0 18px rgba(56,189,248,0.35), inset 0 0 0 4px rgba(255,255,255,0.35);
+    }
+    .gw-glass::after {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      background: linear-gradient(120deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 28%, rgba(255,255,255,0) 72%, rgba(255,255,255,0.2) 100%);
+    }
+    .gw-tube { position: absolute; border-radius: 999px; background: #e6f9ff; box-shadow: 0 0 5px #7dd3fc, 0 0 12px rgba(56,189,248,0.7); animation: gw-flicker 2.6s ease-in-out infinite; pointer-events: none; }
+    .gw-tube.t, .gw-tube.b { left: 20%; right: 20%; height: 3px; }
+    .gw-tube.t { top: 7px; }
+    .gw-tube.b { bottom: 7px; }
+    .gw-tube.l, .gw-tube.r { top: 20%; bottom: 20%; width: 3px; }
+    .gw-tube.l { left: 7px; }
+    .gw-tube.r { right: 7px; animation-delay: -1.3s; }
+    @keyframes gw-flicker { 0%, 100% { opacity: 0.95; } 46% { opacity: 0.75; } 50% { opacity: 1; } 72% { opacity: 0.85; } }
+    @media (prefers-reduced-motion: reduce) { .gw-tube { animation: none; } }
     .gw-logo { position: absolute; left: 0; top: 0; width: 150px; height: 150px; will-change: transform; filter: drop-shadow(0 0 6px rgba(56,189,248,0.55)); }
     .gw-arcs { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     @media (min-width: 821px) { .hero-badge.pm-badge { align-self: start; padding-top: 28px; } }
@@ -440,7 +475,7 @@
       .hero-grid { grid-template-columns: 1fr; gap: 36px; }
       .hero-badge { justify-self: start; min-width: 0; flex-direction: row; text-align: left; padding: 18px 22px; gap: 16px; }
       .hero-badge img, .echo-logo { width: 84px; height: 84px; }
-      .gw-pane { width: 170px; height: 150px; }
+      .gw-pane { width: 170px; height: 150px; padding: 10px; border-radius: 20px; }
       .gw-logo { width: 96px; height: 96px; }
       .echo-grid .hero-badge { min-width: 0; }
       .hero-badge-title { margin-top: 0; }
@@ -527,10 +562,10 @@
           </div>
         </div>
         <a class="hero-badge pm-badge" href="https://apps.microsoft.com/detail/9phr976qbhkz?hl=en-US&amp;gl=DK" aria-label="Platform Manager SE Pro, now featured on the Microsoft App Store">
-          <div class="gw-pane" aria-hidden="true">
+          <div class="gw-pane" aria-hidden="true"><div class="gw-glass"><span class="gw-tube t"></span><span class="gw-tube b"></span><span class="gw-tube l"></span><span class="gw-tube r"></span>
             <svg class="gw-logo" viewBox="-6 -6 60 60" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" style="transform: translate(55px, 40px)"><g><rect x="4" y="4" width="18" height="18" rx="2" fill="#0f6cbd"/><rect x="26" y="4" width="18" height="18" rx="2" fill="#2b88d8"/><rect x="4" y="26" width="18" height="18" rx="2" fill="#84c341"/><rect x="26" y="26" width="18" height="18" rx="2" fill="#9db7d2"/></g></svg>
             <svg class="gw-arcs" xmlns="http://www.w3.org/2000/svg"><g class="gw-sparks"></g></svg>
-          </div>
+          </div></div>
           <span class="hero-badge-title">Platform Manager</span>
           <span class="hero-badge-sub">SE Pro · Featured on the Microsoft App Store</span>
         </a>
@@ -1028,7 +1063,7 @@
     /* Bouncing electric discharge: the Platform Manager logo wanders the pane at random, turning and
        changing speed, reflects off the pane walls, and throws crackling arcs when it hits a wall. */
     (function () {
-      const pane = document.querySelector('.gw-pane');
+      const pane = document.querySelector('.gw-glass');
       if (!pane || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const logo = pane.querySelector('.gw-logo');
       const sparks = pane.querySelector('.gw-sparks');
