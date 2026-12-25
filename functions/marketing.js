@@ -76,8 +76,13 @@ export function mountMarketing(app, { linkedinClientSecret }) {
   });
 
   app.get("/api/linkedin/callback", async (req, res) => {
-    const { code, state, error } = req.query;
-    if (error || !code || !state) return res.redirect(`${ADMIN_BACK}?linkedin=error`);
+    const { code, state, error, error_description } = req.query;
+    if (error || !code || !state) {
+      // LinkedIn sends the reason back here (for example an unapproved scope). Log it and show it in the admin.
+      console.error("LinkedIn authorization returned an error", { error, error_description });
+      const reason = String(error || "missing_code").slice(0, 80);
+      return res.redirect(`${ADMIN_BACK}?linkedin=error&reason=${encodeURIComponent(reason)}`);
+    }
     try {
       const ref = db().collection("marketing_oauth").doc(String(state));
       const snap = await ref.get();

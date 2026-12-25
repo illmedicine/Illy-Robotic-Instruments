@@ -623,12 +623,14 @@
     function loadSocial() {
       loadImageOptions();
       loadQueue();
-      const flag = new URLSearchParams(location.search).get('linkedin');
+      const params = new URLSearchParams(location.search);
+      const flag = params.get('linkedin');
       if (flag) {
+        const reason = params.get('reason');
         const msgs = {
           connected: 'LinkedIn connected.',
-          expired: 'The connection link expired. Press Connect LinkedIn again.',
-          error: 'LinkedIn connection failed. Check the function logs.',
+          expired: 'The connection link expired. Authorise LinkedIn again.',
+          error: 'LinkedIn did not grant access' + (reason ? ' (' + reason + ')' : '') + '. In the LinkedIn developer app, check that the Community Management API product is approved and that the requested permissions are enabled.',
         };
         liStatus.textContent = msgs[flag] || '';
         history.replaceState({}, '', location.pathname + '#linkedin');
