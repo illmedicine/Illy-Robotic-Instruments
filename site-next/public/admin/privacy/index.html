@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy policy · Illy Robotic Instruments marketing admin</title>
+  <meta name="description" content="How Illy Robotic Instruments handles data in its marketing admin dashboard and its LinkedIn, Facebook, Instagram and X publishing integrations.">
+  <link rel="icon" type="image/png" href="/assets/illy-robotic.png">
+  <link rel="canonical" href="https://www.illyrobotic-ai.com/admin/privacy/">
+  <style>
+    :root { --ink:#0c1a2e; --ink-2:#3b4a5f; --muted:#6b7a90; --line:#dfe6ef; --bg:#f6f8fb; --blue:#0f5fb8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 "Segoe UI", system-ui, -apple-system, Arial, sans-serif; }
+    header { background: #fff; border-bottom: 1px solid var(--line); }
+    header .wrap { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; }
+    header a.brand { color: var(--ink); text-decoration: none; font-weight: 700; }
+    main { max-width: 820px; margin: 0 auto; padding: 48px 24px 96px; }
+    h1 { font-size: 2.2rem; line-height: 1.15; margin: 0 0 8px; letter-spacing: -0.02em; }
+    h2 { font-size: 1.25rem; margin: 36px 0 10px; }
+    p, li { color: var(--ink-2); }
+    ul { padding-left: 22px; }
+    .meta { color: var(--muted); font-size: 0.92rem; margin-bottom: 28px; }
+    .box { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; margin: 18px 0; }
+    .placeholder { background: #fff7e6; border: 1px dashed #e8a33d; border-radius: 6px; padding: 1px 6px; color: #8a5300; }
+    a { color: var(--blue); }
+    footer { color: var(--muted); font-size: 0.9rem; margin-top: 48px; border-top: 1px solid var(--line); padding-top: 18px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap" style="max-width:820px;margin:0 auto;padding-left:24px;padding-right:24px">
+      <a class="brand" href="/">Illy Robotic Instruments</a>
+      <a href="/">Home</a>
+    </div>
+  </header>
+
+  <main>
+    <h1>Privacy policy</h1>
+    <p class="meta">Marketing admin dashboard and social publishing integrations · Last updated 25 December 2026</p>
+
+    <p>This policy explains how Illy Robotic Instruments ("we", "us") handles personal data in its marketing admin dashboard at illyrobotic-ai.com, including the integrations that publish approved posts to our company pages on LinkedIn and other social platforms. It applies to the Illy Robotic Instruments LinkedIn company page and to the LinkedIn developer application used with it.</p>
+
+    <h2>Who can use the dashboard</h2>
+    <p>The dashboard is restricted to the company's founder. Sign-in uses Google sign-in through Firebase Authentication. Access is limited to one authorised account; no other person has access to the dashboard or to the connected accounts.</p>
+
+    <h2>What data we handle</h2>
+    <ul>
+      <li><strong>Sign-in data:</strong> the name, email address and Google account identifier returned by Google when the authorised user signs in. We use it only to confirm that the user is the authorised administrator.</li>
+      <li><strong>Connected-account tokens:</strong> OAuth access and refresh tokens issued by LinkedIn (and by any other platform we connect). Tokens are stored server-side in Google Cloud Secret Manager or Firebase, are never sent to the browser and are never placed in the public website files.</li>
+      <li><strong>Company page identifiers:</strong> the LinkedIn organisation ID and the IDs of posts that we create or read.</li>
+      <li><strong>Post content:</strong> text, images and links for posts that the administrator drafts, approves and publishes. Drafts and approved content are stored in Firebase Firestore and Firebase Storage.</li>
+      <li><strong>Post performance data:</strong> aggregate figures for our own posts, such as impressions, clicks and reactions, where the platform makes them available to page administrators.</li>
+    </ul>
+    <p>We do not collect data about LinkedIn members who follow, react to or comment on our posts beyond what the platform shows us for our own page, and we do not use LinkedIn data to build profiles of individuals.</p>
+
+    <h2>How we use the data</h2>
+    <ul>
+      <li>To sign the administrator in and keep the dashboard restricted to that account.</li>
+      <li>To publish posts that the administrator has approved to the company page, and to show the status of those posts.</li>
+      <li>To show aggregate performance for the company's own posts so the administrator can plan future content.</li>
+    </ul>
+    <p>We do not sell, rent or share personal data, and we do not use it for advertising profiles. We do not use LinkedIn data for any purpose other than operating the company page and the dashboard.</p>
+
+    <h2>Posting rules</h2>
+    <p>Posts are not published automatically without an explicit approval step in the dashboard, unless the administrator has chosen a scheduled publish time for an approved post. Every post is published through the platform's official API, under the connected company account.</p>
+
+    <h2>Storage and retention</h2>
+    <ul>
+      <li>Connected-account tokens are kept only while the connection is active. They are deleted when the connection is removed or when the administrator revokes access.</li>
+      <li>Drafts and published-post records are kept for as long as they are useful to the company's marketing record, and can be deleted by the administrator at any time.</li>
+      <li>Sign-in records are kept by Firebase Authentication under Google's own retention rules.</li>
+    </ul>
+
+    <h2>Security</h2>
+    <p>Data is stored on Google Cloud and Firebase services. Access to the dashboard requires Google sign-in. Access to Firestore and Storage is restricted by security rules to the authorised account, and secrets are not exposed to the browser.</p>
+
+    <h2>Revoking access and deleting data</h2>
+    <p>The company can disconnect LinkedIn at any time from the dashboard or from the LinkedIn settings for the application, which revokes our access tokens. Requests to delete data we hold can be sent to the contact address below. We will remove stored tokens and post records on request, except where we must keep records for legal or accounting reasons.</p>
+
+    <h2>Third parties</h2>
+    <p>We use these providers to run the dashboard: Google (sign-in, Firebase Hosting, Firestore, Storage and Cloud Functions), and LinkedIn, Meta, X or other platforms only for the publishing and performance features described above. Their own privacy policies apply to data they process.</p>
+
+    <h2>Changes to this policy</h2>
+    <p>We will update this page when the integrations change and show the new date at the top.</p>
+
+    <div class="box">
+      <strong>Contact</strong>
+      <p style="margin:6px 0 0">Illy Robotic Instruments<br>
+      Email: <span class="placeholder">[ADD CONTACT EMAIL BEFORE SUBMITTING]</span><br>
+      Website: <a href="https://www.illyrobotic-ai.com/">illyrobotic-ai.com</a></p>
+    </div>
+
+    <footer>
+      © Illy Robotic Instruments. This page is part of the marketing admin area and is published so that platform reviewers and the public can read how data is handled.
+    </footer>
+  </main>
+</body>
+</html>
