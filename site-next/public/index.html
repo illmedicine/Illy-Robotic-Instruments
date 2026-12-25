@@ -563,42 +563,6 @@
     </div>
   </section>
 
-  <section id="solutions">
-    <div class="wrap">
-      <div class="section-head">
-        <span class="eyebrow">What we deliver</span>
-        <h2>Four Microsoft practice areas, one accountable team.</h2>
-        <p class="lead">We design, develop and publish each solution on Microsoft's own platforms, with the governance, cost visibility and audit trail that IT leaders, finance and procurement ask for.</p>
-      </div>
-
-      <div class="practice-grid">
-        <div class="practice">
-          <img class="practice-art" src="assets/practice/01-control-plane.svg" alt="" aria-hidden="true">
-          <div class="practice-num">01</div>
-          <h3>Microsoft 365 administration</h3>
-          <p>Tenant health, licences, sign-ins and audit activity in one read-only control plane, with any change drafted for review.</p>
-        </div>
-        <div class="practice">
-          <img class="practice-art" src="assets/practice/02-contracts.svg" alt="" aria-hidden="true">
-          <div class="practice-num">02</div>
-          <h3>Vendor &amp; licence contract management</h3>
-          <p>Contracts, purchased seats and renewal dates matched to real usage, so every negotiation starts with evidence.</p>
-        </div>
-        <div class="practice">
-          <img class="practice-art" src="assets/practice/03-ai-governance.svg" alt="" aria-hidden="true">
-          <div class="practice-num">03</div>
-          <h3>AI end-to-end governance</h3>
-          <p>Azure AI Foundry agents, model routing, spend and policy, governed from design through to production.</p>
-        </div>
-        <div class="practice">
-          <img class="practice-art" src="assets/practice/04-deployment.svg" alt="" aria-hidden="true">
-          <div class="practice-num">04</div>
-          <h3>Deployment management &amp; administration</h3>
-          <p>Repeatable rollouts, runbooks and change control for Microsoft platforms, administered with least-privilege access.</p>
-        </div>
-      </div>
-    </div>
-  </section>
 
   <section id="platform-manager" class="alt">
     <div class="wrap">
@@ -798,65 +762,6 @@
     </div>
   </section>
 
-  <section id="services" class="alt">
-    <div class="wrap">
-      <div class="section-head">
-        <span class="eyebrow">Microsoft expertise</span>
-        <h2>Enterprise Microsoft solutions, from strategy to production.</h2>
-        <p class="lead">We design, build and govern the Microsoft platforms your organization runs on, with AI and automation built in from the start.</p>
-      </div>
-
-      <div class="service-grid">
-        <div class="service">
-          <div class="service-tag">Azure AI Foundry</div>
-          <h3>Governed AI agents</h3>
-          <p>Agents, model routing and role-based access in one hub, with spend tracked by agent and by model.</p>
-        </div>
-        <div class="service">
-          <div class="service-tag">Microsoft Fabric</div>
-          <h3>Data estate design</h3>
-          <p>Workspace and capacity topology, pipeline planning and cost visibility beside the architecture.</p>
-        </div>
-        <div class="service">
-          <div class="service-tag">Power Platform</div>
-          <h3>Automation at scale</h3>
-          <p>Flows, apps and Power BI reports built to the same governance checks, and repaired when they break.</p>
-        </div>
-        <div class="service">
-          <div class="service-tag">Microsoft Purview</div>
-          <h3>Data governance</h3>
-          <p>Sensitivity labels, data loss prevention and audit-log intelligence across Microsoft 365.</p>
-        </div>
-        <div class="service">
-          <div class="service-tag">Microsoft Graph</div>
-          <h3>Identity and licensing</h3>
-          <p>Entra users, groups and licences read through least-privilege scopes, with explicit permissions.</p>
-        </div>
-        <div class="service">
-          <div class="service-tag">Azure</div>
-          <h3>Cloud architecture</h3>
-          <p>Infrastructure as code with Bicep, Terraform and AKS for production workloads and high availability.</p>
-        </div>
-      </div>
-
-      <div class="pillars">
-        <div class="pillar">
-          <h3>AI &amp; LLM engineering</h3>
-          <p>Retrieval-augmented generation pipelines, agents, Copilot extensibility and evaluation of model output.</p>
-        </div>
-        <div class="pillar">
-          <h3>IoT &amp; robotics automation</h3>
-          <p>Edge sensing, device fleets and workflow automation that turns signals into actions in commercial and home spaces.</p>
-        </div>
-        <div class="pillar">
-          <h3>Center of Excellence governance</h3>
-          <p>Operating models, policy, and the guardrails that let teams build quickly without losing control of cost or data.</p>
-        </div>
-      </div>
-
-      <p class="about-line"><strong>Led by a Power Platform architect and full-stack AI engineer</strong> with more than ten years of Azure experience, building micro-frontend and AI-driven systems for enterprise customers.</p>
-    </div>
-  </section>
 
   <section id="products">
     <div class="wrap">
@@ -936,15 +841,137 @@
     </div>
   </section>
   <!--SEO-FAQ:END-->
-  <section class="contact" id="contact">
-    <div class="wrap">
-      <span class="eyebrow">Get in touch</span>
-      <h2>Talk to us about your Microsoft estate.</h2>
-      <p class="lead">Book a briefing on Platform Manager, Echo Vue, or the Microsoft platforms your organization already runs.</p>
-      <div class="btn-row">
-        <a class="btn btn-light" href="https://calendar.app.google/KbygymCietHJbKBb8" target="_blank" rel="noopener">Book an appointment</a>
-        <a class="btn btn-line-light" href="/founder-insights/">Meet the founder</a>
-      </div>
+
+  <section class="folds-wrap">
+    <style>
+      .folds-wrap { padding: 8px 0 96px; }
+      .folds { display: grid; gap: 12px; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+      .fold { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+      .fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 22px; font-weight: 650; color: var(--ink); }
+      .fold > summary::-webkit-details-marker { display: none; }
+      .fold > summary::after { content: ""; flex: 0 0 auto; width: 9px; height: 9px; margin-right: 4px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg); transition: transform 0.2s ease; }
+      .fold[open] > summary { border-bottom: 1px solid var(--line); }
+      .fold[open] > summary::after { transform: rotate(225deg); }
+      .fold-inner { max-width: 1120px; margin: 0 auto; padding: 40px 24px; }
+      .fold .contact { padding: 0; }
+      .fold .contact .fold-inner { padding: 48px 24px; }
+    </style>
+    <div class="folds">
+      <details class="fold" id="solutions">
+        <summary>What we deliver</summary>
+        <div class="fold-inner">
+                <div class="section-head">
+                  <span class="eyebrow">What we deliver</span>
+                  <h2>Four Microsoft practice areas, one accountable team.</h2>
+                  <p class="lead">We design, develop and publish each solution on Microsoft's own platforms, with the governance, cost visibility and audit trail that IT leaders, finance and procurement ask for.</p>
+                </div>
+
+                <div class="practice-grid">
+                  <div class="practice">
+                    <img class="practice-art" src="assets/practice/01-control-plane.svg" alt="" aria-hidden="true">
+                    <div class="practice-num">01</div>
+                    <h3>Microsoft 365 administration</h3>
+                    <p>Tenant health, licences, sign-ins and audit activity in one read-only control plane, with any change drafted for review.</p>
+                  </div>
+                  <div class="practice">
+                    <img class="practice-art" src="assets/practice/02-contracts.svg" alt="" aria-hidden="true">
+                    <div class="practice-num">02</div>
+                    <h3>Vendor &amp; licence contract management</h3>
+                    <p>Contracts, purchased seats and renewal dates matched to real usage, so every negotiation starts with evidence.</p>
+                  </div>
+                  <div class="practice">
+                    <img class="practice-art" src="assets/practice/03-ai-governance.svg" alt="" aria-hidden="true">
+                    <div class="practice-num">03</div>
+                    <h3>AI end-to-end governance</h3>
+                    <p>Azure AI Foundry agents, model routing, spend and policy, governed from design through to production.</p>
+                  </div>
+                  <div class="practice">
+                    <img class="practice-art" src="assets/practice/04-deployment.svg" alt="" aria-hidden="true">
+                    <div class="practice-num">04</div>
+                    <h3>Deployment management &amp; administration</h3>
+                    <p>Repeatable rollouts, runbooks and change control for Microsoft platforms, administered with least-privilege access.</p>
+                  </div>
+                </div>
+    
+        </div>
+      </details>
+      <details class="fold" id="services">
+        <summary>Microsoft expertise</summary>
+        <div class="fold-inner">
+                <div class="section-head">
+                  <span class="eyebrow">Microsoft expertise</span>
+                  <h2>Enterprise Microsoft solutions, from strategy to production.</h2>
+                  <p class="lead">We design, build and govern the Microsoft platforms your organization runs on, with AI and automation built in from the start.</p>
+                </div>
+
+                <div class="service-grid">
+                  <div class="service">
+                    <div class="service-tag">Azure AI Foundry</div>
+                    <h3>Governed AI agents</h3>
+                    <p>Agents, model routing and role-based access in one hub, with spend tracked by agent and by model.</p>
+                  </div>
+                  <div class="service">
+                    <div class="service-tag">Microsoft Fabric</div>
+                    <h3>Data estate design</h3>
+                    <p>Workspace and capacity topology, pipeline planning and cost visibility beside the architecture.</p>
+                  </div>
+                  <div class="service">
+                    <div class="service-tag">Power Platform</div>
+                    <h3>Automation at scale</h3>
+                    <p>Flows, apps and Power BI reports built to the same governance checks, and repaired when they break.</p>
+                  </div>
+                  <div class="service">
+                    <div class="service-tag">Microsoft Purview</div>
+                    <h3>Data governance</h3>
+                    <p>Sensitivity labels, data loss prevention and audit-log intelligence across Microsoft 365.</p>
+                  </div>
+                  <div class="service">
+                    <div class="service-tag">Microsoft Graph</div>
+                    <h3>Identity and licensing</h3>
+                    <p>Entra users, groups and licences read through least-privilege scopes, with explicit permissions.</p>
+                  </div>
+                  <div class="service">
+                    <div class="service-tag">Azure</div>
+                    <h3>Cloud architecture</h3>
+                    <p>Infrastructure as code with Bicep, Terraform and AKS for production workloads and high availability.</p>
+                  </div>
+                </div>
+
+                <div class="pillars">
+                  <div class="pillar">
+                    <h3>AI &amp; LLM engineering</h3>
+                    <p>Retrieval-augmented generation pipelines, agents, Copilot extensibility and evaluation of model output.</p>
+                  </div>
+                  <div class="pillar">
+                    <h3>IoT &amp; robotics automation</h3>
+                    <p>Edge sensing, device fleets and workflow automation that turns signals into actions in commercial and home spaces.</p>
+                  </div>
+                  <div class="pillar">
+                    <h3>Center of Excellence governance</h3>
+                    <p>Operating models, policy, and the guardrails that let teams build quickly without losing control of cost or data.</p>
+                  </div>
+                </div>
+
+                <p class="about-line"><strong>Led by a Power Platform architect and full-stack AI engineer</strong> with more than ten years of Azure experience, building micro-frontend and AI-driven systems for enterprise customers.</p>
+    
+        </div>
+      </details>
+      <details class="fold" id="contact">
+        <summary>Get in touch</summary>
+        <div class="contact">
+          <div class="fold-inner">
+                  <span class="eyebrow">Get in touch</span>
+                  <h2>Talk to us about your Microsoft estate.</h2>
+                  <p class="lead">Book a briefing on Platform Manager, Echo Vue, or the Microsoft platforms your organization already runs.</p>
+                  <div class="btn-row">
+                    <a class="btn btn-light" href="https://calendar.app.google/KbygymCietHJbKBb8" target="_blank" rel="noopener">Book an appointment</a>
+                    <a class="btn btn-line-light" href="/founder-insights/">Meet the founder</a>
+                    <a class="btn btn-line-light" href="/card/">Business card</a>
+                  </div>
+    
+          </div>
+        </div>
+      </details>
     </div>
   </section>
 
@@ -1163,6 +1190,16 @@
       btn.addEventListener('click', function (e) {
         if (deferred) { e.preventDefault(); deferred.prompt(); deferred.userChoice.finally(function () { deferred = null; }); }
       });
+    })();
+  </script>
+  <script>
+    (function () {
+      function openFromHash() {
+        var el = location.hash && document.getElementById(location.hash.slice(1));
+        if (el && el.tagName === 'DETAILS') { el.open = true; el.scrollIntoView({ block: 'start' }); }
+      }
+      window.addEventListener('hashchange', openFromHash);
+      openFromHash();
     })();
   </script>
 </body>
