@@ -213,6 +213,7 @@
     <nav class="tabs">
       <button class="tab active" data-panel="catalog">Marketing Catalog</button>
       <button class="tab" data-panel="linkedin">LinkedIn <span class="chip">Live</span></button>
+      <button class="tab" data-panel="youtube">YouTube <span class="chip">Live</span></button>
       <button class="tab" data-panel="x">X <span class="chip">Soon</span></button>
       <button class="tab" data-panel="reddit">Reddit <span class="chip">Soon</span></button>
       <button class="tab" data-panel="instagram">Instagram <span class="chip">Soon</span></button>
@@ -260,6 +261,43 @@
         <h3 style="margin-bottom:12px">Approval queue</h3>
         <p style="color:var(--muted);font-size:13px;margin-bottom:12px">Nothing is published until you press Publish on an approved post.</p>
         <div class="grid" id="queue"><div class="empty">Loading…</div></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-youtube">
+      <div class="soon" style="max-width:none">
+        <h3>Channel</h3>
+        <p><span class="beacon" id="ytBeacon"></span> <span id="ytStatus">Checking…</span></p>
+        <p id="ytInfo" style="color:var(--muted);font-size:13px"></p>
+        <div class="uploader"><button class="btn-link" id="btnYouTubeAuth" style="display:none">Connect YouTube channel</button></div>
+      </div>
+
+      <div class="soon" style="max-width:none;margin-top:20px">
+        <h3>New video</h3>
+        <div class="uploader" style="flex-wrap:wrap;gap:10px">
+          <select id="ytVideo" style="background:var(--panel-2);color:var(--fg);border:1px solid var(--border);border-radius:8px;padding:8px;min-width:240px">
+            <option value="">Choose an MP4 from Storage…</option>
+          </select>
+          <input id="ytCampaign" placeholder="Campaign name" maxlength="80" style="background:var(--panel-2);color:var(--fg);border:1px solid var(--border);border-radius:8px;padding:8px">
+          <select id="ytPrivacy" style="background:var(--panel-2);color:var(--fg);border:1px solid var(--border);border-radius:8px;padding:8px">
+            <option value="private">Private</option>
+            <option value="unlisted">Unlisted</option>
+            <option value="public">Public</option>
+          </select>
+          <input type="datetime-local" id="ytWhen" title="Optional: uploads automatically at this time once approved" style="background:var(--panel-2);color:var(--fg);border:1px solid var(--border);border-radius:8px;padding:8px">
+        </div>
+        <input id="ytTitle" maxlength="100" placeholder="Title (max 100 characters)" style="width:100%;margin-top:10px;background:var(--panel-2);color:var(--fg);border:1px solid var(--border);border-radius:8px;padding:10px;font:inherit">
+        <textarea id="ytDesc" rows="5" maxlength="5000" style="width:100%;margin-top:10px;background:var(--panel-2);color:var(--fg);border:1px solid var(--border);border-radius:10px;padding:12px;font:inherit"></textarea>
+        <div class="uploader" style="margin-top:10px">
+          <button class="btn-primary" id="btnYtDraft">Save as draft</button>
+          <span class="status" id="ytDraftStatus"></span>
+        </div>
+      </div>
+
+      <div style="margin-top:24px">
+        <h3 style="margin-bottom:12px">Campaigns</h3>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:12px">Nothing uploads until you approve a video. Approved videos with a scheduled time upload automatically when it arrives; the others wait for Publish now.</p>
+        <div id="ytQueue"><div class="empty">Loading…</div></div>
       </div>
     </section>
 
@@ -673,8 +711,188 @@
       } catch (e) { /* catalog unavailable: text-only posts still work */ }
     }
 
+    // ── YouTube ───────────────────────────────────────────────
+    // Same approval gate as LinkedIn, but the connection is a standard Google consent screen
+    // and videos are grouped by campaign. Uploads run on the server with the official YouTube Data API.
+    const YT_DEFAULT_DESC = 'Platform Manager: one view of Microsoft 365, Power Platform, Fabric and Copilot, for one or many tenants.\n\nLearn more and book a briefing: https://www.illyrobotic-ai.com/PlatformManager/services/';
+
+    async function loadYouTubeStatus() {
+      const beacon = document.getElementById('ytBeacon');
+      const st = document.getElementById('ytStatus');
+      const info = document.getElementById('ytInfo');
+      const btn = document.getElementById('btnYouTubeAuth');
+      try {
+        const s = await apiCall('/youtube/status');
+        if (!s.configured) {
+          beacon.className = 'beacon bad';
+          st.textContent = 'YouTube is not set up yet';
+          info.textContent = 'The Google OAuth client still needs to be added on the server.';
+          btn.style.display = 'none';
+        } else if (s.connected) {
+          beacon.className = 'beacon ok';
+          st.textContent = 'Connected to ' + (s.channelTitle || 'your channel');
+          info.textContent = s.customUrl ? 'youtube.com/' + s.customUrl.replace(/^@?/, '@') : '';
+          btn.style.display = 'none';
+        } else {
+          beacon.className = 'beacon bad';
+          st.textContent = 'Not connected';
+          info.textContent = 'Connect the channel once to enable uploads.';
+          btn.style.display = '';
+        }
+      } catch (e) {
+        beacon.className = 'beacon bad';
+        st.textContent = 'YouTube status unavailable';
+        info.textContent = e.message;
+      }
+    }
+
+    document.getElementById('btnYouTubeAuth').onclick = async () => {
+      try {
+        const { url } = await apiCall('/youtube/connect');
+        window.location.href = url;
+      } catch (e) {
+        document.getElementById('ytInfo').textContent = e.message;
+      }
+    };
+
+    async function loadYouTubeOptions() {
+      const sel = document.getElementById('ytVideo');
+      sel.length = 1;
+      try {
+        const res = await listAll(sref(storage, 'marketing'));
+        res.items
+          .filter(i => /\.mp4$/i.test(i.name))
+          .forEach(i => {
+            const o = document.createElement('option');
+            o.value = i.fullPath;
+            o.textContent = i.name.replace(/^\d+_/, '');
+            sel.appendChild(o);
+          });
+      } catch (e) { /* catalog unavailable */ }
+    }
+
+    document.getElementById('btnYtDraft').onclick = async () => {
+      const st = document.getElementById('ytDraftStatus');
+      const videoPath = document.getElementById('ytVideo').value;
+      const title = document.getElementById('ytTitle').value.trim();
+      const description = document.getElementById('ytDesc').value.trim();
+      const campaign = document.getElementById('ytCampaign').value.trim();
+      const privacy = document.getElementById('ytPrivacy').value;
+      const when = document.getElementById('ytWhen').value;
+      if (!videoPath) { st.textContent = 'Choose an MP4 first.'; return; }
+      if (!title) { st.textContent = 'Add a title.'; return; }
+      try {
+        await apiCall('/youtube/videos', {
+          method: 'POST',
+          body: JSON.stringify({ videoPath, title, description, campaign, privacy, scheduledFor: when ? new Date(when).toISOString() : null }),
+        });
+        st.textContent = 'Saved as draft.';
+        document.getElementById('ytTitle').value = '';
+        loadYouTubeQueue();
+      } catch (e) {
+        st.textContent = e.message;
+      }
+    };
+
+    const YT_ACTIONS = {
+      draft:     [['approve', 'Approve'], ['reject', 'Reject']],
+      approved:  [['publish', 'Publish now'], ['reject', 'Reject']],
+      failed:    [['publish', 'Retry publish'], ['reject', 'Reject']],
+      published: [],
+      rejected:  [],
+    };
+
+    function renderYtVideo(v) {
+      const card = document.createElement('div');
+      card.className = 'asset';
+      const acts = YT_ACTIONS[v.status] || [];
+      card.innerHTML = `
+        <div class="asset-meta" style="padding:14px">
+          <div class="asset-name" style="white-space:pre-wrap;max-height:6em;overflow:hidden"></div>
+          <div class="asset-info"><span class="post-status"></span><span class="post-img"></span></div>
+          <div class="post-error" style="color:var(--err);font-size:12px;margin-top:6px"></div>
+        </div>
+        <div class="asset-actions">
+          ${acts.map(([a, label]) => `<button data-act="${a}" ${a === 'reject' ? 'class="danger"' : ''}>${label}</button>`).join('')}
+        </div>`;
+      card.querySelector('.asset-name').textContent = v.title;
+      card.querySelector('.post-status').textContent = v.status + ' · ' + v.privacy + (v.scheduledFor ? ' · uploads ' + new Date(v.scheduledFor).toLocaleString() : '');
+      card.querySelector('.post-img').textContent = v.videoPath ? v.videoPath.split('/').pop() : '';
+      card.querySelector('.post-error').textContent = v.error || '';
+      if (v.youtubeUrl) {
+        const link = document.createElement('a');
+        link.textContent = 'View on YouTube';
+        link.href = v.youtubeUrl;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        card.querySelector('.asset-meta').appendChild(link);
+      }
+      card.querySelectorAll('[data-act]').forEach(btn => btn.onclick = async () => {
+        btn.disabled = true;
+        const path = btn.dataset.act === 'publish'
+          ? `/youtube/videos/${v.id}/publish`
+          : `/marketing/posts/${v.id}/${btn.dataset.act}`;
+        try {
+          await apiCall(path, { method: 'POST' });
+        } catch (e) {
+          alert(e.message);
+        }
+        loadYouTubeQueue();
+      });
+      return card;
+    }
+
+    async function loadYouTubeQueue() {
+      const q = document.getElementById('ytQueue');
+      try {
+        const { videos } = await apiCall('/youtube/videos');
+        if (!videos.length) { q.innerHTML = '<div class="empty">No videos yet. Save one above.</div>'; return; }
+        q.innerHTML = '';
+        const groups = {};
+        videos.forEach(v => { (groups[v.campaign] = groups[v.campaign] || []).push(v); });
+        Object.keys(groups).sort().forEach(name => {
+          const det = document.createElement('details');
+          det.open = true;
+          det.style.marginBottom = '16px';
+          const sum = document.createElement('summary');
+          sum.textContent = name + ' (' + groups[name].length + ')';
+          sum.style.cssText = 'cursor:pointer;font-weight:600;margin-bottom:10px';
+          det.appendChild(sum);
+          const grid = document.createElement('div');
+          grid.className = 'grid';
+          groups[name].forEach(v => grid.appendChild(renderYtVideo(v)));
+          det.appendChild(grid);
+          q.appendChild(det);
+        });
+      } catch (e) {
+        q.innerHTML = '<div class="empty">Could not load the videos: ' + e.message + '</div>';
+      }
+    }
+
+    async function loadYouTube() {
+      const params = new URLSearchParams(location.search);
+      const flag = params.get('youtube');
+      if (flag) {
+        const reason = params.get('reason');
+        const msgs = {
+          connected: 'YouTube connected.',
+          expired: 'The connection link expired. Connect the channel again.',
+          error: 'YouTube did not grant access' + (reason ? ' (' + reason + ')' : '') + '.',
+        };
+        document.getElementById('ytInfo').textContent = msgs[flag] || '';
+        history.replaceState({}, '', location.pathname + '#youtube');
+        document.querySelector('[data-panel="youtube"]').click();
+      }
+      const desc = document.getElementById('ytDesc');
+      if (!desc.value) desc.value = YT_DEFAULT_DESC;
+      loadYouTubeStatus();
+      loadYouTubeOptions();
+      loadYouTubeQueue();
+    }
+
     function loadSocial() {
       loadImageOptions();
+      loadYouTube();
       loadQueue();
       const params = new URLSearchParams(location.search);
       const flag = params.get('linkedin');

@@ -21,6 +21,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { randomBytes } from "crypto";
+import { mountYouTube } from "./youtube.js";
 
 const LINKEDIN_VERSION = "202506";
 const REDIRECT_URI = "https://www.illyrobotic-ai.com/api/linkedin/callback";
@@ -40,7 +41,7 @@ function linkedinHeaders(token, json = true) {
   return h;
 }
 
-export function mountMarketing(app, { linkedinClientSecret }) {
+export function mountMarketing(app, { linkedinClientSecret, youtubeClientSecret }) {
   const clientId = () => process.env.LINKEDIN_CLIENT_ID || "";
   const orgUrn = () => `urn:li:organization:${process.env.LINKEDIN_ORG_ID}`;
   const adminEmail = () => (process.env.ADMIN_EMAIL || "").toLowerCase();
@@ -131,7 +132,7 @@ export function mountMarketing(app, { linkedinClientSecret }) {
 
   app.get("/api/marketing/posts", requireAdmin, async (_req, res) => {
     const snap = await db().collection("marketing_posts").orderBy("createdAt", "desc").limit(50).get();
-    const posts = snap.docs.map((d) => {
+    const posts = snap.docs.filter((d) => d.data().platform !== "youtube").map((d) => {
       const x = d.data();
       return {
         id: d.id,
@@ -189,6 +190,9 @@ export function mountMarketing(app, { linkedinClientSecret }) {
     const snap = await ref.get();
     if (!snap.exists) return res.status(404).json({ error: "Post not found." });
     const post = snap.data();
+    if (post.platform === "youtube") {
+      return res.status(409).json({ error: "This is a YouTube video. Publish it from the YouTube tab." });
+    }
     if (post.status !== "approved") {
       return res.status(409).json({ error: "Only approved posts can be published." });
     }
@@ -212,6 +216,9 @@ export function mountMarketing(app, { linkedinClientSecret }) {
       return res.status(502).json({ error: String(err.message || err) });
     }
   });
+
+  // ---------- YouTube (see youtube.js) ----------
+  mountYouTube(app, { requireAdmin, youtubeClientSecret });
 }
 
 // Uploads an image (if any) and creates the organisation post. Returns the post URN.
