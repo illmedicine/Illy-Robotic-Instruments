@@ -50,7 +50,8 @@ for r in glob.glob(os.path.expanduser('~/Documents/GitHub/*')):
         if l:
             h,dt=l.split();commits[h]=dt[:10];repos.add(url or r)
 daily=C(x.date() for _,_,x in msgs.values())
-S=dict(first=min(active).isoformat(),last=max(active).isoformat(),activeDays=len(active),streak=streak(active),hours=round(hrs),sessions=len(sessions),prompts=prompts,responses=len(msgs),tools=sum(tools.values()),agents=agents,projects=len(projs),tok=tok,models=models.most_common(),
+hrs10=sum(g for g in((b-a).total_seconds() for a,b in zip(stamps,stamps[1:])) if g<600)/3600
+S=dict(hours10=round(hrs10),first=min(active).isoformat(),last=max(active).isoformat(),activeDays=len(active),streak=streak(active),hours=round(hrs),sessions=len(sessions),prompts=prompts,responses=len(msgs),tools=sum(tools.values()),agents=agents,projects=len(projs),tok=tok,models=models.most_common(),
  daily={d.isoformat():n for d,n in daily.items()},hourly=[hours[h] for h in range(24)],ext=ext.most_common(),toolTop=tools.most_common(),
  commits=len(commits),commitRepos=len(repos),commitFirst=min(commits.values()),commitMonths=sorted(C(v[:7] for v in commits.values()).items()))
 json.dump(S,open('stats.json','w'))

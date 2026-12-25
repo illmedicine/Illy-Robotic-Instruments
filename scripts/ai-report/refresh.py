@@ -22,7 +22,7 @@ if publish:
     run('git', 'pull', '--ff-only', '--autostash', cwd=root)
 with tempfile.TemporaryDirectory() as tmp:
     new = os.path.join(tmp, 'index.html')
-    for script, args in (('stats.py', []), ('build.py', [new]), ('evidence.py', [new])):
+    for script, args in (('stats.py', []), ('build.py', [new]), ('evidence.py', [new]), ('design.py', [new])):
         run(sys.executable, '-I', os.path.join(here, script), *args, cwd=tmp)
     old, cur = marker(target), marker(new)
     # Claude Code can delete old logs; never replace a lifetime report with a shorter one.
