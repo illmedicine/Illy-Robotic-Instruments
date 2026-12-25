@@ -136,13 +136,13 @@
 
 <style>
   .topo-fig { position: relative; }
-  .topo-fig .topo-stage { position: relative; min-width: 760px; aspect-ratio: 1000 / 460; margin: 0 auto; }
+  .topo-fig .topo-stage { position: relative; min-width: 600px; aspect-ratio: 1000 / 460; margin: 0 auto; }
   .topo-fig .topo-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .topo-fig .topo-lines path { fill: none; stroke-width: 2.4; stroke-linecap: round; vector-effect: non-scaling-stroke; transition: opacity .3s, stroke-width .3s; }
   .topo-fig .topo-lines .flow { stroke-dasharray: 5 7; animation: dash 1.4s linear infinite; }
   .topo-fig .topo-lines path.hot { stroke-width: 4; }
   .topo-fig .topo-lines.has-focus path:not(.hot) { opacity: .22; }
-  .topo-fig .pnode { position: absolute; transform: translate(-50%, -50%); width: 12.4%; aspect-ratio: 118 / 78; box-sizing: border-box; margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 6px 4px; cursor: pointer; font: 600 12px/1.1 var(--sans); color: var(--ink); transition: transform .3s ease, border-color .3s, box-shadow .3s, opacity .3s; z-index: 2; }
+  .topo-fig .pnode { position: absolute; transform: translate(-50%, -50%); width: 12.4%; aspect-ratio: 118 / 78; box-sizing: border-box; margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 6px 4px; cursor: pointer; font: 600 clamp(9.5px, 1.2vw, 12px)/1.1 var(--sans); color: var(--ink); transition: transform .3s ease, border-color .3s, box-shadow .3s, opacity .3s; z-index: 2; }
   .topo-fig .pnode img { max-width: 56%; max-height: 42%; width: auto; height: auto; object-fit: contain; }
   .topo-fig .pnode .lbl { white-space: nowrap; }
   .topo-fig .pnode:hover, .topo-fig .pnode:focus-visible, .topo-fig .pnode[aria-expanded="true"] { border-color: #0f6cbd; box-shadow: 0 10px 24px rgba(15,108,189,.18); transform: translate(-50%, -54%); outline: none; }
@@ -327,7 +327,7 @@
         el('path', { d: 'M' + x0.toFixed(2) + ' ' + y0.toFixed(2) + ' A' + r + ' ' + r + ' 0 ' + large + ' 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2), fill: 'none', stroke: t.color, 'stroke-width': 4.5, 'stroke-linecap': 'round' }, ring);
       });
     }
-    note.textContent = S.length ? (S.length + (S.length > 1 ? ' tenants' : ' tenant') + ' · data kept apart') : 'Select a tenant';
+    note.textContent = S.length ? 'Data kept apart' : 'Select a tenant';
 
     legend.innerHTML = S.map(function (t) { return '<span><i style="background:' + t.color + '"></i>' + t.name + ' connection</span>'; }).join('')
       + '<span><i style="background:#9db7d2"></i>Reads by default</span><span><i style="background:#0b2a4a"></i>Writes need elevated permission</span>';
