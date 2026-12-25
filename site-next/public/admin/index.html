@@ -221,17 +221,28 @@
     </section>
 
     <section class="panel" id="panel-social">
-      <div class="soon">
-        <h3>Social Automations <span class="chip">Beta</span></h3>
-        <p>Schedule posts, cross-post from the catalog, and track engagement across LinkedIn, X, Instagram, and Facebook from here.</p>
-        <p style="color:var(--accent-soft)">Next milestone:</p>
-        <ul>
-          <li>OAuth connection to each platform (LinkedIn Company, X API, Meta Graph)</li>
-          <li>Post composer that pulls assets directly from the catalog above</li>
-          <li>Scheduled queue + recurring templates (weekly product spotlight, etc.)</li>
-          <li>Simple analytics pane (reach, clicks, follower delta per post)</li>
-        </ul>
-        <p style="margin-top:14px">This surface is scaffolded and gated to your email — once the platform OAuth apps are registered, I'll wire them in here.</p>
+      <div class="soon" style="max-width:none">
+        <h3>LinkedIn <span class="chip">Company page</span></h3>
+        <p id="liStatus">Checking connection…</p>
+        <div class="uploader"><button class="btn-primary" id="btnLinkedInConnect">Connect LinkedIn</button></div>
+      </div>
+
+      <div class="soon" style="max-width:none;margin-top:20px">
+        <h3>New post</h3>
+        <textarea id="postText" rows="5" maxlength="3000" placeholder="Write the post. It stays a draft until you approve it." style="width:100%;background:var(--panel-2);color:var(--fg);border:1px solid var(--border);border-radius:10px;padding:12px;font:inherit"></textarea>
+        <div class="uploader" style="margin-top:10px">
+          <select id="postImage" style="background:var(--panel-2);color:var(--fg);border:1px solid var(--border);border-radius:8px;padding:8px">
+            <option value="">No image</option>
+          </select>
+          <button class="btn-primary" id="btnDraft">Save as draft</button>
+          <span class="status" id="draftStatus"></span>
+        </div>
+      </div>
+
+      <div style="margin-top:24px">
+        <h3 style="margin-bottom:12px">Approval queue</h3>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:12px">Nothing is published until you press Publish on an approved post.</p>
+        <div class="grid" id="queue"><div class="empty">Loading…</div></div>
       </div>
     </section>
   </main>
@@ -331,6 +342,7 @@
       el.whoEmail.textContent = user.email;
       el.whoAvatar.src = user.photoURL || '/assets/illy-robotic.png';
       loadCatalog();
+      loadSocial();
     });
 
     // ── Tabs ──────────────────────────────────────────────────
@@ -426,6 +438,151 @@
         if (!el.grid.children.length) loadCatalog();
       };
       return card;
+    }
+
+    // ── Social: LinkedIn connection and approval queue ───────
+    const apiCall = async (path, opts = {}) => {
+      const user = auth.currentUser;
+      if (!user) throw new Error('Not signed in');
+      const token = await user.getIdToken();
+      const headers = { Authorization: 'Bearer ' + token, ...(opts.headers || {}) };
+      if (opts.body) headers['Content-Type'] = 'application/json';
+      const res = await fetch('/api' + path, { ...opts, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || ('Request failed (' + res.status + ')'));
+      return data;
+    };
+
+    const liStatus = document.getElementById('liStatus');
+
+    async function loadLinkedInStatus() {
+      try {
+        const s = await apiCall('/linkedin/status');
+        liStatus.textContent = s.connected
+          ? 'Connected to the company page. Token valid until ' + new Date(s.expiresAt).toLocaleDateString() + '.'
+          : 'Not connected (or the token has expired). Press Connect LinkedIn.';
+      } catch (e) {
+        liStatus.textContent = 'Could not check the connection: ' + e.message;
+      }
+    }
+
+    document.getElementById('btnLinkedInConnect').onclick = async () => {
+      try {
+        const { url } = await apiCall('/linkedin/connect');
+        window.location.href = url;
+      } catch (e) {
+        liStatus.textContent = e.message;
+      }
+    };
+
+    document.getElementById('btnDraft').onclick = async () => {
+      const text = document.getElementById('postText').value.trim();
+      const imagePath = document.getElementById('postImage').value || null;
+      const st = document.getElementById('draftStatus');
+      if (!text) { st.textContent = 'Write the post first.'; return; }
+      try {
+        await apiCall('/marketing/posts', { method: 'POST', body: JSON.stringify({ text, imagePath }) });
+        document.getElementById('postText').value = '';
+        st.textContent = 'Saved as draft.';
+        loadQueue();
+      } catch (e) {
+        st.textContent = e.message;
+      }
+    };
+
+    const STATUS_ACTIONS = {
+      draft:     [['approve', 'Approve'], ['reject', 'Reject']],
+      approved:  [['publish', 'Publish to LinkedIn'], ['reject', 'Reject']],
+      failed:    [['publish', 'Retry publish'], ['reject', 'Reject']],
+      published: [],
+      rejected:  [],
+    };
+
+    function renderPost(p) {
+      const card = document.createElement('div');
+      card.className = 'asset';
+      const acts = STATUS_ACTIONS[p.status] || [];
+      card.innerHTML = `
+        <div class="asset-meta" style="padding:14px">
+          <div class="asset-name" style="white-space:pre-wrap;max-height:9em;overflow:hidden"></div>
+          <div class="asset-info"><span class="post-status"></span><span class="post-img"></span></div>
+          <div class="post-error" style="color:var(--err);font-size:12px;margin-top:6px"></div>
+        </div>
+        <div class="asset-actions">
+          ${acts.map(([a, label]) => `<button data-act="${a}" ${a === 'reject' ? 'class="danger"' : ''}>${label}</button>`).join('')}
+        </div>`;
+      card.querySelector('.asset-name').textContent = p.text;
+      card.querySelector('.post-status').textContent = p.status;
+      card.querySelector('.post-img').textContent = p.imagePath ? p.imagePath.split('/').pop() : 'text only';
+      card.querySelector('.post-error').textContent = p.error || '';
+      if (p.linkedinPostId) {
+        const link = document.createElement('a');
+        link.textContent = 'View on LinkedIn';
+        link.href = 'https://www.linkedin.com/feed/update/' + encodeURIComponent(p.linkedinPostId) + '/';
+        link.target = '_blank';
+        link.rel = 'noopener';
+        card.querySelector('.asset-meta').appendChild(link);
+      }
+      card.querySelectorAll('[data-act]').forEach(btn => btn.onclick = async () => {
+        btn.disabled = true;
+        try {
+          await apiCall(`/marketing/posts/${p.id}/${btn.dataset.act}`, { method: 'POST' });
+        } catch (e) {
+          alert(e.message);
+        }
+        loadQueue();
+      });
+      return card;
+    }
+
+    async function loadQueue() {
+      const q = document.getElementById('queue');
+      try {
+        const { posts } = await apiCall('/marketing/posts');
+        if (!posts.length) { q.innerHTML = '<div class="empty">No posts yet. Write one above.</div>'; return; }
+        q.innerHTML = '';
+        posts.forEach(p => q.appendChild(renderPost(p)));
+      } catch (e) {
+        q.innerHTML = '';
+        const d = document.createElement('div');
+        d.className = 'empty';
+        d.textContent = 'Could not load the queue: ' + e.message;
+        q.appendChild(d);
+      }
+    }
+
+    async function loadImageOptions() {
+      const sel = document.getElementById('postImage');
+      sel.length = 1;
+      try {
+        const res = await listAll(sref(storage, 'marketing'));
+        res.items
+          .filter(i => /\.(png|jpe?g)$/i.test(i.name))
+          .forEach(i => {
+            const o = document.createElement('option');
+            o.value = i.fullPath;
+            o.textContent = i.name.replace(/^\d+_/, '');
+            sel.appendChild(o);
+          });
+      } catch (e) { /* catalog unavailable: text-only posts still work */ }
+    }
+
+    function loadSocial() {
+      loadImageOptions();
+      loadQueue();
+      const flag = new URLSearchParams(location.search).get('linkedin');
+      if (flag) {
+        const msgs = {
+          connected: 'LinkedIn connected.',
+          expired: 'The connection link expired. Press Connect LinkedIn again.',
+          error: 'LinkedIn connection failed. Check the function logs.',
+        };
+        liStatus.textContent = msgs[flag] || '';
+        history.replaceState({}, '', location.pathname);
+        document.querySelector('[data-panel="social"]').click();
+      } else {
+        loadLinkedInStatus();
+      }
     }
   </script>
 </body>

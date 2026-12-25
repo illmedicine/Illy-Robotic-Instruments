@@ -24,6 +24,13 @@ import express from "express";
 import cors from "cors";
 import { randomUUID } from "crypto";
 import { SquareClient, SquareEnvironment } from "square";
+import { initializeApp } from "firebase-admin/app";
+import { mountMarketing } from "./marketing.js";
+
+initializeApp();
+
+// LinkedIn app secret (set via `firebase functions:secrets:set LINKEDIN_CLIENT_SECRET`).
+const LINKEDIN_CLIENT_SECRET = defineSecret("LINKEDIN_CLIENT_SECRET");
 
 // Secret injected at runtime (set via `firebase functions:secrets:set`).
 const SQUARE_ACCESS_TOKEN = defineSecret("SQUARE_ACCESS_TOKEN");
@@ -85,7 +92,9 @@ app.post("/api/pay", async (req, res) => {
   }
 });
 
+mountMarketing(app, { linkedinClientSecret: LINKEDIN_CLIENT_SECRET });
+
 // Simple health check: GET /api/health
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
 
-export const api = onRequest({ secrets: [SQUARE_ACCESS_TOKEN] }, app);
+export const api = onRequest({ secrets: [SQUARE_ACCESS_TOKEN, LINKEDIN_CLIENT_SECRET] }, app);
