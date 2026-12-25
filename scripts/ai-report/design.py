@@ -165,3 +165,32 @@ li{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0;min-hei
 </style>'''
 sub('</style>', css)
 open(p, 'w', encoding='utf-8').write(s)
+
+# ---- report card: Claude's judgement on a written rubric. It is dated and does not change on refresh.
+CARD = [  # area, points, out of, basis
+    ('Shipping', 18, 20, '10 of 11 listed apps loaded as live sites.'),
+    ('Breadth', 14, 15, 'Web, Android, Python, C#, C and C++, and Firebase rules; apps in 7 sectors.'),
+    ('AI-assisted workflow', 17, 20, '12 Claude model versions, subagents, over 100 connector tools and heavy testing in running apps.'),
+    ('Consistency', 8, 10, 'Active on about 65% of days since June 20, with a quiet September.'),
+    ('Engineering practices', 13, 25, 'Across 12 repositories checked: automated tests in 4, CI workflows in 7, written docs in 10.'),
+    ('Outside validation', 3, 10, 'Public code and live sites can be checked, but no user, revenue, review or reference data was assessed.'),
+]
+total = sum(c[1] for c in CARD)
+assert sum(c[2] for c in CARD) == 100
+rows = ''.join(f'<div class="score-row"><b>{a}</b><span>{n} / {m}</span><div class="t"><i style="width:{n / m:.0%}"></i></div><p>{why}</p></div>'
+               for a, n, m, why in CARD)
+card = (f'<section class="reportcard"><div class="dial" style="--p:{total}" role="img" aria-label="Score {total} out of 100"><div><b>{total}</b><span>out of 100</span></div></div>'
+        f'<div><h2>Claude\'s report card</h2><p><strong>Strong builder who ships widely; testing and outside validation are the main gaps.</strong></p>'
+        '<p>Assessed by Claude (AI) on Dec 25, 2026 from usage records, repository contents and live sites. It is a judgement on the rubric below, '
+        'not a test, a ranking or an Anthropic certification. Code was not reviewed line by line.</p></div>'
+        f'<div class="score-rows">{rows}</div></section>\n')
+sub('<section><h2>Publicly verifiable', card + '<section><h2>Publicly verifiable')
+sub('</style>', '''.reportcard{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;border:2px solid var(--a)}
+.dial{width:160px;height:160px;border-radius:50%;background:conic-gradient(var(--a) calc(var(--p)*1%),var(--l0) 0);display:grid;place-items:center}
+.dial>div{width:126px;height:126px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dial b{font-size:46px;line-height:1}.dial span{font-size:12px;color:var(--mute)}.reportcard h2{font-size:22px;margin:0}
+.score-rows{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.score-row{display:grid;grid-template-columns:1fr auto;align-content:start}.score-row .t{grid-column:1/-1;background:var(--l0);border-radius:4px;margin-top:4px}.score-row p{grid-column:1/-1;font-size:13px}
+@media(max-width:560px){.reportcard{grid-template-columns:1fr;justify-items:center}}
+</style>''')
+open(p, 'w', encoding='utf-8').write(s)
