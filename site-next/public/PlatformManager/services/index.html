@@ -329,8 +329,8 @@
     }
     note.textContent = S.length ? 'Data kept apart' : 'Select a tenant';
 
-    legend.innerHTML = S.map(function (t) { return '<span><i style="background:' + t.color + '"></i>' + t.name + ' connection</span>'; }).join('')
-      + '<span><i style="background:#9db7d2"></i>Reads by default</span><span><i style="background:#0b2a4a"></i>Writes need elevated permission</span>';
+    legend.innerHTML = S.map(function (t) { return '<span><i style="background:' + t.color + '"></i>' + t.name + '</span>'; }).join('')
+      + '<span><i style="background:#9db7d2"></i>Reads by default</span><span><i style="background:#0b2a4a"></i>Writes: elevated admin</span>';
 
     var old = stage.querySelector('.topo-pop');
     if (old) old.remove();
