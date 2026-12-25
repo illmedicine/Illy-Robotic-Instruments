@@ -21,7 +21,7 @@ CFG = os.path.join(os.path.expanduser("~"), ".config", "configstore", "firebase-
 CLIENT_ID = "563584335869-fgrhgmd47bqnekij5i8b5pr03ho849e6.apps.googleusercontent.com"
 CLIENT_SECRET = "j9iVZfS8kkCEFUPaAeJV0sAi"
 
-MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp"}
+MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp", ".mp4": "video/mp4"}
 
 SOURCES = [
     ("products", os.path.join(PUB, "assets", "products"), "*.png"),

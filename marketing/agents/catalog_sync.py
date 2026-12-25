@@ -50,7 +50,9 @@ def classify(name):
         if any(t in base for t in tokens):
             product = slug
             break
-    if "spotlight" in base:
+    if "multi-tenant" in base or "install-configure" in base or "install-discovery" in base or "who-it-is-for" in base:
+        campaign = "Services infographics"
+    elif "spotlight" in base:
         campaign = "Spotlight posts"
     elif "-post-" in base or "-link-" in base:
         campaign = "Launch library"

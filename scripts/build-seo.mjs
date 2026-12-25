@@ -36,6 +36,10 @@ const PM_FAQ = [
     'Platform Manager reads your environment by default. Write actions stay off until a system administrator with elevated permissions enables them.'],
   ['Can Platform Manager be installed and customised for my organisation?',
     'Yes. Illy Robotic Instruments installs and configures Platform Manager in your environment and builds custom enhancements for it. See Platform Manager installation and custom builds.'],
+  ['Can Platform Manager manage several Microsoft 365 tenants?',
+    'Yes. Platform Manager supports one tenant or many, so a managed-service provider can run several customer tenants from one setup, with each tenant kept separate.'],
+  ['Which capabilities are shown for each tenant?',
+    'Each tenant shows the Microsoft 365, Power Platform, Power BI, Fabric, Copilot, SharePoint, Dynamics 365 and Azure capabilities enabled for it, so you can compare customers side by side.'],
   ['Where can I get Platform Manager SE Pro?',
     'Platform Manager SE Pro is available on the Microsoft Store, where it is featured.'],
 ];
@@ -49,6 +53,10 @@ const SVC_FAQ = [
     'Platform Manager reads by default. Write actions stay off until a system administrator with elevated permissions enables them. Any custom enhancement that writes is scoped with you and reviewed before it runs.'],
   ['Can you tailor Platform Manager to our environment?',
     'Yes. Configuration and custom enhancements are built for your environment: your licence rules, naming standards, approval paths and contract terms.'],
+  ['Can you set up Platform Manager for several customer tenants?',
+    'Yes. We connect each customer tenant, set its sweep schedule, and tailor each tenant view, so each customer is kept separate while you manage them from one place.'],
+  ["How is each customer's data kept separate?",
+    'Each tenant has its own view and its own colour in the topology. Data from one tenant is shown only in that tenant view, and write actions are enabled per tenant by a system administrator with elevated permissions.'],
   ['Is Illy Robotic Instruments a Microsoft partner?',
     'Yes. Illy Robotic Instruments is an official Microsoft partner, and Platform Manager SE Pro is featured on the Microsoft App Store.'],
 ];
@@ -95,7 +103,7 @@ const platformManager = {
   description: 'A control plane for a Microsoft estate. Connects the APIs behind Microsoft 365, Power Platform, Fabric and Copilot, sweeps them on a schedule and answers questions about usage, licences, workflows and spend.',
   url: `${ORIGIN}/PlatformManager/`, installUrl: STORE_URL, downloadUrl: STORE_URL,
   image: `${ORIGIN}/assets/platform-manager/screens/overview.png`,
-  featureList: ['Microsoft 365 administration', 'Licence and seat intelligence', 'Vendor and licence contract management', 'AI governance', 'Scheduled sweeps of Microsoft 365, Power Platform, Fabric and Copilot APIs'],
+  featureList: ['Microsoft 365 administration', 'Licence and seat intelligence', 'Vendor and licence contract management', 'AI governance', 'Scheduled sweeps of Microsoft 365, Power Platform, Fabric and Copilot APIs', 'Multi-tenant management with each tenant kept apart', 'Per-tenant capability views'],
   publisher: { '@id': ORG_ID }, author: { '@id': ORG_ID }, creator: { '@id': PERSON_ID },
 };
 
@@ -117,6 +125,27 @@ const service = {
   audience: { '@type': 'BusinessAudience', audienceType: 'Microsoft 365 and Power Platform administrators' },
 };
 
+// Static images of the interactive services infographics. Google Images indexes these files, not the scripts.
+const IMG_BASE = `${ORIGIN}/PlatformManager/assets/img/infographics/`;
+const SVC_IMAGES = [
+  { file: 'platform-manager-multi-tenant-topology.png', name: 'Platform Manager multi-tenant topology',
+    caption: 'Multi-tenant topology: Platform Manager connects several customer tenants, each in its own colour, to Microsoft 365, Power Platform, Power BI, Fabric, Copilot, SharePoint, Dynamics 365 and Azure.',
+    alt: 'Platform Manager multi-tenant management topology: Tenant A, Tenant B and Tenant C connected in separate colours to Microsoft 365, Power Platform, Power BI, Fabric, Copilot, SharePoint, Dynamics 365 and Azure' },
+  { file: 'platform-manager-install-configure-build.png', name: 'Install, configure and build Platform Manager',
+    caption: 'Install and connect Microsoft 365, Power Platform and Power BI, configure licence, naming and approval rules, then build custom enhancements for the environment.',
+    alt: 'Install, configure and build custom enhancements for Platform Manager across Microsoft 365, Power Platform and Power BI' },
+  { file: 'platform-manager-install-discovery-handover.png', name: 'Platform Manager installation from discovery to handover',
+    caption: 'Four stages from discovery and install through configuration and build to handover, with each stage reviewed with the client.',
+    alt: 'Platform Manager installation process: discovery, install and connect, configure and build, and handover' },
+  { file: 'platform-manager-who-it-is-for-multi-tenant.png', name: 'Who uses multi-tenant Platform Manager',
+    caption: 'Administrators, managed-service providers, finance and licensing teams, and Fabric and Power BI builders, each with their products and tenants.',
+    alt: 'Who uses Platform Manager: administrators, managed-service providers with separate tenants, finance and licensing teams, and Fabric and Power BI builders' }
+];
+const imageObj = (im) => ({
+  '@type': 'ImageObject', '@id': IMG_BASE + im.file + '#image', contentUrl: IMG_BASE + im.file, url: IMG_BASE + im.file,
+  name: im.name, caption: im.caption, description: im.alt, creator: { '@id': ORG_ID }, creditText: 'Illy Robotic Instruments', copyrightNotice: 'Illy Robotic Instruments',
+});
+
 // path, optional title/desc overrides, social image, and the extra JSON-LD nodes for that page.
 const PAGES = [
   {
@@ -129,20 +158,20 @@ const PAGES = [
   },
   {
     file: 'PlatformManager/index.html', path: '/PlatformManager/',
-    title: 'Platform Manager SE Pro | One View of Microsoft 365, Power Platform and Fabric',
-    desc: 'One view of your whole Microsoft environment: Microsoft 365, Power Platform, Fabric and Copilot licences, usage and spend. Reads by default, writes need elevated admin permission.',
+    title: 'Multi-Tenant Microsoft 365 and Power Platform Management | Platform Manager SE Pro',
+    desc: 'Multi-tenant Microsoft 365, Power Platform, Fabric and Copilot management. One or many tenants, each kept apart. Reads by default, with writes only when enabled.',
     image: '/assets/platform-manager/screens/overview.png', imageAlt: 'Platform Manager overview of Microsoft 365, Power Platform, Power BI and Fabric, SharePoint and Copilot',
-    keywords: 'Platform Manager SE Pro, Platform Manager, Microsoft 365 governance, Power Platform governance, Microsoft Fabric governance, Copilot licence management, Microsoft 365 licence management, Microsoft tenant visibility, environment inventory, Microsoft 365 admin tool, Microsoft Store, Illy Robotic Instruments',
+    keywords: 'Platform Manager SE Pro, multi-tenant management, multi-tenant management platform, multi-tenant Microsoft 365 management, Microsoft 365 management for MSPs, managed service provider Microsoft 365, Power Platform multi-tenant, Fabric multi-tenant, Microsoft 365 licence management, Copilot licence management, tenant data isolation, Microsoft tenant visibility, Microsoft Store, Illy Robotic Instruments',
     nodes: (p) => [organization, website, webPage(p, { mainEntity: { '@id': platformManager['@id'] } }), platformManager, faqLd(PM_FAQ, `${abs(p.path)}#faq`), crumb([['Illy Robotic Instruments', '/'], ['Platform Manager SE Pro', p.path]])],
     faq: { items: PM_FAQ, opts: { wrap: 'faq-wrap', id: 'faq', heading: 'Platform Manager, answered.', before: '<script src="/PlatformManager/assets/js/showcase.js"></script>' } },
   },
   {
     file: 'PlatformManager/services/index.html', path: '/PlatformManager/services/',
     title: 'Hire Us to Install and Customise Platform Manager | Illy Robotic Instruments',
-    desc: 'Hire us to install Platform Manager in your Microsoft environment, configure it, and build custom enhancements for your tenants, Power Platform and Fabric.',
+    desc: 'Hire us to install Platform Manager for multi-tenant Microsoft management: configure it, keep each customer data apart, and build custom enhancements.',
     image: '/assets/platform-manager/screens/overview.png', imageAlt: 'Platform Manager installation and custom builds by Illy Robotic Instruments',
-    keywords: 'hire Microsoft 365 consultant, Platform Manager installation, Platform Manager consultant, custom Microsoft 365 administration tools, Power Platform governance consultant, Microsoft Fabric governance consulting, Copilot licence management consultant, Microsoft 365 custom development, Illy Robotic Instruments',
-    nodes: (p) => [organization, website, webPage(p, { mainEntity: { '@id': service['@id'] } }), service, faqLd(SVC_FAQ, `${abs(p.path)}#faq`), crumb([['Illy Robotic Instruments', '/'], ['Platform Manager SE Pro', '/PlatformManager/'], ['Installation and custom builds', p.path]])],
+    keywords: 'hire Microsoft 365 consultant, multi-tenant management platform, Platform Manager installation, Platform Manager consultant, MSP Microsoft 365 management, custom Microsoft 365 administration tools, Power Platform governance consultant, Microsoft Fabric governance consulting, Copilot licence management consultant, Illy Robotic Instruments',
+    nodes: (p) => [organization, website, webPage(p, { mainEntity: { '@id': service['@id'] } }), service, ...SVC_IMAGES.map(imageObj), faqLd(SVC_FAQ, `${abs(p.path)}#faq`), crumb([['Illy Robotic Instruments', '/'], ['Platform Manager SE Pro', '/PlatformManager/'], ['Installation and custom builds', p.path]])],
     faq: { items: SVC_FAQ, opts: { wrap: 'faq-wrap', id: 'faq', eyebrow: 'Questions', heading: 'Installing and customising Platform Manager.', before: '</main>' } },
   },
   {
@@ -276,9 +305,11 @@ const mh = fs.readFileSync(path.join(pub, 'matte-hertz', 'sitemap.xml'), 'utf8')
 const mhUrls = [...mh.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 const mainUrls = [...PAGES.map((p) => abs(p.path)), `${ORIGIN}/IR-AIcademy/`].filter((u, i, a) => a.indexOf(u) === i);
 const prio = (u) => (u === `${ORIGIN}/` ? '1.0' : u.endsWith('/matte-hertz/') || u.includes('/PlatformManager/') || u.includes('/founder-insights/') ? '0.9' : u.includes('/matte-hertz/') ? '0.6' : '0.7');
+const imageXml = (u) => (u === abs('/PlatformManager/services/') ? SVC_IMAGES : [])
+  .map((im) => `<image:image><image:loc>${IMG_BASE}${im.file}</image:loc><image:title>${esc(im.name)}</image:title><image:caption>${esc(im.caption)}</image:caption></image:image>`).join('');
 const entries = [...mainUrls, ...mhUrls].filter((u, i, a) => a.indexOf(u) === i);
 fs.writeFileSync(path.join(pub, 'sitemap.xml'),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.map((u) => `  <url><loc>${u}</loc><lastmod>${today}</lastmod><priority>${prio(u)}</priority></url>`).join('\n')}\n</urlset>\n`);
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${entries.map((u) => `  <url><loc>${u}</loc><lastmod>${today}</lastmod><priority>${prio(u)}</priority>${imageXml(u)}</url>`).join('\n')}\n</urlset>\n`);
 
 fs.writeFileSync(path.join(pub, 'robots.txt'), `User-agent: *
 Allow: /
