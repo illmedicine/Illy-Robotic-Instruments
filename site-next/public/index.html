@@ -827,6 +827,8 @@
       .faq details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; margin-bottom: 12px; }
       .faq summary { cursor: pointer; font-weight: 650; color: var(--ink); }
       .faq details p { margin-top: 10px; color: var(--ink-2); max-width: 760px; }
+      .faq .fold-inner { padding: 20px 0 4px; }
+      .faq .fold-inner p { margin-top: 0; max-width: none; }
     </style>
     <div class="wrap">
       <div class="section-head">
@@ -838,26 +840,7 @@
       <details><summary>What is Platform Manager SE Pro?</summary><p>Platform Manager SE Pro is a control plane for a Microsoft estate. It connects the APIs behind Microsoft 365, Power Platform, Fabric and Copilot, sweeps them on a schedule and answers questions about usage, licences, workflows and spend. It is featured on the Microsoft App Store.</p></details>
       <details><summary>Which Microsoft products does Illy Robotic Instruments work with?</summary><p>Microsoft 365, Azure, Power Platform, Fabric, Purview, Graph, Copilot and Foundry. Illy Robotic Instruments is an official Microsoft partner.</p></details>
       <details><summary>What IoT products does Illy Robotic Instruments make?</summary><p>Echo Vue is privacy-first smart environment sensing that reads anonymised occupancy from the WiFi a building already has, with no cameras. Matte Hertz is a line of fitted gear and IoT wearables built on ESP32, LoRa, Bluetooth and NFC, including AR glasses, a beacon, a ring and the Fidget Ray.</p></details>
-    </div>
-  </section>
-  <!--SEO-FAQ:END-->
-
-  <section class="folds-wrap">
-    <style>
-      .folds-wrap { padding: 8px 0 96px; }
-      .folds { display: grid; gap: 12px; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
-      .fold { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-      .fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 22px; font-weight: 650; color: var(--ink); }
-      .fold > summary::-webkit-details-marker { display: none; }
-      .fold > summary::after { content: ""; flex: 0 0 auto; width: 9px; height: 9px; margin-right: 4px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg); transition: transform 0.2s ease; }
-      .fold[open] > summary { border-bottom: 1px solid var(--line); }
-      .fold[open] > summary::after { transform: rotate(225deg); }
-      .fold-inner { max-width: 1120px; margin: 0 auto; padding: 40px 24px; }
-      .fold .contact { padding: 0; }
-      .fold .contact .fold-inner { padding: 48px 24px; }
-    </style>
-    <div class="folds">
-      <details class="fold" id="solutions">
+      <details id="solutions">
         <summary>What we deliver</summary>
         <div class="fold-inner">
                 <div class="section-head">
@@ -895,7 +878,7 @@
     
         </div>
       </details>
-      <details class="fold" id="services">
+      <details id="services">
         <summary>Microsoft expertise</summary>
         <div class="fold-inner">
                 <div class="section-head">
@@ -956,24 +939,22 @@
     
         </div>
       </details>
-      <details class="fold" id="contact">
-        <summary>Get in touch</summary>
-        <div class="contact">
-          <div class="fold-inner">
-                  <span class="eyebrow">Get in touch</span>
-                  <h2>Talk to us about your Microsoft estate.</h2>
-                  <p class="lead">Book a briefing on Platform Manager, Echo Vue, or the Microsoft platforms your organization already runs.</p>
-                  <div class="btn-row">
-                    <a class="btn btn-light" href="https://calendar.app.google/KbygymCietHJbKBb8" target="_blank" rel="noopener">Book an appointment</a>
-                    <a class="btn btn-line-light" href="/founder-insights/">Meet the founder</a>
-                    <a class="btn btn-line-light" href="/card/">Business card</a>
-                  </div>
-    
-          </div>
-        </div>
-      </details>
     </div>
   </section>
+  <!--SEO-FAQ:END-->
+  <section class="contact" id="contact">
+    <div class="wrap">
+      <span class="eyebrow">Get in touch</span>
+      <h2>Talk to us about your Microsoft estate.</h2>
+      <p class="lead">Book a briefing on Platform Manager, Echo Vue, or the Microsoft platforms your organization already runs.</p>
+      <div class="btn-row">
+        <a class="btn btn-light" href="https://calendar.app.google/KbygymCietHJbKBb8" target="_blank" rel="noopener">Book an appointment</a>
+        <a class="btn btn-line-light" href="/founder-insights/">Meet the founder</a>
+        <a class="btn btn-line-light" href="/card/">Business card</a>
+      </div>
+    </div>
+  </section>
+
 
   <footer>
     <div class="wrap">
