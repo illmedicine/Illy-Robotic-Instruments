@@ -152,6 +152,14 @@
     .boom-black { z-index: 9998; background: #000; opacity: 0; }
     .boom-warning { display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; max-width: 280px; padding: 11px 14px; border-radius: 12px; background: linear-gradient(135deg, #7f1d1d, #b45309); color: #fff; font-size: 0.84rem; line-height: 1.4; border: 1px solid #fbbf24; box-shadow: 0 0 18px rgba(251,191,36,0.35); }
     .boom-icon { font-size: 1.15rem; line-height: 1; color: #fde68a; }
+    .boom-blast { position: fixed; left: 50%; top: 50%; width: 150vmax; height: 150vmax; border-radius: 50%; background: radial-gradient(circle, #ffffff 0%, #eafcff 10%, #9ef0ff 22%, #38bdf8 38%, rgba(56,189,248,0) 62%); transform: translate(-50%, -50%) scale(0.05); opacity: 0; pointer-events: none; z-index: 9999; }
+    .boom-term { position: fixed; inset: 0; z-index: 10001; background: #000; color: #4dff88; font-family: ui-monospace, Consolas, 'Courier New', monospace; font-size: clamp(14px, 1.5vw, 19px); line-height: 1.7; padding: 9vh 8vw; overflow: hidden; text-shadow: 0 0 4px rgba(77,255,136,0.8), 0 0 14px rgba(77,255,136,0.45); }
+    .boom-term::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.04) 0 1px, transparent 1px 3px); animation: boom-flicker 0.12s steps(2) infinite; }
+    @keyframes boom-flicker { 0% { opacity: 0.9; } 50% { opacity: 1; } 100% { opacity: 0.93; } }
+    .boom-cursor { display: inline-block; width: 0.6em; height: 1em; background: #4dff88; vertical-align: -0.15em; margin-left: 2px; box-shadow: 0 0 8px #4dff88; animation: boom-blink 0.8s steps(2) infinite; }
+    @keyframes boom-blink { to { visibility: hidden; } }
+    .boom-link { color: #b6ffd0; text-decoration: underline; text-underline-offset: 4px; }
+    .boom-link:hover, .boom-link:focus-visible { color: #ffffff; }
     .hero-badge-title { font-weight: 700; font-size: 1.15rem; margin-top: 4px; }
     .hero-badge-sub { font-size: 0.85rem; color: var(--dark-orange); font-weight: 600; }
     .stats {
@@ -1291,13 +1299,21 @@
         window.gwShake = 0;
         cancelAnimationFrame(raf);
 
+        // A massive bright blast, then the screen drops straight to black.
+        const blast = document.createElement('div');
+        blast.className = 'boom-blast';
         const flash = document.createElement('div');
         flash.className = 'boom-flash';
         const black = document.createElement('div');
         black.className = 'boom-black';
-        document.body.append(flash, black);
-        flash.animate([{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 0 }], { duration: 700 });
-        black.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: 800, fill: 'forwards' });
+        document.body.append(flash, black, blast);
+        blast.animate([
+          { transform: 'translate(-50%, -50%) scale(0.05)', opacity: 1 },
+          { transform: 'translate(-50%, -50%) scale(1.3)', opacity: 1, offset: 0.4 },
+          { transform: 'translate(-50%, -50%) scale(2.4)', opacity: 0 }
+        ], { duration: 900, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards' });
+        flash.animate([{ opacity: 0 }, { opacity: 1, offset: 0.06 }, { opacity: 0.4, offset: 0.2 }, { opacity: 0 }], { duration: 480 });
+        black.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 380, fill: 'forwards' });
 
         // The logo breaks loose and flies off the glass.
         const current = logo.style.transform || 'translate(0px, 0px)';
@@ -1308,7 +1324,7 @@
 
         // The rest of the page blows apart.
         const parts = Array.from(document.body.children).filter(function (n) {
-          return !/^(SCRIPT|STYLE|LINK|NOSCRIPT|TEMPLATE)$/.test(n.tagName) && n !== flash && n !== black;
+          return !/^(SCRIPT|STYLE|LINK|NOSCRIPT|TEMPLATE)$/.test(n.tagName) && n !== flash && n !== black && n !== blast;
         });
         parts.forEach(function (part) {
           part.animate([
@@ -1318,23 +1334,112 @@
         });
 
         // Once the screen is black, the page comes back to normal with the warning under the box.
-        setTimeout(function () {
-          parts.forEach(function (part) { part.getAnimations().forEach(function (a) { a.cancel(); }); });
-          logo.getAnimations().forEach(function (a) { a.cancel(); });
-          cracks.replaceChildren();
-          window.gwHold = false;
-          black.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1400, fill: 'forwards' });
+        // On black: a green terminal takes over the screen and tells the visitor why they are here.
+        const term = document.createElement('div');
+        term.className = 'boom-term';
+        term.setAttribute('role', 'status');
+        term.setAttribute('aria-live', 'polite');
+        document.body.appendChild(term);
+
+        const LINES = [
+          'ACCESS GRANTED. Root shell open.',
+          '',
+          'Your rare attention to fine detail brought you here.',
+          'Almost nobody holds still long enough to watch the cracks form,',
+          'or stays until the glass gives way.',
+          '',
+          'A company or project with that kind of observation deserves an architect',
+          'with the same keen eye and creative intuition. That is the standard we build to.',
+          '',
+          'Your contact card is being written to your downloads now.',
+          '{{LINK}}',
+          '',
+          'Returning to the homepage. Failure notice filed.'
+        ];
+        const rows = LINES.map(function () {
+          const d = document.createElement('div');
+          term.appendChild(d);
+          return d;
+        });
+        const cursor = document.createElement('span');
+        cursor.className = 'boom-cursor';
+        let li = 0, ci = 0;
+
+        function triggerDownload() {
+          // Same counter and file as the card page, so this visit is counted once.
+          const FS = 'https://firestore.googleapis.com/v1/projects/isocial-e5297/databases/(default)/documents';
+          fetch(FS + ':commit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              writes: [{
+                transform: {
+                  document: 'projects/isocial-e5297/databases/(default)/documents/stats/businessCard',
+                  fieldTransforms: [{ fieldPath: 'downloads', increment: { integerValue: '1' } }]
+                }
+              }]
+            })
+          }).catch(function () {});
+          const a = document.createElement('a');
+          a.href = '/card/illy-contact.vcf';
+          a.download = 'DeMarkus-Wilson.vcf';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }
+
+        function finish() {
           setTimeout(function () {
-            flash.remove();
-            black.remove();
-          }, 1500);
-          const warn = document.createElement('div');
-          warn.className = 'boom-warning';
-          warn.setAttribute('role', 'status');
-          warn.innerHTML = '<span class="boom-icon" aria-hidden="true">&#9888;</span><span><strong>Warning:</strong> a fusion nuclear explosion was recorded here. The logo was held for a full minute and the page blew apart.</span>';
-          anchor.insertAdjacentElement('afterend', warn);
-          warn.animate([{ opacity: 0, transform: 'scale(0.92)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 500, delay: 700, fill: 'backwards' });
-        }, 3000);
+            parts.forEach(function (part) { part.getAnimations().forEach(function (a) { a.cancel(); }); });
+            logo.getAnimations().forEach(function (a) { a.cancel(); });
+            cracks.replaceChildren();
+            window.gwHold = false;
+            term.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: 'forwards' });
+            black.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1000, fill: 'forwards' });
+            setTimeout(function () {
+              term.remove();
+              flash.remove();
+              black.remove();
+              blast.remove();
+            }, 1100);
+            const warn = document.createElement('div');
+            warn.className = 'boom-warning';
+            warn.setAttribute('role', 'status');
+            warn.innerHTML = '<span class="boom-icon" aria-hidden="true">&#9888;</span><span><strong>Failure notice:</strong> a fusion nuclear explosion was recorded here. The logo was held for a full minute and the page blew apart.</span>';
+            anchor.insertAdjacentElement('afterend', warn);
+            warn.animate([{ opacity: 0, transform: 'scale(0.92)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 500, delay: 700, fill: 'backwards' });
+          }, 1800);
+        }
+
+        function type() {
+          if (li >= LINES.length) return finish();
+          const text = LINES[li];
+          const row = rows[li];
+          if (text === '{{LINK}}') {
+            const link = document.createElement('a');
+            link.className = 'boom-link';
+            link.href = '/card/illy-contact.vcf';
+            link.download = 'DeMarkus-Wilson.vcf';
+            link.textContent = '[ download again: DeMarkus-Wilson.vcf ]';
+            row.appendChild(link);
+            li++; ci = 0;
+            return setTimeout(type, 380);
+          }
+          if (ci === 0 && text === '') { li++; return setTimeout(type, 260); }
+          if (ci < text.length) {
+            row.textContent = text.slice(0, ci + 1);
+            row.appendChild(cursor);
+            ci++;
+            return setTimeout(type, 16 + Math.random() * 22);
+          }
+          // Line finished: the card download starts with its message.
+          if (text.indexOf('contact card') !== -1) triggerDownload();
+          cursor.remove();
+          li++; ci = 0;
+          setTimeout(type, 380);
+        }
+
+        setTimeout(type, 900);
       }
 
       logo.addEventListener('pointerenter', function () {
