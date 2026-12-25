@@ -1323,10 +1323,11 @@
           logo.getAnimations().forEach(function (a) { a.cancel(); });
           cracks.replaceChildren();
           window.gwHold = false;
-          black.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1400, fill: 'forwards' }).onfinish = function () {
+          black.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1400, fill: 'forwards' });
+          setTimeout(function () {
             flash.remove();
             black.remove();
-          };
+          }, 1500);
           const warn = document.createElement('div');
           warn.className = 'boom-warning';
           warn.setAttribute('role', 'status');
