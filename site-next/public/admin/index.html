@@ -169,6 +169,16 @@
       .beacon{display:inline-block;width:10px;height:10px;border-radius:50%;background:#6b7290;margin-right:8px;vertical-align:middle}
     .beacon.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}
     .beacon.bad{background:var(--err);box-shadow:0 0 8px var(--err)}
+      .tree-group{border:1px solid var(--border);border-radius:12px;background:var(--panel);margin-bottom:12px;overflow:hidden}
+    .tree-group>summary{cursor:pointer;padding:14px 18px;font-weight:600;display:flex;align-items:center;gap:10px;list-style:none}
+    .tree-group>summary::-webkit-details-marker{display:none}
+    .tree-group>summary::before,.tree-sub>summary::before{content:"\25B8";color:var(--accent-soft);transition:transform .2s;display:inline-block;width:12px}
+    .tree-group[open]>summary::before,.tree-sub[open]>summary::before{transform:rotate(90deg)}
+    .tree-sub{margin:0 14px 14px;border:1px solid var(--border);border-radius:10px;background:var(--panel-2)}
+    .tree-sub>summary{cursor:pointer;padding:10px 14px;font-size:14px;color:var(--accent-soft);display:flex;align-items:center;gap:10px;list-style:none}
+    .tree-sub>summary::-webkit-details-marker{display:none}
+    .tree-sub>.grid{padding:0 12px 12px}
+    .tree-group .count,.tree-sub .count{margin-left:auto;color:var(--muted);font-weight:400;font-size:12px}
   </style>
 </head>
 <body>
@@ -432,11 +442,54 @@
           return { ref: item, url, meta };
         }));
         items.sort((a,b) => new Date(b.meta.timeCreated) - new Date(a.meta.timeCreated));
-        el.grid.innerHTML = '';
-        items.forEach(it => el.grid.appendChild(renderAsset(it)));
+        renderCatalogTree(items);
       } catch (err) {
         el.grid.innerHTML = `<div class="empty">Couldn't load catalog: ${err.message}</div>`;
       }
+    }
+
+    const PRODUCT_NAMES = {
+      'platform-manager': 'Platform Manager', 'echo-vue': 'Echo Vue', 'company': 'Company',
+      'discryptobank': 'DisCryptoBank', 'coindrop': 'Coindrop', 'livepay': 'LivePay',
+      'illysocial': 'IllySocial', 'socialplug': 'SocialPlug', 'resigrid': 'ResiGrid',
+      'buffalo-eats': 'Buffalo Eats', 'squadren': 'SquadREN', 'irai-academy': 'IRAI Academy',
+      'i-ris': 'I-RIS', 'worldsar': 'WorldSAR', 'web-designs': 'Web Designs',
+      'matte-hertz': 'Matte Hertz', 'unsorted': 'Unsorted',
+    };
+
+    // Product > campaign > assets, each level a collapsible dropdown.
+    function renderCatalogTree(items) {
+      el.grid.style.display = 'block';
+      el.grid.innerHTML = '';
+      const tree = {};
+      items.forEach(it => {
+        const md = it.meta.customMetadata || {};
+        const p = md.product || 'unsorted';
+        const c = md.campaign || 'Uploads';
+        tree[p] = tree[p] || {};
+        (tree[p][c] = tree[p][c] || []).push(it);
+      });
+      const label = slug => PRODUCT_NAMES[slug] || slug;
+      Object.keys(tree).sort((a, b) => label(a).localeCompare(label(b))).forEach(p => {
+        const total = Object.values(tree[p]).reduce((n, arr) => n + arr.length, 0);
+        const pd = document.createElement('details');
+        pd.className = 'tree-group';
+        pd.innerHTML = `<summary><span class="name"></span><span class="count">${total} asset${total === 1 ? '' : 's'}</span></summary>`;
+        pd.querySelector('.name').textContent = label(p);
+        Object.keys(tree[p]).sort().forEach(c => {
+          const list = tree[p][c];
+          const cd = document.createElement('details');
+          cd.className = 'tree-sub';
+          cd.innerHTML = `<summary><span class="name"></span><span class="count">${list.length}</span></summary>`;
+          cd.querySelector('.name').textContent = c;
+          const g = document.createElement('div');
+          g.className = 'grid';
+          list.forEach(it => g.appendChild(renderAsset(it)));
+          cd.appendChild(g);
+          pd.appendChild(cd);
+        });
+        el.grid.appendChild(pd);
+      });
     }
 
     function renderAsset({ ref, url, meta }) {

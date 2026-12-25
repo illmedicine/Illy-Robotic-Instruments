@@ -43,36 +43,58 @@ body{background:#04060a;font-family:'Segoe UI',Arial,sans-serif;color:#eef3f7}
 """
 
 
-def logo_uri():
-    svg = open(os.path.join(PUB, 'PlatformManager', 'assets', 'img', 'favicon.svg'), encoding='utf-8').read()
+ECHO_CARDS = [
+    ('echo-no-cameras', 'Presence sensing',
+     'No cameras. Still know how a space is used.',
+     'Echo Vue reads the WiFi your building already has to show live occupancy. No images, no cameras.'),
+    ('echo-public-areas', 'Public areas only',
+     'Hallways, lobbies, pools and laundries.',
+     'Guest rooms are never sensed, and the backend rejects any zone named like a room, suite or bathroom.'),
+    ('echo-anonymous-counts', 'Anonymised counts',
+     'Counts, never identities.',
+     'Device addresses are hashed with a salt that changes every day. The dashboard only ever sees counts.'),
+    ('echo-honest-estimates', 'Honest estimates',
+     'Every figure says how sure it is.',
+     'Each reading carries a likely range and a confidence level. With no usable signal, the screen says so.'),
+]
+
+PRODUCTS = {
+    'platform-manager': (os.path.join(PUB, 'PlatformManager', 'assets', 'img'), 'favicon.svg'),
+    'echo-vue': (os.path.join(PUB, 'assets', 'echo-vue'), 'favicon.svg'),
+}
+
+
+def logo_uri(folder, name):
+    svg = open(os.path.join(folder, name), encoding='utf-8').read()
     return 'data:image/svg+xml;base64,' + base64.b64encode(svg.encode()).decode()
 
 
-def card_html(title, headline, body, logo):
+def card_html(title, headline, body, logo, tag="Platform Manager", footer="SE Pro · Microsoft Store"):
     return f"""<!doctype html><html><head><meta charset=utf-8><style>{BASE_CSS}</style></head><body>
 <div id=card>
 <img class=logo src="{logo}">
-<div class=tag>Platform Manager</div>
+<div class=tag>{html.escape(tag)}</div>
 <div class=kicker>{html.escape(title)}</div>
 <div class=h>{html.escape(headline)}</div>
 <div class=p>{html.escape(body)}</div>
-<div class=foot><span>SE Pro · Microsoft Store</span><span>illyrobotic-ai.com</span></div>
+<div class=foot><span>{html.escape(footer)}</span><span>illyrobotic-ai.com</span></div>
 </div></body></html>"""
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    logo = logo_uri()
+    jobs = [(slug, title, headline, body, logo_uri(*PRODUCTS['platform-manager']), 'Platform Manager', 'SE Pro · Microsoft Store') for slug, title, headline, body in CARDS]
+    jobs += [(slug, title, headline, body, logo_uri(*PRODUCTS['echo-vue']), 'Echo Vue', 'Privacy-first sensing · illyrobotic-ai.com') for slug, title, headline, body in ECHO_CARDS]
     with sync_playwright() as p:
         b = p.chromium.launch(channel='chrome', headless=True)
-        for slug, title, headline, body in CARDS:
+        for slug, title, headline, body, logo, tag, footer in jobs:
             pg = b.new_page(viewport={'width': 1080, 'height': 1080}, device_scale_factor=1)
-            pg.set_content(card_html(title, headline, body, logo), wait_until='load')
+            pg.set_content(card_html(title, headline, body, logo, tag, footer), wait_until='load')
             pg.wait_for_timeout(250)
             pg.locator('#card').screenshot(path=os.path.join(OUT, f'{slug}-1080x1080.png'))
             pg.close()
         b.close()
-    print('rendered', len(CARDS), 'cards to', OUT)
+    print('rendered', len(jobs), 'cards to', OUT)
 
 
 if __name__ == '__main__':
