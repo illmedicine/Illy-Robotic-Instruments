@@ -8,6 +8,7 @@ G = 'https://github.com/' + USER
 BASE = f'author:{USER} "Co-Authored-By: Claude"'
 # name, live site, repository, show a commit count
 FEATURED = [('Illy Robotic Instruments', 'https://www.illyrobotic-ai.com', 'Illy-Robotic-Instruments', True),
+            ('Platform Manager', 'https://www.illyrobotic-ai.com/PlatformManager/', 'PlatformManager', True),
             ('ResiGrid', 'https://resigrid-96c9c.web.app', 'ResiGrid', True),
             ('ScreenBuddy', 'https://screenbuddy.web.app', 'SCREENBUDDY', True),
             ('ECHO-MAPS', None, 'ECHO-MAPS', True),
@@ -30,7 +31,7 @@ today = f'{today:%b} {today.day}, {today.year}'
 search = 'https://github.com/search?type=commits&q=' + urllib.parse.quote(BASE)
 items = ''
 for name, site, repo, counted in FEATURED:
-    items += f'<li><b>{name}</b>: ' + (link(site, 'live site') + ' · ' if site else '') + link(f'{G}/{repo}', 'code')
+    items += f'<li><b>{name}</b>: ' + (link(site, 'live site') + ' · ' if site else '') + link(f'{G}/{repo}', 'demo code (sample data)' if repo == 'PlatformManager' else 'code')
     if counted:
         items += f' · {num(f"repo:{USER}/{repo} " + BASE)} Claude co-authored commits in GitHub search'
     items += '</li>'

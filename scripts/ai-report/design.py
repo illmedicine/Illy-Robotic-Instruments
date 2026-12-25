@@ -28,7 +28,7 @@ sub(s[start:end], f'''<header class="hero"><p class="eyebrow">Claude usage profi
 sub('<main>', f'<a class="float" href="{HOME}" aria-label="Illy Robotic Instruments home"><img src="{logo("illy")}" alt="Illy Robotic Instruments"></a>\n<main>')
 
 # ---- product logos on the featured list
-for name, key in (('Illy Robotic Instruments', 'illy'), ('ResiGrid', 'resigrid'), ('ScreenBuddy', 'screenbuddy'),
+for name, key in (('Illy Robotic Instruments', 'illy'), ('ResiGrid', 'resigrid'), ('Platform Manager', 'platformmanager'), ('ScreenBuddy', 'screenbuddy'),
                   ('ECHO-MAPS', 'echomaps'), ('CoinDrop', 'coindrop')):
     sub(f'<li><b>{name}</b>: ', f'<li><img src="{logo(key)}" alt="{name} logo"><b>{name}</b><br>')
 
