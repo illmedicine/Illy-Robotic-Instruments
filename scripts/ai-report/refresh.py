@@ -12,8 +12,10 @@ pages = ['site-next/public/AIREPORT/index.html', 'site-next/public/AIREPORT/rele
 auto = '--auto' in sys.argv
 publish = auto or '--publish' in sys.argv
 
+out = {}  # --auto sends everything to the log file
+
 def run(*args, cwd):
-    subprocess.run(args, cwd=cwd, check=True)
+    subprocess.run(args, cwd=cwd, check=True, **out)
 
 def marker(path):
     m = re.search(r'<!--stats first=(\S+) prompts=(\d+)-->', open(path, encoding='utf-8').read()) if os.path.exists(path) else None
@@ -26,8 +28,8 @@ if auto:
     import ctypes
     ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x4000)  # below normal; child processes inherit it
     log = open(os.path.join(os.path.dirname(root), 'sync.log'), 'a', encoding='utf-8', buffering=1)
-    os.dup2(log.fileno(), 1)
-    os.dup2(log.fileno(), 2)
+    sys.stdout = sys.stderr = log
+    out = dict(stdin=subprocess.DEVNULL, stdout=log, stderr=log)
     print('---', datetime.datetime.now().isoformat(timespec='seconds'), flush=True)
     run('git', 'fetch', '-q', 'origin', 'main', cwd=root)
     run('git', 'reset', '-q', '--hard', 'origin/main', cwd=root)
