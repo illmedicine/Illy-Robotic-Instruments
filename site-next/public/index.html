@@ -1026,80 +1026,87 @@
     </div>
   </footer>
 
-  <section class="ai-insights" id="aiInsights" aria-labelledby="aiInsightsH">
+  <section class="ai-insights" id="aiInsights" aria-label="Visitor insights">
     <style>
-      .ai-insights { background: linear-gradient(180deg, #f6f9fd 0%, #eaf1fa 100%); border-top: 1px solid var(--line); padding: 44px 20px 52px; }
+      .ai-insights { background: linear-gradient(180deg, #f6f9fd 0%, #eaf1fa 100%); border-top: 1px solid var(--line); padding: 40px 20px 0; overflow: hidden; }
       .ai-wrap { max-width: 980px; margin: 0 auto; text-align: center; }
-      .ai-eyebrow { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--dark-orange); }
-      .ai-insights h2 { font-size: clamp(20px, 2.4vw, 26px); margin: 8px 0 14px; color: var(--ink); }
-      .ai-live { display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 999px; background: #fff; border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(12, 26, 46, .06); font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 26px; }
+      .ai-live { display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 999px; background: #fff; border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(12, 26, 46, .06); font-size: 14px; font-weight: 600; color: var(--ink); }
       .ai-dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; animation: aiPulse 1.8s infinite; }
+      .ai-live.is-off .ai-dot { background: #94a3b8; animation: none; }
+      .ai-live.is-off { color: var(--muted); }
       @keyframes aiPulse { 0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, .55); } 70% { box-shadow: 0 0 0 9px rgba(34, 197, 94, 0); } 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); } }
-      .ai-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-      .ai-stat, .ai-box { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+      .ai-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 22px; }
+      .ai-stat { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; }
       .ai-stat b { display: block; font-size: 30px; color: var(--ink); font-variant-numeric: tabular-nums; }
       .ai-stat span { font-size: 13px; color: var(--muted); }
-      .ai-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
-      .ai-box { text-align: left; }
-      .ai-box h3 { font-size: 14px; margin: 0 0 10px; color: var(--ink); }
-      .ai-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; margin: 9px 0; font-size: 13px; color: var(--ink-2); }
-      .ai-row em { font-style: normal; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
-      .ai-bar { grid-column: 1 / -1; height: 6px; border-radius: 4px; background: #e8eef7; overflow: hidden; }
-      .ai-bar i { display: block; height: 100%; background: linear-gradient(90deg, #0f5fb8, #38bdf8); border-radius: 4px; }
-      .ai-note { font-size: 12px; color: var(--muted); margin: 18px 0 0; }
-      @media (max-width: 760px) { .ai-grid, .ai-boxes { grid-template-columns: 1fr; } .ai-stat b { font-size: 26px; } }
+      .ai-note { font-size: 12px; color: var(--muted); margin: 14px 0 0; }
+      .ai-floor { display: grid; grid-template-columns: 5fr 9fr; gap: 28px; align-items: end; max-width: 1180px; margin: 34px auto 0; min-height: 280px; }
+      .ai-glabel { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+      .ai-cols { display: flex; align-items: flex-end; justify-content: center; gap: clamp(6px, 1.2vw, 14px); }
+      .ai-col { flex: 1 1 0; min-width: 0; max-width: 96px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+      .ai-lab { text-align: center; margin-bottom: 6px; font-size: 12px; line-height: 1.25; color: var(--ink-2); }
+      .ai-lab b { display: block; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+      .ai-spike { display: block; width: 100%; clip-path: polygon(50% 0%, 92% 100%, 8% 100%); filter: drop-shadow(0 0 10px rgba(56, 189, 248, .35)); }
+      .ai-ground { height: 12px; background: linear-gradient(90deg, #0f5fb8, #22c55e, #f59e0b, #ef4444, #a855f7, #0ea5e9); }
+      @media (max-width: 760px) { .ai-grid { grid-template-columns: 1fr; } .ai-floor { grid-template-columns: 1fr; gap: 22px; } .ai-stat b { font-size: 26px; } }
     </style>
     <div class="ai-wrap">
-      <span class="ai-eyebrow">AI insights</span>
-      <h2 id="aiInsightsH">Who visits this site, and from where</h2>
-      <div class="ai-live" id="aiLive" role="status" aria-live="polite"><span class="ai-dot" aria-hidden="true"></span><span id="aiLiveText">Live visitors: checking&hellip;</span></div>
+      <div class="ai-live is-off" id="aiLive" role="status" aria-live="polite"><span class="ai-dot" aria-hidden="true"></span><span id="aiLiveText">Live visitors: checking&hellip;</span></div>
       <div class="ai-grid">
         <div class="ai-stat"><b>651</b><span>all-time visitors</span></div>
         <div class="ai-stat"><b>552</b><span>engaged sessions</span></div>
         <div class="ai-stat"><b>46</b><span>countries reached</span></div>
       </div>
-      <div class="ai-boxes">
-        <div class="ai-box"><h3>Top countries, all time</h3><div id="aiCountries"></div></div>
-        <div class="ai-box"><h3>Top cities, all time</h3><div id="aiCities"></div></div>
-      </div>
-      <p class="ai-note">All-time figures from Google Analytics, January 2020 to December 2026. Live visitors are the last 30 minutes and refresh every minute.</p>
+      <p class="ai-note">All-time figures from Google Analytics, January 2020 to December 2026.</p>
     </div>
+    <div class="ai-floor">
+      <div><div class="ai-glabel">Top countries</div><div class="ai-cols" id="aiCountries"></div></div>
+      <div><div class="ai-glabel">Top cities</div><div class="ai-cols" id="aiCities"></div></div>
+    </div>
+    <div class="ai-ground" aria-hidden="true"></div>
     <script>
       (function () {
         var COUNTRIES = [['United States', 451], ['India', 66], ['China', 28], ['Germany', 9], ['Ireland', 9]];
         var CITIES = [['Boardman', 56], ['Des Moines', 50], ['Flint Hill', 32], ['Ashburn', 27], ['Buffalo', 25], ['New York', 21], ['Dentsville', 18], ['Raleigh', 11], ['Dublin', 9]];
+        var PALETTE = ['#2563eb', '#0891b2', '#14b8a6', '#22c55e', '#84cc16', '#f59e0b', '#f97316', '#ef4444', '#ec4899', '#a855f7', '#6366f1', '#0ea5e9', '#10b981', '#eab308'];
 
-        function rows(el, list) {
+        function spikes(el, list) {
           var max = list[0][1];
-          list.forEach(function (item) {
-            var row = document.createElement('div');
-            row.className = 'ai-row';
+          list.forEach(function (item, i) {
+            var col = document.createElement('div');
+            col.className = 'ai-col';
+            var lab = document.createElement('div');
+            lab.className = 'ai-lab';
+            var v = document.createElement('b');
+            v.textContent = item[1].toLocaleString();
             var name = document.createElement('span');
             name.textContent = item[0];
-            var n = document.createElement('em');
-            n.textContent = item[1].toLocaleString();
-            var bar = document.createElement('div');
-            bar.className = 'ai-bar';
-            var fill = document.createElement('i');
-            fill.style.width = (item[1] / max * 100).toFixed(1) + '%';
-            bar.appendChild(fill);
-            row.append(name, n, bar);
-            el.appendChild(row);
+            lab.append(v, name);
+            var spike = document.createElement('i');
+            spike.className = 'ai-spike';
+            spike.style.height = Math.max(14, item[1] / max * 200).toFixed(0) + 'px';
+            var c = PALETTE[i % PALETTE.length];
+            spike.style.background = 'linear-gradient(180deg, ' + c + ' 0%, ' + c + 'cc 55%, ' + c + '66 100%)';
+            col.append(lab, spike);
+            el.appendChild(col);
           });
         }
-        rows(document.getElementById('aiCountries'), COUNTRIES);
-        rows(document.getElementById('aiCities'), CITIES);
+        spikes(document.getElementById('aiCountries'), COUNTRIES);
+        spikes(document.getElementById('aiCities'), CITIES);
 
-        var live = document.getElementById('aiLiveText');
+        var box = document.getElementById('aiLive');
+        var text = document.getElementById('aiLiveText');
+        function setOff(msg) { box.classList.add('is-off'); text.textContent = msg; }
         function refreshLive() {
           fetch('/api/analytics/live', { cache: 'no-store' })
             .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
             .then(function (d) {
               var n = d.liveUsers || 0;
               var where = (d.liveCities || []).map(function (c) { return c.city; }).slice(0, 3).join(', ');
-              live.textContent = 'Live now: ' + n + (n === 1 ? ' visitor' : ' visitors') + (where ? ' in ' + where : '');
+              box.classList.remove('is-off');
+              text.textContent = 'Live now: ' + n + (n === 1 ? ' visitor' : ' visitors') + (where ? ' in ' + where : '');
             })
-            .catch(function () { live.textContent = 'Live visitors unavailable right now'; });
+            .catch(function () { setOff('Live visitors unavailable right now'); });
         }
         refreshLive();
         setInterval(refreshLive, 60000);
