@@ -75,7 +75,12 @@ def bar(title, mine, lo, med, hi, fmt):
 bench = ('<section><h2>Compared with other Claude Code users</h2>'
          + bar('Active hours', S['hours10'], 78, 184, 276, lambda v: f'{v:,.0f}').replace('You:', 'DeMarkus:')
          + bar('Weighted tokens', weighted, 0.30, 1.06, 2.96, lambda v: f'{v:.2f}B').replace('You:', 'DeMarkus:')
-         + f'<p class="key"><i></i> middle half <u></u> median <em></em> DeMarkus</p>'
+         + f'<p><b>Input and output:</b> {t["out"] / 1e6:,.1f}M tokens written by Claude, {(t["in"] + t["cwrite"]) / 1e6:,.0f}M new input and '
+         f'{t["cread"] / 1e9:,.2f}B re-read from cache ({t["cread"] / (t["cread"] + t["cwrite"] + t["in"]):.0%} of all input). '
+         f'<b>Velocity:</b> {t["out"] / S["hours10"] / 1e3:,.0f}K output tokens and {S["commits"] / S["hours10"]:.1f} Claude co-authored commits per active hour. '
+         f'<b>Efficiency:</b> {weighted * 1000 / S["hours10"]:.1f}M weighted tokens per active hour, against {1.06 * 1000 / 184:.1f}M from the group\'s two medians. '
+         'Lower means leaner use, which is not by itself better work. The benchmark publishes no input, output or commit figures to compare.</p>'
+         f'<p class="key"><i></i> middle half <u></u> median <em></em> DeMarkus</p>'
          f'<p>Benchmark: <a href="{SRC}">29 public claudeusage profiles</a>, measured Dec 18, 2026. They are self-selected and lean toward heavy users, '
          'so this is not a ranking of all Claude users. Measured the same way here: active hours add up gaps under 10 minutes (so they differ from the figure below), '
          'and a cache read counts as 0.10 token and a cache write as 1.25.</p></section>\n')
@@ -168,25 +173,37 @@ open(p, 'w', encoding='utf-8').write(s)
 
 # ---- report card: Claude's judgement on a written rubric. It is dated and does not change on refresh.
 CARD = [  # area, points, out of, basis
-    ('Shipping', 18, 20, '10 of 11 listed apps loaded as live sites.'),
-    ('Breadth', 14, 15, 'Web, Android, Python, C#, C and C++, and Firebase rules; apps in 7 sectors.'),
-    ('AI-assisted workflow', 17, 20, '12 Claude model versions, subagents, over 100 connector tools and heavy testing in running apps.'),
-    ('Consistency', 8, 10, 'Active on about 65% of days since June 20, with a quiet September.'),
-    ('Engineering practices', 13, 25, 'Across 12 repositories checked: automated tests in 4, CI workflows in 7, written docs in 10.'),
-    ('Outside validation', 3, 10, 'Public code and live sites can be checked, but no user, revenue, review or reference data was assessed.'),
+    ('Shipping and distribution', 14, 15, 'Six Android apps on Google Play, one app in the Microsoft Store and 10 of 11 listed sites live.'),
+    ('Speed to build and ship', 9, 10, 'The three newest projects checked (since Nov 1) each ran an automated deploy within 2 hours of the first commit; ResiGrid had 101 commits in its first week.'),
+    ('Creativity', 9, 10, 'Distinct product ideas across WiFi sensing, AR try-on, AI companions, freight, rentals and food, each with its own identity.'),
+    ('Design and imagery', 8, 10, 'First screens of 10 live sites viewed: most have custom logos, artwork and their own visual style; a few are plainer.'),
+    ('Site depth and completeness', 7, 10, 'Most sites explain the product and offer sign-in or ordering; one still shows a setup notice and one is very thin. Inner flows were not tested.'),
+    ('Breadth', 9, 10, 'Web, Android, Python, C#, C and C++, and Firebase rules; apps in 7 sectors.'),
+    ('Prompting proficiency', 6, 10, 'Across 2,438 prompts: clear goals and a screenshot or file on 20%. But 28% were under 8 words, about 9% mentioned testing or checking, and about 22% contained words suggesting rework.'),
+    ('Velocity and efficiency', 8, 10, 'Active hours above the public benchmark median with fewer weighted tokens than its median; active on about 65% of days.'),
+    ('Engineering practices', 5, 10, 'Across 12 repositories checked: automated tests in 4, CI workflows in 7, written docs in 10.'),
+    ('Outside validation', 2, 5, 'Store review passed and two apps show 100+ downloads; others under 10, and no store ratings yet. No revenue or references assessed.'),
 ]
 total = sum(c[1] for c in CARD)
 assert sum(c[2] for c in CARD) == 100
 rows = ''.join(f'<div class="score-row"><b>{a}</b><span>{n} / {m}</span><div class="t"><i style="width:{n / m:.0%}"></i></div><p>{why}</p></div>'
                for a, n, m, why in CARD)
 card = (f'<section class="reportcard"><div class="dial" style="--p:{total}" role="img" aria-label="Score {total} out of 100"><div><b>{total}</b><span>out of 100</span></div></div>'
-        f'<div><h2>Claude\'s report card</h2><p><strong>Strong builder who ships widely; testing and outside validation are the main gaps.</strong></p>'
-        '<p>Assessed by Claude (AI) on Dec 25, 2026 from usage records, repository contents and live sites. It is a judgement on the rubric below, '
+        f'<div><h2>Claude\'s report card</h2><p><strong>Fast, inventive builder who ships to real stores; testing, prompt precision and user traction are the main gaps.</strong></p>'
+        '<p>Assessed by Claude (AI) on Dec 26, 2026 from usage records, repository contents, store listings and live sites. This replaces the Dec 25 score of 73, which used a narrower rubric. It is a judgement on the rubric below, '
         'not a test, a ranking or an Anthropic certification. Code was not reviewed line by line. '
         f'Usage figures and releases below sync automatically (last {datetime.datetime.now():%b %d, %Y %H:%M}); the score keeps its assessment date.</p>'
         '<a class="go" href="/AIREPORT/releases/">Search feature releases by app &rarr;</a></div>'
         f'<div class="score-rows">{rows}</div></section>\n')
-sub('<section><h2>Publicly verifiable', card + '<section><h2>Publicly verifiable')
+PLAY = 'https://play.google.com/store/apps/details?id='
+ext = lambda u, t: f'<a href="{u}" target="_blank" rel="noopener">{t}</a>'
+play = ', '.join(ext(PLAY + i, n) for n, i in (('CoinDrop', 'in.coindrop'), ('World SAR', 'com.illyrobotics.worldsar'), ('ResiGrid', 'co.resigrid.app'),
+    ('Mycana', 'com.mycana.app'), ('ShiftDrop', 'in.shiftdrop.app'), ('DisCryptoBank Event Manager', 'com.discryptobank.app')))
+stores = ('<section><h2>Published in app stores</h2>'
+          f'<p><b>{ext("https://play.google.com/store/apps/dev?id=6954025191697949571", "Google Play: Illy Robotic Instruments")}</b> (organization account)<br>{play}</p>'
+          f'<p><b>{ext("https://apps.microsoft.com/detail/9phr976qbhkz?hl=en-US&gl=US", "Microsoft Store: Platform Manager SE Pro")}</b></p>'
+          '<p>Listings checked Dec 26, 2026.</p></section>\n')
+sub('<section><h2>Publicly verifiable', card + stores + '<section><h2>Publicly verifiable')
 sub('</style>', '''.reportcard{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;border:2px solid var(--a)}
 .go{display:inline-block;background:var(--a);color:#fff!important;font-weight:600;border-radius:8px;padding:10px 16px;text-decoration:none}
 .dial{width:160px;height:160px;border-radius:50%;background:conic-gradient(var(--a) calc(var(--p)*1%),var(--l0) 0);display:grid;place-items:center}
