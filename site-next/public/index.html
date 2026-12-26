@@ -1389,7 +1389,7 @@
     })();
   </script>
   <script>
-    /* Hold the Platform Manager logo for a full minute: the glass cracks as the strain builds, then the
+    /* Hold the Platform Manager logo for 40 seconds: the glass cracks as the strain builds, then the
        logo breaks loose, the page blows apart, the screen goes black and the page comes back with a warning. */
     (function () {
       const logo = document.querySelector('.gw-logo');
@@ -1397,7 +1397,9 @@
       const anchor = document.querySelector('.pm-badge');
       if (!logo || !glass || !anchor || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const NS = 'http://www.w3.org/2000/svg';
-      const HOLD_MS = 60000;
+      const SPEED = 1.5; // the whole routine runs at this multiple of its original pace
+      const ms = (v) => v / SPEED;
+      const HOLD_MS = ms(60000);
       const CRACK_COUNT = 14;
       const rnd = (a, b) => a + Math.random() * (b - a);
       const cracks = document.createElementNS(NS, 'svg');
@@ -1406,6 +1408,71 @@
       glass.appendChild(cracks);
       let holding = false, exploded = false, startT = 0, raf = 0, shown = 0, pending = [];
       let cx = 0, cy = 0;
+
+      /* Sound, synthesised here so there are no files to load. Browsers only let a page make noise after the
+         visitor has clicked, tapped or pressed a key on it, so audio is unlocked on the first of those. */
+      let audio = null, noise = null;
+      function unlockAudio() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audio) {
+          audio = new AC();
+          noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+          const data = noise.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        }
+        if (audio.state === 'suspended') audio.resume().catch(function () {});
+      }
+      ['pointerdown', 'keydown', 'touchend'].forEach(function (type) {
+        document.addEventListener(type, unlockAudio, { capture: true, passive: true });
+      });
+      const audible = () => audio && audio.state === 'running';
+
+      function fade(node, at, dur, level) {
+        const gain = audio.createGain();
+        gain.gain.setValueAtTime(level, at);
+        gain.gain.exponentialRampToValueAtTime(0.001, at + dur);
+        node.connect(gain).connect(audio.destination);
+      }
+      function snap(at, dur, type, freq, q, level) {
+        const src = audio.createBufferSource();
+        src.buffer = noise;
+        const filter = audio.createBiquadFilter();
+        filter.type = type;
+        filter.frequency.value = freq;
+        filter.Q.value = q;
+        src.connect(filter);
+        fade(filter, at, dur, level);
+        src.start(at, Math.random() * 0.8, dur);
+      }
+      function ring(at, freq, dur, level) {
+        const osc = audio.createOscillator();
+        osc.frequency.value = freq;
+        fade(osc, at, dur, level);
+        osc.start(at);
+        osc.stop(at + dur);
+      }
+
+      // Thick glass: a hard snap and dull thud, then splintering ticks and a short high ring.
+      function crackSound(weight) {
+        if (!audible()) return;
+        const t = audio.currentTime;
+        snap(t, 0.05, 'highpass', 2200, 0.7, 0.7 * weight);
+        ring(t, rnd(95, 135), 0.22, 0.5 * weight);
+        for (let k = 0; k < 9; k++) {
+          snap(t + rnd(0.015, 0.3), rnd(0.008, 0.028), 'bandpass', rnd(2400, 7500), 5, rnd(0.2, 0.6) * weight);
+        }
+        [1850, 3120, 4730].forEach(function (f) { ring(t, f * rnd(0.94, 1.06), rnd(0.15, 0.35), 0.05 * weight); });
+      }
+
+      // Old mechanical keyboard: the click of the switch over the knock of the key bottoming out.
+      function keySound(ch) {
+        if (!audible()) return;
+        const t = audio.currentTime;
+        const space = ch === ' ';
+        snap(t, space ? 0.03 : 0.012, 'bandpass', space ? rnd(800, 1100) : rnd(2400, 3600), 2, 0.55);
+        ring(t, space ? rnd(90, 115) : rnd(170, 240), space ? 0.045 : 0.022, 0.2);
+      }
 
       function buildCracks() {
         const W = glass.clientWidth, H = glass.clientHeight;
@@ -1437,7 +1504,11 @@
 
       function showCracks(p) {
         const target = Math.floor(p * CRACK_COUNT);
-        while (shown < target) { cracks.appendChild(pending[shown]); shown++; }
+        while (shown < target) {
+          cracks.appendChild(pending[shown]);
+          shown++;
+          crackSound(0.6 + 0.4 * shown / CRACK_COUNT);
+        }
       }
 
       function healCracks() {
@@ -1477,16 +1548,16 @@
           { transform: 'translate(-50%, -50%) scale(0.05)', opacity: 1 },
           { transform: 'translate(-50%, -50%) scale(1.3)', opacity: 1, offset: 0.4 },
           { transform: 'translate(-50%, -50%) scale(2.4)', opacity: 0 }
-        ], { duration: 900, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards' });
-        flash.animate([{ opacity: 0 }, { opacity: 1, offset: 0.06 }, { opacity: 0.4, offset: 0.2 }, { opacity: 0 }], { duration: 480 });
-        black.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 380, fill: 'forwards' });
+        ], { duration: ms(900), easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards' });
+        flash.animate([{ opacity: 0 }, { opacity: 1, offset: 0.06 }, { opacity: 0.4, offset: 0.2 }, { opacity: 0 }], { duration: ms(480) });
+        black.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms(420), delay: ms(380), fill: 'forwards' });
 
         // The logo breaks loose and flies off the glass.
         const current = logo.style.transform || 'translate(0px, 0px)';
         logo.animate([
           { transform: current, opacity: 1 },
           { transform: `${current} translate(${rnd(-260, 260)}px, ${rnd(-320, -120)}px) rotate(${rnd(-720, 720)}deg) scale(1.8)`, opacity: 0 }
-        ], { duration: 900, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
+        ], { duration: ms(900), easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
 
         // The rest of the page blows apart.
         const parts = Array.from(document.body.children).filter(function (n) {
@@ -1496,7 +1567,7 @@
           part.animate([
             { transform: 'translate(0px, 0px) rotate(0deg) scale(1)', opacity: 1, filter: 'blur(0px)' },
             { transform: `translate(${rnd(-1, 1) * innerWidth * 0.5}px, ${rnd(-1, 1) * innerHeight * 0.6}px) rotate(${rnd(-35, 35)}deg) scale(${rnd(0.75, 1.2)})`, opacity: 0, filter: 'blur(5px)' }
-          ], { duration: rnd(900, 1300), delay: rnd(100, 260), easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
+          ], { duration: ms(rnd(900, 1300)), delay: ms(rnd(100, 260)), easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
         });
 
         // Once the screen is black, the page comes back to normal with the warning under the box.
@@ -1560,21 +1631,21 @@
             logo.getAnimations().forEach(function (a) { a.cancel(); });
             cracks.replaceChildren();
             window.gwHold = false;
-            term.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: 'forwards' });
-            black.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1000, fill: 'forwards' });
+            term.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms(900), fill: 'forwards' });
+            black.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms(1000), fill: 'forwards' });
             setTimeout(function () {
               term.remove();
               flash.remove();
               black.remove();
               blast.remove();
-            }, 1100);
+            }, ms(1100));
             const warn = document.createElement('div');
             warn.className = 'boom-warning';
             warn.setAttribute('role', 'status');
-            warn.innerHTML = '<span class="boom-icon" aria-hidden="true">&#9888;</span><span><strong>Failure notice:</strong> a fusion nuclear explosion was recorded here. The logo was held for a full minute and the page blew apart.</span>';
+            warn.innerHTML = '<span class="boom-icon" aria-hidden="true">&#9888;</span><span><strong>Failure notice:</strong> a fusion nuclear explosion was recorded here. The logo was held for 40 seconds and the page blew apart.</span>';
             anchor.insertAdjacentElement('afterend', warn);
-            warn.animate([{ opacity: 0, transform: 'scale(0.92)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 500, delay: 700, fill: 'backwards' });
-          }, 1800);
+            warn.animate([{ opacity: 0, transform: 'scale(0.92)' }, { opacity: 1, transform: 'scale(1)' }], { duration: ms(500), delay: ms(700), fill: 'backwards' });
+          }, ms(1800));
         }
 
         function type() {
@@ -1589,27 +1660,29 @@
             link.textContent = '[ download again: DeMarkus-Wilson.vcf ]';
             row.appendChild(link);
             li++; ci = 0;
-            return setTimeout(type, 380);
+            return setTimeout(type, ms(380));
           }
-          if (ci === 0 && text === '') { li++; return setTimeout(type, 260); }
+          if (ci === 0 && text === '') { li++; return setTimeout(type, ms(260)); }
           if (ci < text.length) {
             row.textContent = text.slice(0, ci + 1);
             row.appendChild(cursor);
+            keySound(text[ci]);
             ci++;
-            return setTimeout(type, 16 + Math.random() * 22);
+            return setTimeout(type, ms(16 + Math.random() * 22));
           }
           // Line finished: the card download starts with its message.
           if (text.indexOf('contact card') !== -1) triggerDownload();
           cursor.remove();
           li++; ci = 0;
-          setTimeout(type, 380);
+          setTimeout(type, ms(380));
         }
 
-        setTimeout(type, 900);
+        setTimeout(type, ms(900));
       }
 
       logo.addEventListener('pointerenter', function () {
         if (exploded || holding) return;
+        if (navigator.userActivation && navigator.userActivation.hasBeenActive) unlockAudio();
         holding = true;
         window.gwHold = true;
         startT = performance.now();
