@@ -96,6 +96,8 @@
     }
     .menu a:hover { color: var(--blue); background: var(--blue-soft); }
     .menu .btn { margin-left: 10px; }
+    .menu a.has-mark { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+    .menu a.has-mark img { width: 20px; height: 20px; flex: none; }
     .menu a.btn-primary, .menu a.btn-primary:hover { color: #fff; }
     .menu a.btn-primary:hover { background: var(--blue-ink); }
     .burger {
@@ -388,8 +390,6 @@
     .menu .nav-pill:hover { border-color: #8ff3ff; background: rgba(143,243,255,0.14); }
     .menu .nav-pill.pill-follow { background: #facc15; border-color: #facc15; color: #0c1a2e; font-weight: 700; }
     .menu .nav-pill.pill-follow:hover { background: #fde047; border-color: #fde047; color: #0c1a2e; }
-    .menu .nav-pill.pill-card { background: #f97316; border-color: #f97316; color: #0c1a2e; font-weight: 700; }
-    .menu .nav-pill.pill-card:hover { background: #fb923c; border-color: #fb923c; color: #0c1a2e; }
     .menu .nav-pill.pill-contact { background: #0f6cbd; border-color: #0f6cbd; color: #fff; font-weight: 700; } .menu .nav-pill.pill-contact img { width: 22px; height: 22px; object-fit: contain; }
     .menu .nav-pill.pill-contact:hover { background: #115ea3; border-color: #115ea3; color: #fff; }
     /* step circuits: faint at rest, drawn in and pulsing when the product is locked */
@@ -560,14 +560,13 @@
         <span></span><span></span><span></span>
       </button>
       <nav class="menu" id="navMenu">
-        <a href="/PlatformManager/">Platform Manager</a>
-        <a href="/EchoVue/">Echo Vue</a>
+        <a class="has-mark" href="/PlatformManager/"><img src="/PlatformManager/assets/img/favicon.svg" alt="" width="20" height="20">Platform Manager</a>
+        <a class="has-mark" href="/EchoVue/"><img src="assets/echo-vue/favicon.svg" alt="" width="20" height="20">Echo Vue</a>
         <a href="#solutions">Solutions</a>
         <a href="#services">Services</a>
         <a href="#products">Products</a>
         <a class="nav-pill pill-contact" href="#contact"><img src="assets/illy-shield.png" alt="" width="22" height="22">Contact us</a>
         <a class="nav-pill pill-follow" href="https://www.linkedin.com/company/illy-robotic-instruments" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect width="24" height="24" rx="3" fill="#0a66c2"/><path fill="#fff" d="M6.94 8.98H3.9V19h3.04V8.98zM5.42 4.6a1.76 1.76 0 1 0 0 3.52 1.76 1.76 0 0 0 0-3.52zM20.1 13.25c0-3.02-1.61-4.42-3.76-4.42-1.73 0-2.51.95-2.94 1.62V8.98h-3.04V19h3.04v-4.96c0-1.31.25-2.57 1.87-2.57 1.6 0 1.62 1.5 1.62 2.66V19h3.04l.17-5.75z"/></svg>Follow us on LinkedIn</a>
-        <a class="nav-pill pill-card" href="/card/">Business card</a>
       </nav>
     </div>
   </header>
@@ -1089,6 +1088,7 @@
       .ai-stat { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; }
       .ai-stat b { display: block; font-size: 30px; color: var(--ink); font-variant-numeric: tabular-nums; }
       .ai-stat span { font-size: 13px; color: var(--muted); }
+      .ai-stat[hidden] { display: none; }
       .ai-note { font-size: 12px; color: var(--muted); margin: 14px 0 0; }
       .ai-floor { display: grid; grid-template-columns: 5fr 9fr; gap: 28px; align-items: end; max-width: 1180px; margin: 34px auto 0; min-height: 280px; }
       .ai-glabel { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
@@ -1103,11 +1103,17 @@
     <div class="ai-wrap">
       <div class="ai-live is-off" id="aiLive" role="status" aria-live="polite"><span class="ai-dot" aria-hidden="true"></span><span id="aiLiveText">Live visitors: checking&hellip;</span></div>
       <div class="ai-grid">
-        <div class="ai-stat"><b>651</b><span>all-time visitors</span></div>
-        <div class="ai-stat"><b>552</b><span>engaged sessions</span></div>
-        <div class="ai-stat"><b>46</b><span>countries reached</span></div>
+        <div class="ai-stat"><b id="aiUsers">651</b><span>all-time visitors</span></div>
+        <div class="ai-stat"><b id="aiEngaged">552</b><span>engaged sessions</span></div>
+        <div class="ai-stat"><b id="aiCountryCount">46</b><span>countries reached</span></div>
+        <div class="ai-stat ai-more" hidden><b id="aiToday">0</b><span>visitors today</span></div>
+        <div class="ai-stat ai-more" hidden><b id="aiWeek">0</b><span>visitors in the last 7 days</span></div>
+        <div class="ai-stat ai-more" hidden><b id="aiTime">0s</b><span>average engagement time per visitor</span></div>
+        <div class="ai-stat ai-more" hidden><b id="aiViews">0</b><span>page views, all time</span></div>
+        <div class="ai-stat ai-more" hidden><b id="aiViewsToday">0</b><span>page views today</span></div>
+        <div class="ai-stat ai-more" hidden><b id="aiRate">0%</b><span>of sessions engaged</span></div>
       </div>
-      <p class="ai-note">All-time figures from Google Analytics, January 2020 to December 2026.</p>
+      <p class="ai-note" id="aiNote">All-time figures from Google Analytics as of December 26, 2026.</p>
     </div>
     <div class="ai-floor">
       <div><div class="ai-glabel">Top countries</div><div class="ai-cols" id="aiCountries"></div></div>
@@ -1121,6 +1127,7 @@
         var PALETTE = ['#2563eb', '#0891b2', '#14b8a6', '#22c55e', '#84cc16', '#f59e0b', '#f97316', '#ef4444', '#ec4899', '#a855f7', '#6366f1', '#0ea5e9', '#10b981', '#eab308'];
 
         function spikes(el, list) {
+          el.textContent = '';
           var max = list[0][1];
           list.forEach(function (item, i) {
             var col = document.createElement('div');
@@ -1144,6 +1151,26 @@
         spikes(document.getElementById('aiCountries'), COUNTRIES);
         spikes(document.getElementById('aiCities'), CITIES);
 
+        function put(id, value) { document.getElementById(id).textContent = value; }
+        function num(n) { return Number(n || 0).toLocaleString(); }
+        function duration(s) { return s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + (s % 60) + 's'; }
+        function showStats(s) {
+          if (!s || !s.allTime || !s.allTime.users) return;
+          put('aiUsers', num(s.allTime.users));
+          put('aiEngaged', num(s.allTime.engagedSessions));
+          put('aiCountryCount', num(s.countryCount));
+          put('aiToday', num(s.today.users));
+          put('aiWeek', num(s.week.users));
+          put('aiTime', duration(s.allTime.avgEngagementSec));
+          put('aiViews', num(s.allTime.pageViews));
+          put('aiViewsToday', num(s.today.pageViews));
+          put('aiRate', Math.round(s.allTime.engagementRate * 100) + '%');
+          document.querySelectorAll('.ai-more').forEach(function (el) { el.hidden = false; });
+          if (s.countries.length) spikes(document.getElementById('aiCountries'), s.countries);
+          if (s.cities.length) spikes(document.getElementById('aiCities'), s.cities);
+          put('aiNote', 'From Google Analytics, updated ' + new Date(s.asOf).toLocaleString() + '. Today\'s figures can lag by a few hours.');
+        }
+
         var box = document.getElementById('aiLive');
         var text = document.getElementById('aiLiveText');
         function setOff(msg) { box.classList.add('is-off'); text.textContent = msg; }
@@ -1151,6 +1178,7 @@
           fetch('/api/analytics/live', { cache: 'no-store' })
             .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
             .then(function (d) {
+              showStats(d.stats);
               var n = d.liveUsers || 0;
               var where = (d.liveCities || []).map(function (c) { return c.city; }).slice(0, 3).join(', ');
               box.classList.remove('is-off');
