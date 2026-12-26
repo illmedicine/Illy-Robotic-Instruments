@@ -16,7 +16,9 @@ import cors from "cors";
 import { initializeApp } from "firebase-admin/app";
 import { mountMarketing } from "./marketing.js";
 import { publishDueYoutube } from "./youtube.js";
-import { mountAnalytics } from "./analytics.js";
+
+// Live visitors for the homepage widget (own function, runs as the GA-authorised account).
+export { analyticsLive } from "./analytics.js";
 
 initializeApp();
 
@@ -32,7 +34,6 @@ app.use(express.json());
 mountMarketing(app, { linkedinClientSecret: LINKEDIN_CLIENT_SECRET, youtubeClientSecret: YOUTUBE_CLIENT_SECRET });
 
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
-mountAnalytics(app);
 
 // Public HTTP entry point. Admin routes check the caller's Google ID token inside the app
 // (see marketing.js); the LinkedIn callback must be reachable without a Google session.

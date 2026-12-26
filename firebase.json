@@ -53,6 +53,10 @@
     ],
     "rewrites": [
       {
+        "source": "/api/analytics/live",
+        "function": "analyticsLive"
+      },
+      {
         "source": "/api/**",
         "function": "api"
       },
