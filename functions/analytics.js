@@ -12,7 +12,7 @@ import { onRequest } from "firebase-functions/v2/https";
 import { GoogleAuth } from "google-auth-library";
 
 const PROPERTY = "properties/536598801"; // GA4 property for illyrobotic-ai.com
-const CACHE_MS = 60 * 1000;
+const CACHE_MS = 30 * 1000;
 const auth = new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/analytics.readonly"] });
 let cache = { at: 0, data: null };
 
