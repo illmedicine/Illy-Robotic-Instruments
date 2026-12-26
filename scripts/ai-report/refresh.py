@@ -39,7 +39,7 @@ elif publish:
 with tempfile.TemporaryDirectory() as tmp:
     new = os.path.join(tmp, 'index.html')
     rel = os.path.join(tmp, 'releases', 'index.html')
-    for script, args in (('stats.py', []), ('build.py', [new]), ('evidence.py', [new]), ('design.py', [new]), ('releases.py', [rel])):
+    for script, args in (('stats.py', []), ('build.py', [new]), ('evidence.py', [new]), ('design.py', [new]), ('releases.py', [rel]), ('recruit.py', [new])):
         sys.stdout.flush()
         run(sys.executable, '-I', os.path.join(here, script), *args, cwd=tmp)
     old, cur = marker(os.path.join(root, pages[0])), marker(new)

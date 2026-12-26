@@ -45,6 +45,10 @@ def clean(t):
     # a bare commit hash is not a secret
     return SECRET.sub(lambda m: m[0][:10] if re.fullmatch(r'[0-9a-f]{40}', m[0]) else '[removed]', t)[:200]
 
+# a page or screen: an HTML file or a file in a page/screen folder
+PAGE = re.compile(r'\.html$|(^|/)(pages|views|screens)/[^/]+\.(jsx|tsx|vue|svelte)$|(^|/)app/(.*/)?page\.(jsx|tsx)$')
+SKIP = re.compile(r'(^|/)(node_modules|vendor|dist|build|out|tests?|coverage|AIREPORT)/|(^|/)_')
+
 repos = gh('users/illmedicine/repos?per_page=100&type=owner',
            '.[]|select(.private==false and .fork==false)|{name,full:.full_name,pushed:.pushed_at}')
 now = datetime.datetime.now(datetime.timezone.utc)
@@ -74,6 +78,12 @@ for r in repos:
                 x = json.loads(l)
                 runs[x['h']] = x['t']
             c['runs'] = runs
+        except subprocess.CalledProcessError:
+            pass
+    if c.get('pushed') != r['pushed'] or 'pages' not in c:
+        try:
+            files = gh(f'repos/{full}/git/trees/HEAD?recursive=1', '.tree[]|select(.type=="blob")|{p:.path}')
+            c['pages'] = sum(1 for x in files if PAGE.search(x['p']) and not SKIP.search(x['p']))
         except subprocess.CalledProcessError:
             pass
     c['pushed'] = r['pushed']
@@ -139,4 +149,9 @@ page = open(os.path.join(here, 'releases.html'), encoding='utf-8').read()
 page = page.replace('__LOGO__', logo('illy')).replace('__DATA__', blob)
 os.makedirs(os.path.dirname(out), exist_ok=True)
 open(out, 'w', encoding='utf-8').write(page)
+every = [i for a in apps for i in a['items']]
+json.dump(dict(apps=len(apps), releases=len(every), claude=sum(i[3] for i in every),
+               deployed=sum(1 for a in apps if a['deploys']),
+               pages=sum(data[a['repo']].get('pages', 0) for a in apps),
+               paged=sum(1 for a in apps if data[a['repo']].get('pages'))), open('counts.json', 'w'))
 print('Releases:', len(apps), 'apps,', sum(len(a['items']) for a in apps), 'entries')
