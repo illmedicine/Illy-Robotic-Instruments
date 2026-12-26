@@ -1397,7 +1397,7 @@
       const anchor = document.querySelector('.pm-badge');
       if (!logo || !glass || !anchor || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const NS = 'http://www.w3.org/2000/svg';
-      const SPEED = 1.5; // the whole routine runs at this multiple of its original pace
+      const SPEED = 1.5; // the hold, cracks and blast run at this multiple of their original pace
       const ms = (v) => v / SPEED;
       const HOLD_MS = ms(60000);
       const CRACK_COUNT = 14;
@@ -1631,21 +1631,21 @@
             logo.getAnimations().forEach(function (a) { a.cancel(); });
             cracks.replaceChildren();
             window.gwHold = false;
-            term.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms(900), fill: 'forwards' });
-            black.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms(1000), fill: 'forwards' });
+            term.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: 'forwards' });
+            black.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1000, fill: 'forwards' });
             setTimeout(function () {
               term.remove();
               flash.remove();
               black.remove();
               blast.remove();
-            }, ms(1100));
+            }, 1100);
             const warn = document.createElement('div');
             warn.className = 'boom-warning';
             warn.setAttribute('role', 'status');
             warn.innerHTML = '<span class="boom-icon" aria-hidden="true">&#9888;</span><span><strong>Failure notice:</strong> a fusion nuclear explosion was recorded here. The logo was held for 40 seconds and the page blew apart.</span>';
             anchor.insertAdjacentElement('afterend', warn);
-            warn.animate([{ opacity: 0, transform: 'scale(0.92)' }, { opacity: 1, transform: 'scale(1)' }], { duration: ms(500), delay: ms(700), fill: 'backwards' });
-          }, ms(1800));
+            warn.animate([{ opacity: 0, transform: 'scale(0.92)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 500, delay: 700, fill: 'backwards' });
+          }, 1800);
         }
 
         function type() {
@@ -1660,24 +1660,24 @@
             link.textContent = '[ download again: DeMarkus-Wilson.vcf ]';
             row.appendChild(link);
             li++; ci = 0;
-            return setTimeout(type, ms(380));
+            return setTimeout(type, 380);
           }
-          if (ci === 0 && text === '') { li++; return setTimeout(type, ms(260)); }
+          if (ci === 0 && text === '') { li++; return setTimeout(type, 260); }
           if (ci < text.length) {
             row.textContent = text.slice(0, ci + 1);
             row.appendChild(cursor);
             keySound(text[ci]);
             ci++;
-            return setTimeout(type, ms(16 + Math.random() * 22));
+            return setTimeout(type, 16 + Math.random() * 22);
           }
           // Line finished: the card download starts with its message.
           if (text.indexOf('contact card') !== -1) triggerDownload();
           cursor.remove();
           li++; ci = 0;
-          setTimeout(type, ms(380));
+          setTimeout(type, 380);
         }
 
-        setTimeout(type, ms(900));
+        setTimeout(type, 900);
       }
 
       logo.addEventListener('pointerenter', function () {
