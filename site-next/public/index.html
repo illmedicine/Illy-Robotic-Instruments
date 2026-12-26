@@ -390,8 +390,8 @@
     .menu .nav-pill.pill-follow:hover { background: #fde047; border-color: #fde047; color: #0c1a2e; }
     .menu .nav-pill.pill-card { background: #f97316; border-color: #f97316; color: #0c1a2e; font-weight: 700; }
     .menu .nav-pill.pill-card:hover { background: #fb923c; border-color: #fb923c; color: #0c1a2e; }
-    .menu .nav-pill.pill-app { background: #22c55e; border-color: #22c55e; color: #0c1a2e; font-weight: 700; }
-    .menu .nav-pill.pill-app:hover { background: #4ade80; border-color: #4ade80; color: #0c1a2e; }
+    .menu .nav-pill.pill-contact { background: #0f6cbd; border-color: #0f6cbd; color: #fff; font-weight: 700; } .menu .nav-pill.pill-contact img { width: 22px; height: 22px; object-fit: contain; }
+    .menu .nav-pill.pill-contact:hover { background: #115ea3; border-color: #115ea3; color: #fff; }
     /* step circuits: faint at rest, drawn in and pulsing when the product is locked */
     .stage .ckt .pcb { fill: rgba(143,243,255,0); transition: fill 0.6s ease; }
     .stage .slot.on .ckt .pcb { fill: rgba(8,58,70,0.55); }
@@ -565,11 +565,9 @@
         <a href="#solutions">Solutions</a>
         <a href="#services">Services</a>
         <a href="#products">Products</a>
-        <a href="/founder-insights/">Founder</a>
-        <a class="nav-pill pill-follow" href="https://www.linkedin.com/company/illy-robotic-instruments" target="_blank" rel="noopener">Follow us on LinkedIn</a>
+        <a class="nav-pill pill-contact" href="#contact"><img src="assets/illy-shield.png" alt="" width="22" height="22">Contact us</a>
+        <a class="nav-pill pill-follow" href="https://www.linkedin.com/company/illy-robotic-instruments" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect width="24" height="24" rx="3" fill="#0a66c2"/><path fill="#fff" d="M6.94 8.98H3.9V19h3.04V8.98zM5.42 4.6a1.76 1.76 0 1 0 0 3.52 1.76 1.76 0 0 0 0-3.52zM20.1 13.25c0-3.02-1.61-4.42-3.76-4.42-1.73 0-2.51.95-2.94 1.62V8.98h-3.04V19h3.04v-4.96c0-1.31.25-2.57 1.87-2.57 1.6 0 1.62 1.5 1.62 2.66V19h3.04l.17-5.75z"/></svg>Follow us on LinkedIn</a>
         <a class="nav-pill pill-card" href="/card/">Business card</a>
-        <a class="nav-pill pill-app" id="navInstall" href="/card/#install">Get the app</a>
-        <a class="btn btn-primary btn-sm" href="https://calendar.app.google/KbygymCietHJbKBb8" target="_blank" rel="noopener">Book a briefing</a>
       </nav>
     </div>
   </header>
@@ -1603,15 +1601,6 @@
   <script src="assets/catalog/shelf.js" defer></script>
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {});
-    (function () {
-      var deferred = null;
-      window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; });
-      var btn = document.getElementById('navInstall');
-      if (!btn) return;
-      btn.addEventListener('click', function (e) {
-        if (deferred) { e.preventDefault(); deferred.prompt(); deferred.userChoice.finally(function () { deferred = null; }); }
-      });
-    })();
   </script>
   <script>
     (function () {
