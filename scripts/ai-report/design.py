@@ -19,11 +19,12 @@ def logo(n):
 # ---- header
 d = lambda k: datetime.date.fromisoformat(S[k])
 span = (d('last') - d('first')).days + 1
-sub('<title>Claude usage profile</title>', '<title>DeMarkus Wilson · Claude usage profile</title>')
+sub('<title>Claude usage profile</title>', '<title>DeMarkus Wilson · AI Engineer Report Card</title>')
 start = s.index('<h1>')
 end = s.index('</p>', start) + 4
-sub(s[start:end], f'''<header class="hero"><p class="eyebrow">Claude usage profile</p><h1>DeMarkus Wilson</h1>
+sub(s[start:end], f'''<header class="hero"><p class="eyebrow">AI Engineer Report Card</p><h1>DeMarkus Wilson</h1>
 <p class="role">Founder, <a href="{HOME}">Illy Robotic Instruments</a></p>
+<p><a href="https://www.linkedin.com/in/demarkus-wilson-7701a818/" target="_blank" rel="noopener">LinkedIn profile</a> · <a href="https://www.linkedin.com/company/111287499" target="_blank" rel="noopener">Company on LinkedIn</a></p>
 <p>AI-assisted software development with Claude Code · {d('first'):%b} {d('first').day}, {d('first').year} to {d('last'):%b} {d('last').day}, {d('last').year}</p></header>''')
 sub('<main>', f'<a class="float" href="{HOME}" aria-label="Illy Robotic Instruments home"><img src="{logo("illy")}" alt="Illy Robotic Instruments"></a>\n<main>')
 
@@ -178,7 +179,7 @@ CARD = [  # area, points, out of, basis
     ('Creativity', 9, 10, 'Distinct product ideas across WiFi sensing, AR try-on, AI companions, freight, rentals and food, each with its own identity.'),
     ('Design and imagery', 8, 10, 'First screens of 10 live sites viewed: most have custom logos, artwork and their own visual style; a few are plainer.'),
     ('Site depth and completeness', 7, 10, 'Most sites explain the product and offer sign-in or ordering; one still shows a setup notice and one is very thin. Inner flows were not tested.'),
-    ('Breadth', 9, 10, 'Web, Android, Python, C#, C and C++, and Firebase rules; apps in 7 sectors.'),
+    ('Architecture and breadth', 9, 10, 'Web, Android, Python, C#, C and C++; apps in 7 sectors; 113 Cloud Functions across 12 Firebase projects; Azure OpenAI, Entra and Microsoft Graph in Platform Manager code. Load at scale was not tested.'),
     ('Prompting proficiency', 6, 10, 'Across 2,438 prompts: clear goals and a screenshot or file on 20%. But 28% were under 8 words, about 9% mentioned testing or checking, and about 22% contained words suggesting rework.'),
     ('Velocity and efficiency', 8, 10, 'Active hours above the public benchmark median with fewer weighted tokens than its median; active on about 65% of days.'),
     ('Engineering practices', 5, 10, 'Across 12 repositories checked: automated tests in 4, CI workflows in 7, written docs in 10.'),
@@ -189,7 +190,7 @@ assert sum(c[2] for c in CARD) == 100
 rows = ''.join(f'<div class="score-row"><b>{a}</b><span>{n} / {m}</span><div class="t"><i style="width:{n / m:.0%}"></i></div><p>{why}</p></div>'
                for a, n, m, why in CARD)
 card = (f'<section class="reportcard"><div class="dial" style="--p:{total}" role="img" aria-label="Score {total} out of 100"><div><b>{total}</b><span>out of 100</span></div></div>'
-        f'<div><h2>Claude\'s report card</h2><p><strong>Fast, inventive builder who ships to real stores; testing, prompt precision and user traction are the main gaps.</strong></p>'
+        f'<div><h2>AI Engineer Report Card</h2><p><strong>Fast, inventive builder who ships to real stores; testing, prompt precision and user traction are the main gaps.</strong></p>'
         '<p>Assessed by Claude (AI) on Dec 26, 2026 from usage records, repository contents, store listings and live sites. This replaces the Dec 25 score of 73, which used a narrower rubric. It is a judgement on the rubric below, '
         'not a test, a ranking or an Anthropic certification. Code was not reviewed line by line. '
         f'Usage figures and releases below sync automatically (last {datetime.datetime.now():%b %d, %Y %H:%M}); the score keeps its assessment date.</p>'
@@ -199,11 +200,17 @@ PLAY = 'https://play.google.com/store/apps/details?id='
 ext = lambda u, t: f'<a href="{u}" target="_blank" rel="noopener">{t}</a>'
 play = ', '.join(ext(PLAY + i, n) for n, i in (('CoinDrop', 'in.coindrop'), ('World SAR', 'com.illyrobotics.worldsar'), ('ResiGrid', 'co.resigrid.app'),
     ('Mycana', 'com.mycana.app'), ('ShiftDrop', 'in.shiftdrop.app'), ('DisCryptoBank Event Manager', 'com.discryptobank.app')))
+creds = ('<section><h2>Delivery leadership and credentials</h2><p>Stated by DeMarkus. Not yet verified, so <b>not counted in the score</b>.</p>'
+         '<p>SAFe certified: Release Train Engineer (RTE), Scrum Master and SAFe Practice Consultant (SPC) · Agile and software development lifecycle (SDLC) delivery · '
+         'Solution architecture, including production systems built on minimal budgets.</p></section>\n'
+         '<section><h2>Cloud and other AI platforms</h2><p><b>Firebase:</b> 26 projects, 34 registered apps (28 web, 6 Android), 31 hosting sites and at least 113 Cloud Functions in 12 projects.</p>'
+         '<p><b>Google Gemini API:</b> light use, 18 requests and 1,736 input tokens in the 90 days to Dec 26, 2026 (free tier). Gemini app chats are not counted.</p>'
+         '<p>Read from the account consoles on Dec 26, 2026. These are private, so a reader cannot check them.</p></section>\n')
 stores = ('<section><h2>Published in app stores</h2>'
           f'<p><b>{ext("https://play.google.com/store/apps/dev?id=6954025191697949571", "Google Play: Illy Robotic Instruments")}</b> (organization account)<br>{play}</p>'
           f'<p><b>{ext("https://apps.microsoft.com/detail/9phr976qbhkz?hl=en-US&gl=US", "Microsoft Store: Platform Manager SE Pro")}</b></p>'
           '<p>Listings checked Dec 26, 2026.</p></section>\n')
-sub('<section><h2>Publicly verifiable', card + stores + '<section><h2>Publicly verifiable')
+sub('<section><h2>Publicly verifiable', card + creds + stores + '<section><h2>Publicly verifiable')
 sub('</style>', '''.reportcard{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;border:2px solid var(--a)}
 .go{display:inline-block;background:var(--a);color:#fff!important;font-weight:600;border-radius:8px;padding:10px 16px;text-decoration:none}
 .dial{width:160px;height:160px;border-radius:50%;background:conic-gradient(var(--a) calc(var(--p)*1%),var(--l0) 0);display:grid;place-items:center}
