@@ -419,6 +419,10 @@
     }
     @media (prefers-reduced-motion: reduce) { .stage .lock-ring { animation: none; } }
 
+    /* hero button to the AI report card */
+    .btn-report { display: inline-flex; align-items: center; gap: 8px; color: #fff; font-weight: 700; border: 0; background: linear-gradient(110deg, #1c5cab, #6d3fd1 55%, #b0306f); box-shadow: 0 8px 22px -8px rgba(109,63,209,0.75); }
+    .btn-report:hover { color: #fff; transform: translateY(-1px); box-shadow: 0 12px 28px -8px rgba(109,63,209,0.9); }
+
     /* ── Contact ── */
     .contact { background: var(--ink); color: #fff; padding: 88px 0; }
     .contact h2 { color: #fff; }
@@ -580,6 +584,10 @@
           <div class="btn-row">
             <a class="btn btn-primary" href="/PlatformManager/">Explore Platform Manager</a>
             <a class="btn btn-ghost" href="/EchoVue/">Explore Echo Vue</a>
+            <a class="btn btn-report" href="/AIREPORT/">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 16a8 8 0 1 1 16 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M12 16l4.5-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="16" r="1.8" fill="currentColor"/></svg>
+              AI Report Card
+            </a>
           </div>
         </div>
         <div class="hero-aside">
@@ -1064,6 +1072,7 @@
         <a href="#services">Services</a>
         <a href="#products">Products</a>
         <a href="/founder-insights/">Founder</a>
+        <a href="/AIREPORT/">AI Report Card</a>
         <a href="/matte-hertz/">Matte Hertz</a>
       </nav>
     </div>
