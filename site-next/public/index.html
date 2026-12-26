@@ -1078,17 +1078,37 @@
   <section class="ai-insights" id="aiInsights" aria-label="Visitor insights">
     <style>
       .ai-insights { background: linear-gradient(180deg, #f6f9fd 0%, #eaf1fa 100%); border-top: 1px solid var(--line); padding: 40px 20px 0; overflow: hidden; }
-      .ai-wrap { max-width: 980px; margin: 0 auto; text-align: center; }
-      .ai-live { display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 999px; background: #fff; border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(12, 26, 46, .06); font-size: 14px; font-weight: 600; color: var(--ink); }
+      .ai-wrap { max-width: 1180px; margin: 0 auto; text-align: center; }
+      .ai-bar { position: relative; display: flex; align-items: center; height: 60px; border-radius: 999px; overflow: hidden; color: #fff; background: linear-gradient(100deg, #0c1a2e, #132a4c 55%, #0c1a2e); box-shadow: 0 14px 32px -14px rgba(12, 26, 46, .55); }
+      .ai-bar::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, #38bdf8, #22c55e, #facc15, #f97316, #ec4899, #a855f7, #38bdf8); }
+      .ai-live { flex: none; display: inline-flex; align-items: center; gap: 10px; height: 34px; padding: 0 20px; border-right: 1px solid rgba(255,255,255,.16); font-size: 13px; font-weight: 700; white-space: nowrap; }
       .ai-dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; animation: aiPulse 1.8s infinite; }
       .ai-live.is-off .ai-dot { background: #94a3b8; animation: none; }
-      .ai-live.is-off { color: var(--muted); }
+      .ai-live.is-off { color: #a9b8cf; }
       @keyframes aiPulse { 0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, .55); } 70% { box-shadow: 0 0 0 9px rgba(34, 197, 94, 0); } 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); } }
-      .ai-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 22px; }
-      .ai-stat { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; }
-      .ai-stat b { display: block; font-size: 30px; color: var(--ink); font-variant-numeric: tabular-nums; }
-      .ai-stat span { font-size: 13px; color: var(--muted); }
+      .ai-view { flex: 1; min-width: 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+      .ai-track { display: flex; width: max-content; animation: aiScroll 40s linear infinite; }
+      .ai-bar:hover .ai-track { animation-play-state: paused; }
+      @keyframes aiScroll { to { transform: translateX(-50%); } }
+      .ai-set { display: flex; }
+      .ai-stat { display: inline-flex; align-items: center; gap: 9px; padding: 0 22px; white-space: nowrap; border-right: 1px solid rgba(255,255,255,.1); }
       .ai-stat[hidden] { display: none; }
+      .ai-stat svg { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px var(--c)); }
+      .ai-stat b { font-size: 17px; font-variant-numeric: tabular-nums; }
+      .ai-stat span { font-size: 12.5px; color: #a9b8cf; }
+      @media (prefers-reduced-motion: reduce) {
+        .ai-bar { height: auto; flex-direction: column; border-radius: 18px; padding: 10px 0 13px; }
+        .ai-live { border-right: 0; }
+        .ai-view { flex: none; width: 100%; -webkit-mask-image: none; mask-image: none; }
+        .ai-track { width: auto; animation: none; }
+        .ai-set { flex-wrap: wrap; justify-content: center; row-gap: 10px; }
+        .ai-set + .ai-set { display: none; }
+      }
+      @media (max-width: 640px) {
+        .ai-bar { height: auto; flex-direction: column; border-radius: 18px; padding: 4px 0 13px; }
+        .ai-live { border-right: 0; white-space: normal; }
+        .ai-view { flex: none; width: 100%; padding-top: 4px; }
+      }
       .ai-note { font-size: 12px; color: var(--muted); margin: 14px 0 0; }
       .ai-floor { display: grid; grid-template-columns: 5fr 9fr; gap: 28px; align-items: end; max-width: 1180px; margin: 34px auto 0; min-height: 280px; }
       .ai-glabel { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
@@ -1098,20 +1118,26 @@
       .ai-lab b { display: block; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
       .ai-spike { display: block; width: 100%; clip-path: polygon(50% 0%, 92% 100%, 8% 100%); filter: drop-shadow(0 0 10px rgba(56, 189, 248, .35)); }
       .ai-ground { height: 12px; background: linear-gradient(90deg, #0f5fb8, #22c55e, #f59e0b, #ef4444, #a855f7, #0ea5e9); }
-      @media (max-width: 760px) { .ai-grid { grid-template-columns: 1fr; } .ai-floor { grid-template-columns: 1fr; gap: 22px; } .ai-stat b { font-size: 26px; } }
+      @media (max-width: 760px) { .ai-floor { grid-template-columns: 1fr; gap: 22px; } }
     </style>
     <div class="ai-wrap">
-      <div class="ai-live is-off" id="aiLive" role="status" aria-live="polite"><span class="ai-dot" aria-hidden="true"></span><span id="aiLiveText">Live visitors: checking&hellip;</span></div>
-      <div class="ai-grid">
-        <div class="ai-stat"><b id="aiUsers">651</b><span>all-time visitors</span></div>
-        <div class="ai-stat"><b id="aiEngaged">552</b><span>engaged sessions</span></div>
-        <div class="ai-stat"><b id="aiCountryCount">46</b><span>countries reached</span></div>
-        <div class="ai-stat ai-more" hidden><b id="aiToday">0</b><span>visitors today</span></div>
-        <div class="ai-stat ai-more" hidden><b id="aiWeek">0</b><span>visitors in the last 7 days</span></div>
-        <div class="ai-stat ai-more" hidden><b id="aiTime">0s</b><span>average engagement time per visitor</span></div>
-        <div class="ai-stat ai-more" hidden><b id="aiViews">0</b><span>page views, all time</span></div>
-        <div class="ai-stat ai-more" hidden><b id="aiViewsToday">0</b><span>page views today</span></div>
-        <div class="ai-stat ai-more" hidden><b id="aiRate">0%</b><span>of sessions engaged</span></div>
+      <div class="ai-bar">
+        <div class="ai-live is-off" id="aiLive" role="status" aria-live="polite"><span class="ai-dot" aria-hidden="true"></span><span id="aiLiveText">Live visitors: checking&hellip;</span></div>
+        <div class="ai-view">
+          <div class="ai-track" id="aiTrack">
+          <div class="ai-set" id="aiSet">
+            <div class="ai-stat" style="--c:#38bdf8"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg><b id="aiUsers">651</b><span>all-time visitors</span></div>
+            <div class="ai-stat ai-more" hidden style="--c:#22c55e"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg><b id="aiViews">0</b><span>page views</span></div>
+            <div class="ai-stat ai-more" hidden style="--c:#facc15"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg><b id="aiToday">0</b><span>visitors today</span></div>
+            <div class="ai-stat ai-more" hidden style="--c:#f97316"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg><b id="aiViewsToday">0</b><span>views today</span></div>
+            <div class="ai-stat ai-more" hidden style="--c:#ec4899"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><b id="aiWeek">0</b><span>visitors this week</span></div>
+            <div class="ai-stat ai-more" hidden style="--c:#a855f7"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><b id="aiTime">0s</b><span>avg. engagement</span></div>
+            <div class="ai-stat" style="--c:#818cf8"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg><b id="aiEngaged">552</b><span>engaged sessions</span></div>
+            <div class="ai-stat ai-more" hidden style="--c:#2dd4bf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-4"/><circle cx="12" cy="14" r="1.5"/></svg><b id="aiRate">0%</b><span>engagement rate</span></div>
+            <div class="ai-stat" style="--c:#60a5fa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18z"/></svg><b id="aiCountryCount">46</b><span>countries</span></div>
+          </div>
+          </div>
+        </div>
       </div>
       <p class="ai-note" id="aiNote">All-time figures from Google Analytics as of December 26, 2026.</p>
     </div>
@@ -1168,8 +1194,22 @@
           document.querySelectorAll('.ai-more').forEach(function (el) { el.hidden = false; });
           if (s.countries.length) spikes(document.getElementById('aiCountries'), s.countries);
           if (s.cities.length) spikes(document.getElementById('aiCities'), s.cities);
+          loopTicker();
           put('aiNote', 'From Google Analytics, updated ' + new Date(s.asOf).toLocaleString() + '. Today\'s figures can lag by a few hours.');
         }
+
+        // The ticker loops by sliding two identical copies of the stats; the second is for looks only.
+        function loopTicker() {
+          var set = document.getElementById('aiSet');
+          var copy = set.cloneNode(true);
+          copy.removeAttribute('id');
+          copy.setAttribute('aria-hidden', 'true');
+          copy.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id'); });
+          var track = document.getElementById('aiTrack');
+          while (track.children.length > 1) track.lastElementChild.remove();
+          track.appendChild(copy);
+        }
+        loopTicker();
 
         var box = document.getElementById('aiLive');
         var text = document.getElementById('aiLiveText');
