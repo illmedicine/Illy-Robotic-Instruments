@@ -386,6 +386,12 @@
     /* menu buttons: LinkedIn, business card, app */
     .menu .nav-pill { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(143,243,255,0.45); background: rgba(143,243,255,0.06); font-weight: 600; white-space: nowrap; }
     .menu .nav-pill:hover { border-color: #8ff3ff; background: rgba(143,243,255,0.14); }
+    .menu .nav-pill.pill-follow { background: #facc15; border-color: #facc15; color: #0c1a2e; font-weight: 700; }
+    .menu .nav-pill.pill-follow:hover { background: #fde047; border-color: #fde047; color: #0c1a2e; }
+    .menu .nav-pill.pill-card { background: #f97316; border-color: #f97316; color: #0c1a2e; font-weight: 700; }
+    .menu .nav-pill.pill-card:hover { background: #fb923c; border-color: #fb923c; color: #0c1a2e; }
+    .menu .nav-pill.pill-app { background: #22c55e; border-color: #22c55e; color: #0c1a2e; font-weight: 700; }
+    .menu .nav-pill.pill-app:hover { background: #4ade80; border-color: #4ade80; color: #0c1a2e; }
     /* step circuits: faint at rest, drawn in and pulsing when the product is locked */
     .stage .ckt .pcb { fill: rgba(143,243,255,0); transition: fill 0.6s ease; }
     .stage .slot.on .ckt .pcb { fill: rgba(8,58,70,0.55); }
@@ -556,9 +562,9 @@
         <a href="#services">Services</a>
         <a href="#products">Products</a>
         <a href="/founder-insights/">Founder</a>
-        <a class="nav-pill" href="https://www.linkedin.com/company/illy-robotic-instruments" target="_blank" rel="noopener">Follow us on LinkedIn</a>
-        <a class="nav-pill" href="/card/">Business card</a>
-        <a class="nav-pill" id="navInstall" href="/card/#install">Get the app</a>
+        <a class="nav-pill pill-follow" href="https://www.linkedin.com/company/illy-robotic-instruments" target="_blank" rel="noopener">Follow us on LinkedIn</a>
+        <a class="nav-pill pill-card" href="/card/">Business card</a>
+        <a class="nav-pill pill-app" id="navInstall" href="/card/#install">Get the app</a>
         <a class="btn btn-primary btn-sm" href="https://calendar.app.google/KbygymCietHJbKBb8" target="_blank" rel="noopener">Book a briefing</a>
       </nav>
     </div>
