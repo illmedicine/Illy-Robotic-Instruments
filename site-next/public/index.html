@@ -481,6 +481,34 @@
       html { scroll-behavior: auto; }
       .slider-track, .btn, .service { transition: none; }
     }
+    /* Responsive: use wide screens fully, and give phones their own spacing and tap targets. */
+    .wrap { max-width: min(1680px, 94vw); }
+    .section-head { max-width: 980px; }
+    .lead { max-width: 900px; }
+    .echo-copy { max-width: 980px; }
+    .hero-copy { max-width: 980px; }
+    .about-line { max-width: 1100px; }
+    .selfhelp { max-width: 1180px; }
+    .control { max-width: 1100px; }
+    .slide-caption p { max-width: 980px; }
+    @media (min-width: 1400px) {
+      h1 { font-size: clamp(3.4rem, 4.4vw, 4.6rem); }
+      h2 { font-size: clamp(2.2rem, 3vw, 3rem); }
+      .lead { font-size: 1.22rem; }
+      section { padding: 120px 0; }
+    }
+    @media (max-width: 640px) {
+      section { padding: 56px 0; }
+      h1 { font-size: 2.1rem; }
+      h2 { font-size: 1.6rem; }
+      .lead { font-size: 1rem; }
+      .section-head { margin-bottom: 28px; }
+      .btn { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; }
+      .hero .btn-row { flex-direction: column; align-items: stretch; gap: 12px; }
+      .hero .btn-row .btn { width: 100%; min-width: 0; }
+      .selfhelp { padding: 24px 20px; }
+      .stats { gap: 12px; }
+    }
   </style>
 <!--SEO-HEAD:START-->
 <link rel="canonical" href="https://www.illyrobotic-ai.com/">
