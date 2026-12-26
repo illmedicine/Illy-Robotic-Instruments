@@ -44,31 +44,31 @@
   var MIN_SIGHT = 20;                                        // closer than this, the phone cannot see the product (world px)
 
   var PRODUCTS = [
-    { name: 'Matte Hertz', cat: 'Numbered-run gear and wearables', href: '/matte-hertz/', logo: 'assets/products/matte-hertz.png',
+    { name: 'Matte Hertz', cat: 'Numbered-run gear and wearables', href: '/matte-hertz/', logo: 'assets/products/matte-hertz.webp',
       blurb: 'Fitted gear and IoT wearables built on ESP32, LoRa, Bluetooth and NFC, including AR glasses, a beacon, a ring and the Fidget Ray.' },
-    { name: 'IllySocial', cat: 'Creator ecosystem hub', href: '/isocial/', logo: 'assets/products/illysocial.png',
+    { name: 'IllySocial', cat: 'Creator ecosystem hub', href: '/isocial/', logo: 'assets/products/illysocial.webp',
       blurb: 'A creator ecosystem hub that brings creators and their audiences together.' },
-    { name: 'DisCryptoBank', cat: 'Payroll', href: 'https://dcb-gm.com/', logo: 'assets/products/discryptobank.png',
+    { name: 'DisCryptoBank', cat: 'Payroll', href: 'https://dcb-gm.com/', logo: 'assets/products/discryptobank.webp',
       blurb: 'An autonomous crypto payroll engine.' },
-    { name: 'Coindrop', cat: 'Earn', href: 'https://coindrop.in/', logo: 'assets/products/coindrop.png',
+    { name: 'Coindrop', cat: 'Earn', href: 'https://coindrop.in/', logo: 'assets/products/coindrop.webp',
       blurb: 'Earn rewards with Coindrop.' },
-    { name: 'SocialPlug', cat: 'Distribution', href: '/socialplug/', logo: 'assets/products/socialplug.png',
+    { name: 'SocialPlug', cat: 'Distribution', href: '/socialplug/', logo: 'assets/products/socialplug.webp',
       blurb: 'Distribution for social content.' },
-    { name: 'LivePay', cat: 'Payments', href: 'https://www.livepay.io/', logo: 'assets/products/livepay.png',
+    { name: 'LivePay', cat: 'Payments', href: 'https://www.livepay.io/', logo: 'assets/products/livepay.webp',
       blurb: 'Payments from LivePay.' },
-    { name: 'ResiGrid', cat: 'PropTech · fair data', href: 'https://resigrid.co/', logo: 'assets/products/resigrid.png',
+    { name: 'ResiGrid', cat: 'PropTech · fair data', href: 'https://resigrid.co/', logo: 'assets/products/resigrid.webp',
       blurb: 'Property technology built on fair data.' },
-    { name: 'Buffalo Eats', cat: 'Ghost kitchen · POS', href: 'https://buffaloeats.food', logo: 'assets/products/buffaloeats.png',
+    { name: 'Buffalo Eats', cat: 'Ghost kitchen · POS', href: 'https://buffaloeats.food', logo: 'assets/products/buffaloeats.webp',
       blurb: 'Ghost kitchen point of sale for ordering from local chefs.' },
-    { name: 'SquadREN', cat: 'Transit · mobility', href: 'https://www.squad-ren.com/', logo: 'assets/products/squad-ren.png',
+    { name: 'SquadREN', cat: 'Transit · mobility', href: 'https://www.squad-ren.com/', logo: 'assets/products/squad-ren.webp',
       blurb: 'Secured boarding and community transit.' },
-    { name: 'IRAI Academy', cat: 'EdTech · AI training', href: 'https://www.illyrobotic-ai.com/IR-AIcademy/', logo: 'assets/products/irai-academy.png',
+    { name: 'IRAI Academy', cat: 'EdTech · AI training', href: 'https://www.illyrobotic-ai.com/IR-AIcademy/', logo: 'assets/products/irai-academy.webp',
       blurb: 'AI training and education from IRAI Academy.' },
-    { name: 'I-RIS', cat: 'Creative studio', href: 'https://illy-ris.com', logo: 'assets/products/i-ris.png',
+    { name: 'I-RIS', cat: 'Creative studio', href: 'https://illy-ris.com', logo: 'assets/products/i-ris.webp',
       blurb: 'Creative studio work from I-RIS.' },
-    { name: 'WorldSAR', cat: 'Emergency tech · open data', href: 'https://illmedicine.github.io/IR-SAR-VUE/', logo: 'assets/products/worldsar.png',
+    { name: 'WorldSAR', cat: 'Emergency tech · open data', href: 'https://illmedicine.github.io/IR-SAR-VUE/', logo: 'assets/products/worldsar.webp',
       blurb: 'Emergency technology built on open data.' },
-    { name: 'Web Designs', cat: 'Studio service', href: '/web-designs/', logo: 'assets/products/webdesigns.png',
+    { name: 'Web Designs', cat: 'Studio service', href: '/web-designs/', logo: 'assets/products/webdesigns.webp',
       blurb: 'Web design and marketing services.' },
     { name: 'Platform Manager', cat: 'Microsoft 365 control plane', href: '/PlatformManager/', logo: '/PlatformManager/assets/img/favicon.svg',
       blurb: 'Connects the APIs behind Microsoft 365, Power Platform, Fabric and Copilot. Answers questions about usage, licences and spend.' },
@@ -776,7 +776,13 @@
 
     // The hangar loop plays behind the shelf; reduced motion holds it still on its poster frame.
     var bg = document.getElementById('shelf-bg');
-    if (bg) { if (reduce) bg.pause(); else { var pl = bg.play(); if (pl && pl.catch) pl.catch(function () {}); } }
+    if (bg) {
+      // Download and play the clip only while it is near the screen.
+      var playBg = function () { var pl = bg.play(); if (pl && pl.catch) pl.catch(function () {}); };
+      if (reduce) bg.pause();
+      else if (!window.IntersectionObserver) playBg();
+      else new IntersectionObserver(function (list) { if (list[0].isIntersecting) playBg(); else bg.pause(); }, { rootMargin: '300px' }).observe(bg);
+    }
     // The wind: each drone drifts at random with a gentle bob. A locked drone is tracked by the robot's head.
     var droneIdx = [];
     SLOTS.forEach(function (s, i) { if (s.drone) droneIdx.push(i); });
