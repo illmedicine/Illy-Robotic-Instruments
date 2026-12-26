@@ -22,7 +22,7 @@ def btn(u, t, extra=''):
     return f'<a class="btn" href="{u}" target="_blank" rel="noopener"{extra}>{t}</a>'
 resume = next((f'resume.{x}' for x in ('pdf', 'docx') if os.path.exists(os.path.join(root, 'site-next/public/AIREPORT', 'resume.' + x))), None)
 resume_btn = (f'<a class="btn gold" href="/AIREPORT/{resume}" download="DeMarkus-Wilson-resume.{resume.split(".")[1]}">&#11015; Download résumé</a>'
-              if resume else btn(P, 'Request résumé', ' data-x="resume"'))
+              if resume else '')  # no button until a resume file is added
 start = s.index('<p><a href="' + P)
 end = s.index('</p>', start) + 4
 s = s[:start] + f'<div class="btns">{btn(P, IN + " LinkedIn profile")}{btn(Co, IN + " Company page")}{resume_btn}<a class="btn" href="#rolefit">Role fit</a></div>' + s[end:]
