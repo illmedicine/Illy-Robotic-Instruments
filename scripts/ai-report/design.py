@@ -182,10 +182,13 @@ rows = ''.join(f'<div class="score-row"><b>{a}</b><span>{n} / {m}</span><div cla
 card = (f'<section class="reportcard"><div class="dial" style="--p:{total}" role="img" aria-label="Score {total} out of 100"><div><b>{total}</b><span>out of 100</span></div></div>'
         f'<div><h2>Claude\'s report card</h2><p><strong>Strong builder who ships widely; testing and outside validation are the main gaps.</strong></p>'
         '<p>Assessed by Claude (AI) on Dec 25, 2026 from usage records, repository contents and live sites. It is a judgement on the rubric below, '
-        'not a test, a ranking or an Anthropic certification. Code was not reviewed line by line.</p></div>'
+        'not a test, a ranking or an Anthropic certification. Code was not reviewed line by line. '
+        f'Usage figures and releases below sync automatically (last {datetime.datetime.now():%b %d, %Y %H:%M}); the score keeps its assessment date.</p>'
+        '<a class="go" href="/AIREPORT/releases/">Search feature releases by app &rarr;</a></div>'
         f'<div class="score-rows">{rows}</div></section>\n')
 sub('<section><h2>Publicly verifiable', card + '<section><h2>Publicly verifiable')
 sub('</style>', '''.reportcard{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;border:2px solid var(--a)}
+.go{display:inline-block;background:var(--a);color:#fff!important;font-weight:600;border-radius:8px;padding:10px 16px;text-decoration:none}
 .dial{width:160px;height:160px;border-radius:50%;background:conic-gradient(var(--a) calc(var(--p)*1%),var(--l0) 0);display:grid;place-items:center}
 .dial>div{width:126px;height:126px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center}
 .dial b{font-size:46px;line-height:1}.dial span{font-size:12px;color:var(--mute)}.reportcard h2{font-size:22px;margin:0}
