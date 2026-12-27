@@ -1,8 +1,8 @@
 /* RAVEN-1 parkour: the product shelf turns into an obstacle course and the robot runs it.
  *
  * The robot here has two legs, each on a wheel, and two arms. It rolls instead of stepping, splits its legs to
- * jump and to climb stairs, and uses its hands to hang, pull up and swing. Every move is a list of keyframes in
- * world coordinates (the same 1200 x 420 view as the shelf); limbs are solved from the hip and shoulder.
+ * jump and to climb stairs, and uses its hands to hang, pull up and swing. Every move is a list of keyframes on a
+ * long course that the 1200 x 420 view of the shelf pans along; limbs are solved from the hip and shoulder.
  *
  * shelf.js decides when it runs (right-click on the robot, web browsers only).
  */
@@ -51,67 +51,193 @@
     return K(t, move, [x, y], 55, [x + 17, y + 12], [x + 8, y + 14], [x + 24, y - 2], [x + 18, y], extra);
   }
 
-  // The course, in order. t is the time in seconds taken to reach the keyframe from the one before.
-  var BAR = [478, 244];
-  var MOVES = [
-    stand(0, 'Rolling in', -572, FLOOR),
-    stand(0.55, 'Rolling in', -494, FLOOR),
-    // stairs: the legs split, one wheel a step above the other; no stepping, the wheels hop up
-    K(0.3, 'Climbing stairs', [-470, 300], 20, [-455, 355], [-485, 377], [-452, 292], [-478, 300]),
-    K(0.3, 'Climbing stairs', [-440, 279], 20, [-425, 333], [-455, 355], [-422, 270], [-450, 278]),
-    K(0.3, 'Climbing stairs', [-410, 258], 20, [-395, 311], [-425, 333], [-392, 250], [-420, 258]),
-    stand(0.3, 'Climbing stairs', -380, 318),
-    crouch(0.28, 'Front flip', -344, 318),
-    split(0.22, 'Front flip', -318, 236, { arc: 14 }),
-    tuck(0.2, 'Front flip', -296, 232, { spin: 130, linear: true, arc: 12 }),
-    tuck(0.2, 'Front flip', -270, 232, { spin: 300, linear: true }),
-    crouch(0.22, 'Front flip', -234, 318, { spin: 360 }),
-    stand(0.22, 'Drop and roll', -212, 318),
-    split(0.3, 'Drop and roll', -172, 270, { arc: 26 }),
-    crouch(0.26, 'Drop and roll', -138, FLOOR),
-    // slide under the low beam: lean right back, wheels out in front
-    K(0.24, 'Sliding under', [-106, 362], -72, [-52, 377], [-70, 377], [-132, 372], [-124, 362]),
-    K(0.75, 'Sliding under', [12, 362], -76, [66, 377], [48, 377], [-14, 374], [-6, 362], { linear: true }),
-    crouch(0.25, 'Sliding under', 44, FLOOR),
-    // up the wall: jump, catch the ledge, hang, pull up, mantle
-    split(0.28, 'Wall jump', 66, 298, { arc: 8 }),
-    K(0.2, 'Hanging', [76, 316], 4, [82, 364], [72, 370], [92, 254], [92, 256]),
-    K(0.35, 'Hanging', [75, 318], 2, [78, 372], [68, 374], [92, 254], [92, 256]),
-    K(0.45, 'Pulling up', [78, 276], 18, [84, 328], [68, 334], [93, 254], [93, 256]),
-    K(0.3, 'Pulling up', [88, 238], 48, [104, 247], [76, 292], [106, 253], [100, 254]),
-    crouch(0.28, 'Pulling up', 116, 254),
-    stand(0.25, 'Back flip', 136, 254),
-    crouch(0.25, 'Back flip', 138, 254),
-    tuck(0.24, 'Back flip', 134, 160, { spin: -110, arc: 16, linear: true }),
-    tuck(0.24, 'Back flip', 130, 160, { spin: -270, linear: true }),
-    crouch(0.26, 'Back flip', 132, 254, { spin: -360 }),
-    stand(0.28, 'Back flip', 162, 254),
-    split(0.32, 'Big jump', 212, 232, { arc: 34 }),
-    crouch(0.32, 'Big jump', 252, FLOOR),
-    // roll under the second beam: two full turns in a ball
-    tuck(0.18, 'Rolling under', 272, 362),
-    tuck(0.85, 'Rolling under', 386, 362, { spin: 720, linear: true }),
-    crouch(0.2, 'Rolling under', 418, FLOOR, { spin: 720 }),
-    // the high bar: catch it, swing right round it, let go
-    split(0.3, 'Bar swing', 462, 286, { arc: 10, spin: 720 }),
-    K(0.22, 'Bar swing', [478, 306], 0, [482, 366], [474, 366], BAR, BAR, { spin: 720 }),
-    K(0.95, 'Bar swing', [478, 306], 0, [482, 366], [474, 366], BAR, BAR, { spin: 1080, pivot: BAR }),
-    split(0.34, 'Dismount', 522, 270, { arc: 26, spin: 1080 }),
-    crouch(0.28, 'Dismount', 552, FLOOR, { spin: 1080 }),
-    stand(0.3, 'Finished', 556, FLOOR, { spin: 1080 }),
-    K(0.5, 'Finished', [556, 314], 0, [563, 377], [549, 377], [578, 236], [534, 236], { spin: 1080 }),
-    K(0.7, 'Finished', [556, 314], 0, [563, 377], [549, 377], [578, 236], [534, 236], { spin: 1080 })
+  // ---- The course: one station per app ----
+  // Each station starts and ends with the robot upright on the floor. Its moves are written from x = 0. The camera
+  // settles on one station at a time, and he pauses on it while its logo is in the spotlight.
+  // Flagship apps come first, in order of importance, with the bigger obstacles and the longer pauses.
+  var LOGO = 46;                                               // every logo on the course is this size
+
+  function hold(k, t) { var c = {}; for (var n in k) c[n] = k[n]; c.t = t; c.arc = 0; delete c.pivot; c.linear = false; return c; }
+  function cheer(t, move, x, s, extra) {
+    return K(t, move, [x, s - 70], 0, [x + 7, s - WHEEL], [x - 7, s - WHEEL], [x + 22, s - 148], [x - 22, s - 148], extra);
+  }
+  function hang(t, move, x, y, barY, extra) {                  // both hands on something at barY, body below
+    return K(t, move, [x, y], 0, [x + 4, y + 56], [x - 4, y + 60], [x + 2, barY], [x - 2, barY], extra);
+  }
+
+  var STATIONS = [
+    // Platform Manager: the great wall. Jump, hang, pull up, stand on top, back flip.
+    { app: 13, move: 'The great wall', flagship: true, width: 370, logo: [210, 318], obstacle: [['pillar', 150, 120, 254]],
+      moves: function (m) {
+        var top = 254;
+        var hung = K(0.2, m, [134, 316], 4, [140, 364], [130, 370], [151, top], [151, top + 2]);
+        return [crouch(0.25, m, 100, FLOOR), split(0.28, m, 124, 298, { arc: 8 }), hung, hold(hung, 1.3),
+          K(0.4, m, [137, 276], 18, [143, 328], [127, 334], [152, top], [152, top + 2]),
+          K(0.3, m, [147, 238], 48, [163, 247], [135, 292], [165, 253], [159, 254]),
+          crouch(0.25, m, 180, top), cheer(0.25, m, 210, top), hold(cheer(0, m, 210, top), 1.1), crouch(0.22, m, 210, top),
+          tuck(0.22, 'Back flip', 206, 170, { spin: -110, arc: 14, linear: true }),
+          tuck(0.22, 'Back flip', 202, 170, { spin: -270, linear: true }),
+          crouch(0.24, 'Back flip', 206, top, { spin: -360 }), stand(0.22, m, 236, top, { spin: -360 }),
+          split(0.3, m, 292, 244, { arc: 26, spin: -360 }), crouch(0.3, m, 336, FLOOR, { spin: -360 }),
+          stand(0.2, m, 370, FLOOR, { spin: -360 })];
+      } },
+    // Echo Vue: the high bar. Catch it, two giant swings, fly off with a flip.
+    { app: 14, move: 'Giant swing', flagship: true, width: 450, logo: [70, 236], obstacle: [['bar', 250, 244]],
+      moves: function (m) {
+        var bar = [250, 244], h = hang(0.22, m, 250, 306, 244);
+        return [crouch(0.25, m, 200, FLOOR), split(0.3, m, 234, 286, { arc: 10 }), h, hold(h, 1.3),
+          hang(0.8, m, 250, 306, 244, { spin: 360, pivot: bar }), hang(0.6, m, 250, 306, 244, { spin: 720, pivot: bar }),
+          hang(0.15, m, 250, 306, 244, { spin: 720 }),
+          tuck(0.25, 'Flying dismount', 310, 236, { spin: 900, arc: 30, linear: true }),
+          split(0.22, 'Flying dismount', 360, 270, { spin: 1080 }), crouch(0.26, m, 400, FLOOR, { spin: 1080 }),
+          cheer(0.25, m, 425, FLOOR, { spin: 1080 }), hold(cheer(0, m, 425, FLOOR, { spin: 1080 }), 0.4),
+          stand(0.2, m, 450, FLOOR, { spin: 1080 })];
+      } },
+    // DisCryptoBank: the vault chasm. A double front flip over the logo.
+    { app: 2, move: 'Vault leap', flagship: true, width: 410, logo: [200, 352], obstacle: [['pillar', 60, 80, 326], ['pillar', 260, 80, 326]],
+      moves: function (m) {
+        var edge = stand(0.22, m, 118, 326);
+        return [crouch(0.22, m, 24, FLOOR), split(0.3, m, 62, 230, { arc: 20 }), crouch(0.25, m, 92, 326), edge, hold(edge, 1.3),
+          crouch(0.25, m, 122, 326),
+          tuck(0.24, 'Double front flip', 168, 200, { spin: 220, arc: 22, linear: true }),
+          tuck(0.24, 'Double front flip', 212, 196, { spin: 500, linear: true }),
+          tuck(0.2, 'Double front flip', 250, 224, { spin: 660, linear: true }),
+          crouch(0.22, m, 286, 326, { spin: 720 }), cheer(0.25, m, 300, 326, { spin: 720 }), hold(cheer(0, m, 300, 326, { spin: 720 }), 0.7),
+          split(0.3, m, 356, 262, { arc: 22, spin: 720 }), crouch(0.26, m, 388, FLOOR, { spin: 720 }),
+          stand(0.2, m, 410, FLOOR, { spin: 720 })];
+      } },
+    // Coindrop: the coin tower. Climb the stairs with split legs, then flip off the top.
+    { app: 3, move: 'Tower climb', flagship: true, width: 370, logo: [180, 344],
+      obstacle: [['pillar', 40, 30, 362], ['pillar', 70, 30, 340], ['pillar', 100, 30, 318], ['pillar', 130, 100, 296]],
+      moves: function (m) {
+        var top = stand(0.3, m, 185, 296);
+        return [K(0.3, m, [28, 300], 20, [43, 355], [13, 377], [46, 292], [20, 300]),
+          K(0.28, m, [56, 279], 20, [71, 333], [41, 355], [74, 270], [46, 278]),
+          K(0.28, m, [86, 258], 20, [101, 311], [71, 333], [104, 250], [76, 258]),
+          K(0.28, m, [118, 237], 20, [138, 289], [101, 311], [138, 228], [108, 236]),
+          top, cheer(0.25, m, 185, 296), hold(cheer(0, m, 185, 296), 1.3), crouch(0.22, m, 205, 296),
+          tuck(0.26, 'Tower flip', 258, 186, { spin: 180, arc: 26, linear: true }),
+          split(0.26, 'Tower flip', 310, 260, { spin: 360 }), crouch(0.26, m, 342, FLOOR, { spin: 360 }),
+          stand(0.2, m, 370, FLOOR, { spin: 360 })];
+      } },
+    // ResiGrid: the long slide under a low grid.
+    { app: 6, move: 'Power slide', flagship: true, width: 340, logo: [170, 272], obstacle: [['beam', 80, 180, 318]],
+      moves: function (m) {
+        var under = K(0.3, m, [160, 362], -74, [214, 377], [196, 377], [134, 373], [142, 362], { linear: true });
+        return [stand(0.2, m, 20, FLOOR), crouch(0.2, m, 36, FLOOR),
+          K(0.25, m, [72, 362], -72, [126, 377], [108, 377], [46, 372], [54, 362]), under, hold(under, 1.5),
+          K(0.35, m, [252, 362], -74, [306, 377], [288, 377], [226, 373], [234, 362], { linear: true }),
+          crouch(0.25, m, 292, FLOOR), cheer(0.25, m, 320, FLOOR), hold(cheer(0, m, 320, FLOOR), 0.4), stand(0.2, m, 340, FLOOR)];
+      } },
+    // Matte Hertz: the monkey rail, hand over hand.
+    { app: 0, move: 'Monkey rail', flagship: true, width: 360, logo: [180, 208], obstacle: [['rail', 60, 240, 246]],
+      moves: function (m) {
+        var y = 246;
+        function grip(t, x, lead, trail) {
+          return K(t, m, [x, 310], 2, [x + 6, 364], [x - 8, 368], [lead, y], [trail, y]);
+        }
+        var mid = grip(0.26, 180, 194, 168);
+        return [crouch(0.25, m, 50, FLOOR), split(0.28, m, 82, 292, { arc: 8 }), grip(0.2, 92, 106, 80),
+          grip(0.26, 122, 106, 138), grip(0.26, 152, 166, 138), mid, hold(mid, 1.3),
+          grip(0.26, 212, 196, 228), grip(0.26, 244, 258, 232), grip(0.22, 264, 268, 260),
+          crouch(0.3, m, 316, FLOOR), stand(0.2, m, 360, FLOOR)];
+      } },
+    // IRAI Academy: the graduation podium.
+    { app: 9, move: 'Podium back flip', flagship: true, width: 310, logo: [150, 350], obstacle: [['pillar', 100, 100, 316]],
+      moves: function (m) {
+        var up = cheer(0.25, m, 150, 316);
+        return [crouch(0.22, m, 56, FLOOR), split(0.3, m, 96, 228, { arc: 20 }), crouch(0.25, m, 140, 316), up, hold(up, 1.2),
+          crouch(0.22, m, 150, 316),
+          tuck(0.22, 'Podium back flip', 146, 210, { spin: -120, arc: 16, linear: true }),
+          tuck(0.22, 'Podium back flip', 144, 210, { spin: -270, linear: true }),
+          crouch(0.24, m, 150, 316, { spin: -360 }), split(0.32, m, 232, 262, { arc: 22, spin: -360 }),
+          crouch(0.26, m, 278, FLOOR, { spin: -360 }), stand(0.2, m, 310, FLOOR, { spin: -360 })];
+      } },
+    // The rest share equal billing: one quick move each.
+    hurdle(1, 'Hurdle'), roller(4, 'Barrel roll'), flipper(5, 'Flip over'), slider(7, 'Slide under'),
+    hurdle(8, 'Leap'), roller(10, 'Roll under'), flipper(11, 'Front flip'),
+    { app: 12, move: 'Finish line', width: 300, logo: [150, 350], obstacle: [['pillar', 108, 84, 318]],
+      moves: function (m) {
+        var won = cheer(0.3, 'Finished', 150, 318);
+        return [crouch(0.22, m, 62, FLOOR), split(0.3, m, 100, 232, { arc: 18 }), crouch(0.25, m, 142, 318), won, hold(won, 1.8),
+          split(0.3, m, 222, 256, { arc: 20 }), crouch(0.26, m, 268, FLOOR), stand(0.2, m, 300, FLOOR)];
+      } }
   ];
+
+  // Quick stations. Each pauses with its logo lit before (or during) its one move.
+  function hurdle(app, name) {
+    return { app: app, move: name, width: 260, logo: [130, 356], obstacle: [['pillar', 100, 60, 326]],
+      moves: function (m) {
+        var ready = crouch(0.25, m, 54, FLOOR);
+        return [ready, hold(ready, 0.6), split(0.3, m, 130, 222, { arc: 16 }), split(0.18, m, 170, 244),
+          crouch(0.24, m, 214, FLOOR), stand(0.2, m, 260, FLOOR)];
+      } };
+  }
+  function flipper(app, name) {
+    return { app: app, move: name, width: 270, logo: [135, 356], obstacle: [['pillar', 105, 60, 326]],
+      moves: function (m) {
+        var ready = crouch(0.25, m, 54, FLOOR);
+        return [ready, hold(ready, 0.6), tuck(0.24, m, 106, 232, { spin: 130, arc: 24, linear: true }),
+          tuck(0.22, m, 166, 228, { spin: 290, linear: true }), crouch(0.26, m, 224, FLOOR, { spin: 360 }),
+          stand(0.2, m, 270, FLOOR, { spin: 360 })];
+      } };
+  }
+  function roller(app, name) {
+    return { app: app, move: name, width: 270, logo: [135, 276], obstacle: [['beam', 90, 90, 322]],
+      moves: function (m) {
+        var ready = crouch(0.25, m, 52, FLOOR);
+        return [ready, hold(ready, 0.6), tuck(0.18, m, 72, 362), tuck(0.6, m, 200, 362, { spin: 360, linear: true }),
+          crouch(0.2, m, 228, FLOOR, { spin: 360 }), stand(0.2, m, 270, FLOOR, { spin: 360 })];
+      } };
+  }
+  function slider(app, name) {
+    return { app: app, move: name, width: 280, logo: [140, 272], obstacle: [['beam', 90, 100, 318]],
+      moves: function (m) {
+        var under = K(0.28, m, [130, 362], -74, [184, 377], [166, 377], [104, 373], [112, 362]);
+        return [crouch(0.25, m, 36, FLOOR), under, hold(under, 0.6),
+          K(0.3, m, [208, 362], -74, [262, 377], [244, 377], [182, 373], [190, 362], { linear: true }),
+          crouch(0.2, m, 240, FLOOR), stand(0.2, m, 280, FLOOR)];
+      } };
+  }
+
+  // Lay the stations end to end. spin carries on from one station to the next, so a finished flip never unwinds.
+  var GAP = 90;
+  var MOVES = [], COURSE = [];
+  (function () {
+    var x = 0, time = 0, spin = 0;
+    function shift(q) { return [q[0] + x, q[1]]; }
+    function push(k, st) {
+      var c = {}; for (var n in k) c[n] = k[n];
+      ['h', 'f1', 'f2', 'a1', 'a2'].forEach(function (n) { c[n] = shift(k[n]); });
+      if (k.pivot) c.pivot = shift(k.pivot);
+      c.spin = spin + k.spin;
+      c.app = st.app;
+      MOVES.push(c);
+      time += c.t;
+    }
+    STATIONS.forEach(function (st, i) {
+      var start = time, list = st.moves(st.move);
+      push(stand(i ? 0.4 : 0, st.move, 0, FLOOR), st);
+      list.forEach(function (k) { push(k, st); });
+      COURSE.push({ app: st.app, flagship: !!st.flagship, start: start, x: x, cam: x + st.width / 2,
+        logo: [x + st.logo[0], st.logo[1]], obstacle: st.obstacle });
+      spin += list[list.length - 1].spin;
+      x += st.width + GAP;
+    });
+  })();
   var TOTAL = MOVES.reduce(function (a, k) { return a + k.t; }, 0);
 
-  // Which app the run is at, by time: [seconds into the run, product index], in the order he passes their logos.
-  var APPS = [[0, 0], [1.05, 1], [1.65, 2], [2.3, 9], [2.85, 3], [3.4, 10], [3.9, 4], [4.45, 5], [4.95, 11], [5.4, 13], [6.6, 6],
-    [8.2, 12], [9.05, 7], [9.6, 8], [10.3, 14]];
-  var PACE = 0.55;                                             // playback speed, slow enough to read each app
-  function appAt(s) {
-    var app = APPS[0][1];
-    for (var i = 0; i < APPS.length && APPS[i][0] <= s; i++) app = APPS[i][1];
-    return app;
+  function stationAt(s) {
+    var i = 0;
+    while (i < COURSE.length - 1 && COURSE[i + 1].start <= s) i++;
+    return i;
+  }
+  // The camera eases from the last station to this one as he rolls over.
+  function cameraAt(s) {
+    var i = stationAt(s), c = COURSE[i];
+    if (!i) return c.cam;
+    var u = Math.max(0, Math.min(1, (s - c.start) / 0.8));
+    return COURSE[i - 1].cam + (c.cam - COURSE[i - 1].cam) * u * u * (3 - 2 * u);
   }
 
   function mix(a, b, u) { return a + (b - a) * u; }
@@ -126,7 +252,7 @@
     var e = b.linear ? u : u * u * (3 - 2 * u);
     var lift = 4 * b.arc * u * (1 - u);
     return {
-      move: b.move, h: mixP(a.h, b.h, e, lift), q: mix(a.q, b.q, e), spin: mix(a.spin, b.spin, e), pivot: b.pivot || null,
+      move: b.move, app: b.app, h: mixP(a.h, b.h, e, lift), q: mix(a.q, b.q, e), spin: mix(a.spin, b.spin, e), pivot: b.pivot || null,
       f1: mixP(a.f1, b.f1, e, lift), f2: mixP(a.f2, b.f2, e, lift), a1: mixP(a.a1, b.a1, e, lift), a2: mixP(a.a2, b.a2, e, lift)
     };
   }
@@ -158,32 +284,54 @@
     var course = el('g', {}, layer), bot = el('g', {}, layer);
     var edge = 'rgba(190,215,235,.45)', glow = '#8ff3ff';
 
-    function logo(i, x, y, size) {
-      var p = products[i % products.length];
-      el('rect', { x: x - size / 2 - 3, y: y - size / 2 - 3, width: size + 6, height: size + 6, rx: 5, fill: '#0b131b', stroke: edge }, course);
-      el('image', { href: p.logo, x: x - size / 2, y: y - size / 2, width: size, height: size, preserveAspectRatio: 'xMidYMid meet' }, course);
-    }
-    function pillar(x, w, top) {
+    var GOLD = '#facc15';
+    function pillar(x, w, top, tone) {
       el('rect', { x: x, y: top, width: w, height: FLOOR - top, fill: '#0f1820', stroke: edge }, course);
-      el('rect', { x: x, y: top, width: w, height: 4, fill: glow, opacity: .75 }, course);
+      el('rect', { x: x, y: top, width: w, height: 4, fill: tone, opacity: .85 }, course);
     }
-    function beam(x, w, bottom) {
-      [x + 8, x + w - 8].forEach(function (cx) { el('line', { x1: cx, x2: cx, y1: 0, y2: bottom - 16, stroke: edge, 'stroke-dasharray': '5 4' }, course); });
-      el('rect', { x: x, y: bottom - 16, width: w, height: 16, rx: 3, fill: '#0f1820', stroke: glow }, course);
+    function cable(x, y) { el('line', { x1: x, x2: x, y1: 0, y2: y, stroke: edge, 'stroke-dasharray': '5 4', opacity: .6 }, course); }
+    var BUILD = {
+      pillar: function (x0, o, tone) { pillar(x0 + o[1], o[2], o[3], tone); },
+      beam: function (x0, o, tone) {
+        cable(x0 + o[1] + 8, o[3] - 16); cable(x0 + o[1] + o[2] - 8, o[3] - 16);
+        el('rect', { x: x0 + o[1], y: o[3] - 16, width: o[2], height: 16, rx: 3, fill: '#0f1820', stroke: tone }, course);
+      },
+      bar: function (x0, o, tone) {
+        cable(x0 + o[1] - 40, o[2]); cable(x0 + o[1] + 40, o[2]);
+        el('line', { x1: x0 + o[1] - 40, x2: x0 + o[1] + 40, y1: o[2], y2: o[2], stroke: tone, 'stroke-width': 4, 'stroke-linecap': 'round' }, course);
+      },
+      rail: function (x0, o, tone) {
+        cable(x0 + o[1], o[3]); cable(x0 + o[1] + o[2], o[3]);
+        el('rect', { x: x0 + o[1], y: o[3] - 3, width: o[2], height: 6, rx: 3, fill: '#0f1820', stroke: tone }, course);
+        for (var r = 20; r < o[2]; r += 30) el('circle', { cx: x0 + o[1] + r, cy: o[3], r: 2.5, fill: tone }, course);
+      }
+    };
+    // Every station: its spotlight (lit when he is there), its obstacle, and its logo, all logos the same size.
+    var lights = COURSE.map(function (st) {
+      var tone = st.flagship ? GOLD : glow, x = st.logo[0], y = st.logo[1];
+      var spread = st.flagship ? 120 : 70;
+      var beamG = el('g', { opacity: 0 }, course);
+      el('polygon', { points: (x - 12) + ',0 ' + (x + 12) + ',0 ' + (x + spread) + ',' + FLOOR + ' ' + (x - spread) + ',' + FLOOR,
+        fill: tone, opacity: st.flagship ? .13 : .08 }, beamG);
+      el('ellipse', { cx: x, cy: FLOOR, rx: spread, ry: 7, fill: tone, opacity: .28 }, beamG);
+      st.obstacle.forEach(function (o) { BUILD[o[0]](st.x, o, tone); });
+      var half = LOGO / 2 + 3;
+      var ring = el('circle', { cx: x, cy: y, r: st.flagship ? 44 : 38, fill: 'none', stroke: tone, 'stroke-width': st.flagship ? 2 : 1.2,
+        'stroke-dasharray': st.flagship ? '10 5' : '3 5', opacity: 0 }, course);
+      el('rect', { x: x - half, y: y - half, width: half * 2, height: half * 2, rx: 6, fill: '#0b131b', stroke: st.flagship ? GOLD : edge }, course);
+      el('image', { href: products[st.app % products.length].logo, x: x - LOGO / 2, y: y - LOGO / 2, width: LOGO, height: LOGO, preserveAspectRatio: 'xMidYMid meet' }, course);
+      return { beam: beamG, ring: ring };
+    });
+    // Light the station he is at, and slide the course so it sits in the middle of the stage.
+    function frame(s) {
+      var here = stationAt(s);
+      lights.forEach(function (l, i) {
+        l.beam.setAttribute('opacity', i === here ? 1 : 0);
+        l.ring.setAttribute('opacity', i === here ? .95 : 0);
+        if (i === here) l.ring.setAttribute('stroke-dashoffset', (-s * 30).toFixed(1));
+      });
+      layer.setAttribute('transform', 'translate(' + (-cameraAt(s)).toFixed(1) + ' 0)');
     }
-
-    // stairs, then the platform they lead to
-    pillar(-470, 30, 362); pillar(-440, 30, 340); pillar(-410, 80, 318);
-    logo(0, -455, 374, 14); logo(1, -425, 363, 18); logo(2, -370, 348, 34);
-    pillar(-262, 72, 318); logo(3, -226, 350, 38);                  // flip across the gap to this one
-    beam(-94, 92, 318); logo(4, -72, 310, 12); logo(5, -24, 310, 12);
-    pillar(92, 96, 254); logo(13, 140, 296, 46); logo(6, 140, 354, 32);   // the wall
-    beam(292, 82, 320); logo(7, 313, 312, 12); logo(8, 353, 312, 12);
-    el('line', { x1: BAR[0], x2: BAR[0], y1: 0, y2: BAR[1], stroke: edge, 'stroke-dasharray': '5 4' }, course);
-    el('circle', { cx: BAR[0], cy: BAR[1], r: 5, fill: '#0f1820', stroke: glow, 'stroke-width': 2 }, course);
-    logo(14, BAR[0], BAR[1] - 30, 30);
-    // the rest of the products hang as banners over the course
-    [9, 10, 11, 12].forEach(function (i, k) { logo(i, -300 + 190 * k, 74, 34); });
 
     function limb(g, pts, w) {
       var d = pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ');
@@ -212,6 +360,7 @@
     }
 
     function draw(s) {
+      frame(s);
       var p = poseAt(s), j = solve(p), roll = p.h[0] * 180 / Math.PI / WHEEL;
       bot.replaceChildren();
       var far = el('g', { opacity: .62 }, bot);
@@ -236,15 +385,16 @@
       stop: function () { layer.setAttribute('display', 'none'); bot.replaceChildren(); },
       // Draws the frame for now and returns the move and the app he is at; the run repeats until it is stopped.
       step: function (now) {
-        var s = (Math.max(0, (now - startT) / 1000) * PACE) % (TOTAL + 0.6);
+        var s = Math.max(0, (now - startT) / 1000) % (TOTAL + 1);
         course.setAttribute('opacity', Math.min(1, (now - startT) / 450));
-        return { move: draw(Math.min(s, TOTAL)).move, app: appAt(s) };
+        var p = draw(Math.min(s, TOTAL));
+        return { move: p.move, app: p.app };
       },
       seek: function (s) { course.setAttribute('opacity', 1); return draw(s).move; }
     };
   }
 
-  var api = { APPS: APPS, appAt: appAt, create: create, poseAt: poseAt, solve: solve, joint2: joint2, MOVES: MOVES, TOTAL: TOTAL };
+  var api = { COURSE: COURSE, create: create, poseAt: poseAt, solve: solve, joint2: joint2, MOVES: MOVES, TOTAL: TOTAL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.IllyParkour = api;
 })(this);
