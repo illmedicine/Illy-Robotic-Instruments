@@ -275,10 +275,11 @@
   function mixP(a, b, u, lift) { return [mix(a[0], b[0], u), mix(a[1], b[1], u) - lift]; }
 
   // The pose at time s (seconds into the run).
-  function poseAt(s) {
+  function poseAt(s) { return poseIn(MOVES, s); }
+  function poseIn(list, s) {
     var i = 1, start = 0;
-    while (i < MOVES.length - 1 && s > start + MOVES[i].t) { start += MOVES[i].t; i++; }
-    var a = MOVES[i - 1], b = MOVES[i];
+    while (i < list.length - 1 && s > start + list[i].t) { start += list[i].t; i++; }
+    var a = list[i - 1], b = list[i];
     var u = Math.max(0, Math.min(1, b.t ? (s - start) / b.t : 1));
     var e = b.linear ? u : u * u * (3 - 2 * u);
     var lift = 4 * b.arc * u * (1 - u);
@@ -286,6 +287,26 @@
       move: b.move, app: b.app, h: mixP(a.h, b.h, e, lift), q: mix(a.q, b.q, e), spin: mix(a.spin, b.spin, e), pivot: b.pivot || null,
       f1: mixP(a.f1, b.f1, e, lift), f2: mixP(a.f2, b.f2, e, lift), a1: mixP(a.a1, b.a1, e, lift), a2: mixP(a.a2, b.a2, e, lift)
     };
+  }
+
+  // The finale: from the finish he tumbles across to the Contact us button, drops into the splits on top of it and
+  // throws his arms up. x is the button's middle and top its top edge, in course coordinates.
+  var TUMBLE = 2.1;                                            // seconds from the finish until his arms are up
+  function finaleMoves(x, top) {
+    var from = MOVES[MOVES.length - 1], sx = from.h[0], dir = x < sx ? -1 : 1, spin = from.spin;
+    function at(u) { return sx + (x - sx) * u; }
+    function splits(t, hands) {
+      return K(t, 'Ta-da', [x, top - 12], 0, [x + 66, top - WHEEL], [x - 66, top - WHEEL], hands[0], hands[1], { spin: spin + 720 * dir });
+    }
+    var start = {}; for (var n in from) start[n] = from[n];
+    start.t = 0;
+    return [start,
+      crouch(0.25, 'Tumbling', sx, FLOOR, { spin: spin }),
+      tuck(0.34, 'Tumbling', at(0.35), 270, { spin: spin + 260 * dir, arc: 40, linear: true }),
+      tuck(0.34, 'Tumbling', at(0.7), 280, { spin: spin + 500 * dir, linear: true }),
+      tuck(0.3, 'Tumbling', at(0.93), top - 80, { spin: spin + 660 * dir, linear: true }),
+      splits(0.32, [[x + 44, top - 44], [x - 44, top - 44]]),
+      splits(0.45, [[x + 24, top - 82], [x - 24, top - 82]])];
   }
 
   // Joint positions for a pose, with the flip or swing applied to the whole body.
@@ -400,9 +421,9 @@
       el('circle', { cx: a[2][0], cy: a[2][1], r: 3, fill: '#0f1820', stroke: glow }, g);
     }
 
-    function draw(s) {
+    function draw(s, pose) {
       frame(s);
-      var p = poseAt(s), j = solve(p), roll = p.h[0] * 180 / Math.PI / WHEEL;
+      var p = pose || poseAt(s), j = solve(p), roll = p.h[0] * 180 / Math.PI / WHEEL;
       bot.replaceChildren();
       var far = el('g', { opacity: .62 }, bot);
       arm(far, j.arms[1]); leg(far, j.legs[1], roll);
@@ -431,12 +452,18 @@
         [layer, tint, flash].forEach(function (e) { e.setAttribute('display', 'none'); });
         bot.replaceChildren(); streaks.replaceChildren();
       },
-      // Draws the frame for now. finale is true once the run is over, and done after the button has had its time.
-      step: function (now) {
+      // Draws the frame for now. finale is true once the run is over; perch() then shows the Contact us button and
+      // returns where it sits ({ x, top } in view units). done comes once he has rested on it.
+      step: function (now, perch) {
         var t = Math.max(0, (now - startT) / 1000);
         var shot = shotAt(Math.min(t, PLAY));
         course.setAttribute('opacity', Math.min(1, t / 0.45));
-        var p = draw(shot.s);
+        var finale = t >= PLAY, pose = null;
+        if (finale && perch) {
+          var spot = perch(), list = finaleMoves(spot.x + cameraAt(TOTAL), spot.top);
+          pose = poseIn(list, Math.min(t - PLAY, TUMBLE));
+        }
+        var p = draw(shot.s, pose);
         streaks.replaceChildren();
         if (shot.travel && t < PLAY) {
           var j = solve(p);
@@ -448,7 +475,7 @@
         var still = shot.freeze && t < PLAY;
         tint.setAttribute('opacity', still ? .07 : 0);
         flash.setAttribute('opacity', still ? Math.max(0, .5 - shot.since * 3).toFixed(3) : 0);
-        return { move: p.move, app: shot.app, told: shot.told, freeze: still, finale: t >= PLAY, done: t >= PLAY + FINALE };
+        return { move: p.move, app: shot.app, told: shot.told, freeze: still, finale: finale, done: t >= PLAY + TUMBLE + FINALE };
       },
       seek: function (s) { course.setAttribute('opacity', 1); return draw(s).move; }
     };

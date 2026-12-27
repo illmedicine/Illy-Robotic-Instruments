@@ -743,9 +743,18 @@
       hudLines[1].textContent = P.cat;
       hudLines[2].textContent = P.blurb;
     }
+    // Where the finale button sits, in the stage drawing's own units. Layout offsets, so its pop-in does not matter.
+    function perch() {
+      cta.hidden = false;
+      var box = stage.getBoundingClientRect(), pt = svg.createSVGPoint();
+      pt.x = box.left + stage.clientLeft + cta.offsetLeft + cta.offsetWidth / 2;
+      pt.y = box.top + stage.clientTop + cta.offsetTop;
+      var v = pt.matrixTransform(svg.getScreenCTM().inverse());
+      return { x: v.x, top: v.y };
+    }
     function courseFrame(now) {
       if (!running) return;
-      var at = course.step(now);
+      var at = course.step(now, perch);
       if (readout.textContent !== at.move) readout.textContent = at.move;
       if (at.app !== courseApp) showApp(at.app);
       if (hud.hidden === at.told) hud.hidden = !at.told;
