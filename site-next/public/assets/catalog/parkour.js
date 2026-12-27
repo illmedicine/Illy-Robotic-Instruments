@@ -240,7 +240,7 @@
     MOVES.forEach(function (k) {
       var st = COURSE[0];
       COURSE.forEach(function (c) { if (c.app === k.app) st = c; });
-      var len = k.freeze ? (st.flagship ? 1.7 : 1.15) : k.t / (k.travel ? ROLL_RATE : RATE);
+      var len = k.freeze ? (st.flagship ? 2.6 : 2.0) : k.t / (k.travel ? ROLL_RATE : RATE);
       SHOTS.push({ p0: play, p1: play + len, s0: at, s1: at + k.t, freeze: !!k.freeze, travel: !!k.travel, app: k.app });
       play += len; at += k.t;
     });
