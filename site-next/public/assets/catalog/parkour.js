@@ -55,9 +55,15 @@
   // Each station starts and ends with the robot upright on the floor. Its moves are written from x = 0. The camera
   // settles on one station at a time, and he pauses on it while its logo is in the spotlight.
   // Flagship apps come first, in order of importance, with the bigger obstacles and the longer pauses.
-  var LOGO = 46;                                               // every logo on the course is this size
+  var LOGO = 54;
+  // Some artwork has wide empty margins, so it is drawn larger to look at least as big as the Platform Manager logo.
+  // [scale, share of the image's side that is visible artwork]
+  var FIT = { 'buffaloeats': [1.4, 0.65], 'coindrop': [1.18, 0.78], 'socialplug': [1.18, 0.78], 'livepay': [1.26, 0.88],
+    'i-ris': [1.12, 1], 'worldsar': [1.05, 0.89], 'irai-academy': [1.03, 0.89], 'webdesigns': [1.04, 0.87], 'discryptobank': [1, 0.92],
+    'illysocial': [1, 0.91], 'matte-hertz': [1, 1], 'resigrid': [1, 0.97], 'squad-ren': [1, 0.98] };
 
-  function hold(k, t) { var c = {}; for (var n in k) c[n] = k[n]; c.t = t; c.arc = 0; delete c.pivot; c.linear = false; return c; }
+  // A freeze-frame: the picture stops on this pose while the app's description comes up.
+  function freeze(k) { var c = {}; for (var n in k) c[n] = k[n]; c.t = 0.1; c.arc = 0; delete c.pivot; c.linear = false; c.freeze = true; return c; }
   function cheer(t, move, x, s, extra) {
     return K(t, move, [x, s - 70], 0, [x + 7, s - WHEEL], [x - 7, s - WHEEL], [x + 22, s - 148], [x - 22, s - 148], extra);
   }
@@ -71,38 +77,35 @@
       moves: function (m) {
         var top = 254;
         var hung = K(0.2, m, [134, 316], 4, [140, 364], [130, 370], [151, top], [151, top + 2]);
-        return [crouch(0.25, m, 100, FLOOR), split(0.28, m, 124, 298, { arc: 8 }), hung, hold(hung, 1.3),
+        return [crouch(0.25, m, 100, FLOOR), split(0.28, m, 124, 298, { arc: 8 }), hung, freeze(hung),
           K(0.4, m, [137, 276], 18, [143, 328], [127, 334], [152, top], [152, top + 2]),
           K(0.3, m, [147, 238], 48, [163, 247], [135, 292], [165, 253], [159, 254]),
-          crouch(0.25, m, 180, top), cheer(0.25, m, 210, top), hold(cheer(0, m, 210, top), 1.1), crouch(0.22, m, 210, top),
+          crouch(0.25, m, 180, top), cheer(0.25, m, 210, top), crouch(0.22, m, 210, top),
           tuck(0.22, 'Back flip', 206, 170, { spin: -110, arc: 14, linear: true }),
           tuck(0.22, 'Back flip', 202, 170, { spin: -270, linear: true }),
           crouch(0.24, 'Back flip', 206, top, { spin: -360 }), stand(0.22, m, 236, top, { spin: -360 }),
           split(0.3, m, 292, 244, { arc: 26, spin: -360 }), crouch(0.3, m, 336, FLOOR, { spin: -360 }),
           stand(0.2, m, 370, FLOOR, { spin: -360 })];
       } },
-    // Echo Vue: the high bar. Catch it, two giant swings, fly off with a flip.
-    { app: 14, move: 'Giant swing', flagship: true, width: 450, logo: [70, 236], obstacle: [['bar', 250, 244]],
+    // Echo Vue: the sensing tower. A handstand on top of it, the logo on its face sending out signal, then over.
+    { app: 14, move: 'Signal tower handstand', flagship: true, width: 390, logo: [240, 338], obstacle: [['pillar', 198, 84, 290], ['signal', 240, 338]],
       moves: function (m) {
-        var bar = [250, 244], h = hang(0.22, m, 250, 306, 244);
-        return [crouch(0.25, m, 200, FLOOR), split(0.3, m, 234, 286, { arc: 10 }), h, hold(h, 1.3),
-          hang(0.8, m, 250, 306, 244, { spin: 360, pivot: bar }), hang(0.6, m, 250, 306, 244, { spin: 720, pivot: bar }),
-          hang(0.15, m, 250, 306, 244, { spin: 720 }),
-          tuck(0.25, 'Flying dismount', 310, 236, { spin: 900, arc: 30, linear: true }),
-          split(0.22, 'Flying dismount', 360, 270, { spin: 1080 }), crouch(0.26, m, 400, FLOOR, { spin: 1080 }),
-          cheer(0.25, m, 425, FLOOR, { spin: 1080 }), hold(cheer(0, m, 425, FLOOR, { spin: 1080 }), 0.4),
-          stand(0.2, m, 450, FLOOR, { spin: 1080 })];
+        var hand = K(0.32, m, [240, 258], 0, [196, 312], [284, 312], [254, 190], [226, 190], { spin: 180 });
+        return [crouch(0.25, m, 134, FLOOR), split(0.3, m, 180, 238, { arc: 14 }), hand, freeze(hand),
+          tuck(0.24, 'Walkover', 300, 236, { spin: 300, linear: true }), split(0.2, 'Walkover', 326, 262, { spin: 360 }),
+          crouch(0.26, m, 358, FLOOR, { spin: 360 }), stand(0.2, m, 390, FLOOR, { spin: 360 })];
       } },
     // DisCryptoBank: the vault chasm. A double front flip over the logo.
     { app: 2, move: 'Vault leap', flagship: true, width: 410, logo: [200, 352], obstacle: [['pillar', 60, 80, 326], ['pillar', 260, 80, 326]],
       moves: function (m) {
         var edge = stand(0.22, m, 118, 326);
-        return [crouch(0.22, m, 24, FLOOR), split(0.3, m, 62, 230, { arc: 20 }), crouch(0.25, m, 92, 326), edge, hold(edge, 1.3),
+        var mid = tuck(0.24, 'Double front flip', 168, 200, { spin: 220, arc: 22, linear: true });
+        return [crouch(0.22, m, 24, FLOOR), split(0.3, m, 62, 230, { arc: 20 }), crouch(0.25, m, 92, 326), edge,
           crouch(0.25, m, 122, 326),
-          tuck(0.24, 'Double front flip', 168, 200, { spin: 220, arc: 22, linear: true }),
+          mid, freeze(mid),
           tuck(0.24, 'Double front flip', 212, 196, { spin: 500, linear: true }),
           tuck(0.2, 'Double front flip', 250, 224, { spin: 660, linear: true }),
-          crouch(0.22, m, 286, 326, { spin: 720 }), cheer(0.25, m, 300, 326, { spin: 720 }), hold(cheer(0, m, 300, 326, { spin: 720 }), 0.7),
+          crouch(0.22, m, 286, 326, { spin: 720 }), cheer(0.25, m, 300, 326, { spin: 720 }),
           split(0.3, m, 356, 262, { arc: 22, spin: 720 }), crouch(0.26, m, 388, FLOOR, { spin: 720 }),
           stand(0.2, m, 410, FLOOR, { spin: 720 })];
       } },
@@ -110,13 +113,13 @@
     { app: 3, move: 'Tower climb', flagship: true, width: 370, logo: [180, 344],
       obstacle: [['pillar', 40, 30, 362], ['pillar', 70, 30, 340], ['pillar', 100, 30, 318], ['pillar', 130, 100, 296]],
       moves: function (m) {
-        var top = stand(0.3, m, 185, 296);
+        var top = stand(0.3, m, 185, 296), mid = tuck(0.26, 'Tower flip', 258, 186, { spin: 180, arc: 26, linear: true });
         return [K(0.3, m, [28, 300], 20, [43, 355], [13, 377], [46, 292], [20, 300]),
           K(0.28, m, [56, 279], 20, [71, 333], [41, 355], [74, 270], [46, 278]),
           K(0.28, m, [86, 258], 20, [101, 311], [71, 333], [104, 250], [76, 258]),
           K(0.28, m, [118, 237], 20, [138, 289], [101, 311], [138, 228], [108, 236]),
-          top, cheer(0.25, m, 185, 296), hold(cheer(0, m, 185, 296), 1.3), crouch(0.22, m, 205, 296),
-          tuck(0.26, 'Tower flip', 258, 186, { spin: 180, arc: 26, linear: true }),
+          top, cheer(0.25, m, 185, 296), crouch(0.22, m, 205, 296),
+          mid, freeze(mid),
           split(0.26, 'Tower flip', 310, 260, { spin: 360 }), crouch(0.26, m, 342, FLOOR, { spin: 360 }),
           stand(0.2, m, 370, FLOOR, { spin: 360 })];
       } },
@@ -125,9 +128,9 @@
       moves: function (m) {
         var under = K(0.3, m, [160, 362], -74, [214, 377], [196, 377], [134, 373], [142, 362], { linear: true });
         return [stand(0.2, m, 20, FLOOR), crouch(0.2, m, 36, FLOOR),
-          K(0.25, m, [72, 362], -72, [126, 377], [108, 377], [46, 372], [54, 362]), under, hold(under, 1.5),
+          K(0.25, m, [72, 362], -72, [126, 377], [108, 377], [46, 372], [54, 362]), under, freeze(under),
           K(0.35, m, [252, 362], -74, [306, 377], [288, 377], [226, 373], [234, 362], { linear: true }),
-          crouch(0.25, m, 292, FLOOR), cheer(0.25, m, 320, FLOOR), hold(cheer(0, m, 320, FLOOR), 0.4), stand(0.2, m, 340, FLOOR)];
+          crouch(0.25, m, 292, FLOOR), cheer(0.25, m, 320, FLOOR), stand(0.2, m, 340, FLOOR)];
       } },
     // Matte Hertz: the monkey rail, hand over hand.
     { app: 0, move: 'Monkey rail', flagship: true, width: 360, logo: [180, 208], obstacle: [['rail', 60, 240, 246]],
@@ -138,17 +141,17 @@
         }
         var mid = grip(0.26, 180, 194, 168);
         return [crouch(0.25, m, 50, FLOOR), split(0.28, m, 82, 292, { arc: 8 }), grip(0.2, 92, 106, 80),
-          grip(0.26, 122, 106, 138), grip(0.26, 152, 166, 138), mid, hold(mid, 1.3),
+          grip(0.26, 122, 106, 138), grip(0.26, 152, 166, 138), mid, freeze(mid),
           grip(0.26, 212, 196, 228), grip(0.26, 244, 258, 232), grip(0.22, 264, 268, 260),
           crouch(0.3, m, 316, FLOOR), stand(0.2, m, 360, FLOOR)];
       } },
     // IRAI Academy: the graduation podium.
     { app: 9, move: 'Podium back flip', flagship: true, width: 310, logo: [150, 350], obstacle: [['pillar', 100, 100, 316]],
       moves: function (m) {
-        var up = cheer(0.25, m, 150, 316);
-        return [crouch(0.22, m, 56, FLOOR), split(0.3, m, 96, 228, { arc: 20 }), crouch(0.25, m, 140, 316), up, hold(up, 1.2),
+        var up = cheer(0.25, m, 150, 316), mid = tuck(0.22, 'Podium back flip', 146, 210, { spin: -120, arc: 16, linear: true });
+        return [crouch(0.22, m, 56, FLOOR), split(0.3, m, 96, 228, { arc: 20 }), crouch(0.25, m, 140, 316), up,
           crouch(0.22, m, 150, 316),
-          tuck(0.22, 'Podium back flip', 146, 210, { spin: -120, arc: 16, linear: true }),
+          mid, freeze(mid),
           tuck(0.22, 'Podium back flip', 144, 210, { spin: -270, linear: true }),
           crouch(0.24, m, 150, 316, { spin: -360 }), split(0.32, m, 232, 262, { arc: 22, spin: -360 }),
           crouch(0.26, m, 278, FLOOR, { spin: -360 }), stand(0.2, m, 310, FLOOR, { spin: -360 })];
@@ -159,7 +162,7 @@
     { app: 12, move: 'Finish line', width: 300, logo: [150, 350], obstacle: [['pillar', 108, 84, 318]],
       moves: function (m) {
         var won = cheer(0.3, 'Finished', 150, 318);
-        return [crouch(0.22, m, 62, FLOOR), split(0.3, m, 100, 232, { arc: 18 }), crouch(0.25, m, 142, 318), won, hold(won, 1.8),
+        return [crouch(0.22, m, 62, FLOOR), split(0.3, m, 100, 232, { arc: 18 }), crouch(0.25, m, 142, 318), won, freeze(won),
           split(0.3, m, 222, 256, { arc: 20 }), crouch(0.26, m, 268, FLOOR), stand(0.2, m, 300, FLOOR)];
       } }
   ];
@@ -168,16 +171,16 @@
   function hurdle(app, name) {
     return { app: app, move: name, width: 260, logo: [130, 356], obstacle: [['pillar', 100, 60, 326]],
       moves: function (m) {
-        var ready = crouch(0.25, m, 54, FLOOR);
-        return [ready, hold(ready, 0.6), split(0.3, m, 130, 222, { arc: 16 }), split(0.18, m, 170, 244),
+        var apex = split(0.3, m, 130, 222, { arc: 16 });
+        return [crouch(0.25, m, 54, FLOOR), apex, freeze(apex), split(0.18, m, 170, 244),
           crouch(0.24, m, 214, FLOOR), stand(0.2, m, 260, FLOOR)];
       } };
   }
   function flipper(app, name) {
     return { app: app, move: name, width: 270, logo: [135, 356], obstacle: [['pillar', 105, 60, 326]],
       moves: function (m) {
-        var ready = crouch(0.25, m, 54, FLOOR);
-        return [ready, hold(ready, 0.6), tuck(0.24, m, 106, 232, { spin: 130, arc: 24, linear: true }),
+        var mid = tuck(0.24, m, 106, 232, { spin: 130, arc: 24, linear: true });
+        return [crouch(0.25, m, 54, FLOOR), mid, freeze(mid),
           tuck(0.22, m, 166, 228, { spin: 290, linear: true }), crouch(0.26, m, 224, FLOOR, { spin: 360 }),
           stand(0.2, m, 270, FLOOR, { spin: 360 })];
       } };
@@ -185,8 +188,8 @@
   function roller(app, name) {
     return { app: app, move: name, width: 270, logo: [135, 276], obstacle: [['beam', 90, 90, 322]],
       moves: function (m) {
-        var ready = crouch(0.25, m, 52, FLOOR);
-        return [ready, hold(ready, 0.6), tuck(0.18, m, 72, 362), tuck(0.6, m, 200, 362, { spin: 360, linear: true }),
+        var mid = tuck(0.3, m, 136, 362, { spin: 180, linear: true });
+        return [crouch(0.25, m, 52, FLOOR), tuck(0.18, m, 72, 362), mid, freeze(mid), tuck(0.3, m, 200, 362, { spin: 360, linear: true }),
           crouch(0.2, m, 228, FLOOR, { spin: 360 }), stand(0.2, m, 270, FLOOR, { spin: 360 })];
       } };
   }
@@ -194,7 +197,7 @@
     return { app: app, move: name, width: 280, logo: [140, 272], obstacle: [['beam', 90, 100, 318]],
       moves: function (m) {
         var under = K(0.28, m, [130, 362], -74, [184, 377], [166, 377], [104, 373], [112, 362]);
-        return [crouch(0.25, m, 36, FLOOR), under, hold(under, 0.6),
+        return [crouch(0.25, m, 36, FLOOR), under, freeze(under),
           K(0.3, m, [208, 362], -74, [262, 377], [244, 377], [182, 373], [190, 362], { linear: true }),
           crouch(0.2, m, 240, FLOOR), stand(0.2, m, 280, FLOOR)];
       } };
@@ -217,7 +220,9 @@
     }
     STATIONS.forEach(function (st, i) {
       var start = time, list = st.moves(st.move);
-      push(stand(i ? 0.4 : 0, st.move, 0, FLOOR), st);
+      var roll = stand(i ? 0.4 : 0, st.move, 0, FLOOR);
+      roll.travel = true;
+      push(roll, st);
       list.forEach(function (k) { push(k, st); });
       COURSE.push({ app: st.app, flagship: !!st.flagship, start: start, x: x, cam: x + st.width / 2,
         logo: [x + st.logo[0], st.logo[1]], obstacle: st.obstacle });
@@ -226,6 +231,32 @@
     });
   })();
   var TOTAL = MOVES.reduce(function (a, k) { return a + k.t; }, 0);
+
+  // Playback: each move runs briskly, rolls between obstacles run faster still, and each freeze-frame holds.
+  var RATE = 1.2, ROLL_RATE = 1.8;
+  var SHOTS = [];
+  (function () {
+    var play = 0, at = 0;
+    MOVES.forEach(function (k) {
+      var st = COURSE[0];
+      COURSE.forEach(function (c) { if (c.app === k.app) st = c; });
+      var len = k.freeze ? (st.flagship ? 1.7 : 1.15) : k.t / (k.travel ? ROLL_RATE : RATE);
+      SHOTS.push({ p0: play, p1: play + len, s0: at, s1: at + k.t, freeze: !!k.freeze, travel: !!k.travel, app: k.app });
+      play += len; at += k.t;
+    });
+  })();
+  var PLAY = SHOTS[SHOTS.length - 1].p1;
+  var FINALE = 5;                                              // seconds the Contact us button stays up after the run
+  // What is on screen p seconds into playback.
+  function shotAt(p) {
+    var i = 0;
+    while (i < SHOTS.length - 1 && p >= SHOTS[i].p1) i++;
+    var k = SHOTS[i], u = Math.max(0, Math.min(1, (p - k.p0) / (k.p1 - k.p0 || 1)));
+    // the description comes up with the freeze and stays until he reaches the next app
+    var told = false, since = 0;
+    for (var j = i; j >= 0 && SHOTS[j].app === k.app; j--) if (SHOTS[j].freeze) { told = true; since = p - SHOTS[j].p0; }
+    return { s: k.freeze ? k.s1 : k.s0 + (k.s1 - k.s0) * u, app: k.app, freeze: k.freeze, travel: k.travel && u < 1, told: told, since: since };
+  }
 
   function stationAt(s) {
     var i = 0;
@@ -281,7 +312,10 @@
       return e;
     }
     var layer = el('g', { class: 'parkour', display: 'none' }, svg);
-    var course = el('g', {}, layer), bot = el('g', {}, layer);
+    var course = el('g', {}, layer), streaks = el('g', {}, layer), bot = el('g', {}, layer);
+    // over everything and fixed to the screen: the warm tint and camera flash of a freeze-frame
+    var tint = el('rect', { x: -600, y: 0, width: 1200, height: 420, fill: '#ffb347', opacity: 0, 'pointer-events': 'none', display: 'none' }, svg);
+    var flash = el('rect', { x: -600, y: 0, width: 1200, height: 420, fill: '#fff', opacity: 0, 'pointer-events': 'none', display: 'none' }, svg);
     var edge = 'rgba(190,215,235,.45)', glow = '#8ff3ff';
 
     var GOLD = '#facc15';
@@ -296,9 +330,14 @@
         cable(x0 + o[1] + 8, o[3] - 16); cable(x0 + o[1] + o[2] - 8, o[3] - 16);
         el('rect', { x: x0 + o[1], y: o[3] - 16, width: o[2], height: 16, rx: 3, fill: '#0f1820', stroke: tone }, course);
       },
-      bar: function (x0, o, tone) {
-        cable(x0 + o[1] - 40, o[2]); cable(x0 + o[1] + 40, o[2]);
-        el('line', { x1: x0 + o[1] - 40, x2: x0 + o[1] + 40, y1: o[2], y2: o[2], stroke: tone, 'stroke-width': 4, 'stroke-linecap': 'round' }, course);
+      signal: function (x0, o) {                             // rings of signal leaving the logo, lit while he is there
+        [46, 62, 78].forEach(function (r, i) {
+          [-1, 1].forEach(function (side) {
+            var cx = x0 + o[1], cy = o[2], dx = r * Math.cos(rad(38)) * side, dy = r * Math.sin(rad(38));
+            el('path', { d: 'M' + (cx + dx) + ' ' + (cy - dy) + ' A' + r + ' ' + r + ' 0 0 ' + (side > 0 ? 1 : 0) + ' ' + (cx + dx) + ' ' + (cy + dy),
+              fill: 'none', stroke: glow, 'stroke-width': 2, class: 'lock-ring', style: 'animation-delay:' + (i * 0.3) + 's' }, course);
+          });
+        });
       },
       rail: function (x0, o, tone) {
         cable(x0 + o[1], o[3]); cable(x0 + o[1] + o[2], o[3]);
@@ -315,11 +354,13 @@
         fill: tone, opacity: st.flagship ? .13 : .08 }, beamG);
       el('ellipse', { cx: x, cy: FLOOR, rx: spread, ry: 7, fill: tone, opacity: .28 }, beamG);
       st.obstacle.forEach(function (o) { BUILD[o[0]](st.x, o, tone); });
-      var half = LOGO / 2 + 3;
-      var ring = el('circle', { cx: x, cy: y, r: st.flagship ? 44 : 38, fill: 'none', stroke: tone, 'stroke-width': st.flagship ? 2 : 1.2,
+      var src = products[st.app % products.length].logo;
+      var fit = FIT[src.split('/').pop().split('.')[0]] || [1, 0.85];
+      var size = LOGO * fit[0], half = Math.max(LOGO, size * fit[1]) / 2 + 4;
+      var ring = el('circle', { cx: x, cy: y, r: half + (st.flagship ? 17 : 11), fill: 'none', stroke: tone, 'stroke-width': st.flagship ? 2 : 1.2,
         'stroke-dasharray': st.flagship ? '10 5' : '3 5', opacity: 0 }, course);
       el('rect', { x: x - half, y: y - half, width: half * 2, height: half * 2, rx: 6, fill: '#0b131b', stroke: st.flagship ? GOLD : edge }, course);
-      el('image', { href: products[st.app % products.length].logo, x: x - LOGO / 2, y: y - LOGO / 2, width: LOGO, height: LOGO, preserveAspectRatio: 'xMidYMid meet' }, course);
+      el('image', { href: src, x: x - size / 2, y: y - size / 2, width: size, height: size, preserveAspectRatio: 'xMidYMid meet' }, course);
       return { beam: beamG, ring: ring };
     });
     // Light the station he is at, and slide the course so it sits in the middle of the stage.
@@ -381,20 +422,39 @@
     var startT = 0;
     return {
       layer: layer,
-      start: function (now) { startT = now; layer.removeAttribute('display'); draw(0); },
-      stop: function () { layer.setAttribute('display', 'none'); bot.replaceChildren(); },
-      // Draws the frame for now and returns the move and the app he is at; the run repeats until it is stopped.
+      start: function (now) {
+        startT = now;
+        [layer, tint, flash].forEach(function (e) { e.removeAttribute('display'); svg.appendChild(e); });
+        draw(0);
+      },
+      stop: function () {
+        [layer, tint, flash].forEach(function (e) { e.setAttribute('display', 'none'); });
+        bot.replaceChildren(); streaks.replaceChildren();
+      },
+      // Draws the frame for now. finale is true once the run is over, and done after the button has had its time.
       step: function (now) {
-        var s = Math.max(0, (now - startT) / 1000) % (TOTAL + 1);
-        course.setAttribute('opacity', Math.min(1, (now - startT) / 450));
-        var p = draw(Math.min(s, TOTAL));
-        return { move: p.move, app: p.app };
+        var t = Math.max(0, (now - startT) / 1000);
+        var shot = shotAt(Math.min(t, PLAY));
+        course.setAttribute('opacity', Math.min(1, t / 0.45));
+        var p = draw(shot.s);
+        streaks.replaceChildren();
+        if (shot.travel && t < PLAY) {
+          var j = solve(p);
+          for (var i = 0; i < 6; i++) {
+            var y = j.sh[1] - 16 + i * 17, x = j.hip[0] - 24 - (i * 37) % 30;
+            el('line', { x1: x, x2: x - 46 - (i * 23) % 40, y1: y, y2: y, stroke: glow, 'stroke-width': 1.4, 'stroke-linecap': 'round', opacity: .45 }, streaks);
+          }
+        }
+        var still = shot.freeze && t < PLAY;
+        tint.setAttribute('opacity', still ? .07 : 0);
+        flash.setAttribute('opacity', still ? Math.max(0, .5 - shot.since * 3).toFixed(3) : 0);
+        return { move: p.move, app: shot.app, told: shot.told, freeze: still, finale: t >= PLAY, done: t >= PLAY + FINALE };
       },
       seek: function (s) { course.setAttribute('opacity', 1); return draw(s).move; }
     };
   }
 
-  var api = { COURSE: COURSE, create: create, poseAt: poseAt, solve: solve, joint2: joint2, MOVES: MOVES, TOTAL: TOTAL };
+  var api = { COURSE: COURSE, SHOTS: SHOTS, PLAY: PLAY, shotAt: shotAt, create: create, poseAt: poseAt, solve: solve, joint2: joint2, MOVES: MOVES, TOTAL: TOTAL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.IllyParkour = api;
 })(this);

@@ -718,6 +718,19 @@
       var line = document.createElement('p'); line.className = c; hud.appendChild(line); return line;
     });
     stage.appendChild(hud);
+    // The finale: the Contact us button, the same destination as the yellow one in the menu.
+    var cta = document.createElement('a');
+    cta.className = 'stage-contact';
+    cta.href = '#contact';
+    cta.hidden = true;
+    var shield = document.createElement('img');
+    shield.src = 'assets/illy-shield-66.webp'; shield.alt = ''; shield.width = 26; shield.height = 26;
+    cta.appendChild(shield);
+    cta.appendChild(document.createTextNode('Contact us'));
+    stage.appendChild(cta);
+    cta.addEventListener('click', function () { setTimeout(stopCourse, 0); });
+    var tourTip = document.getElementById('tip-tour');
+    if (tourTip) tourTip.hidden = !webOnly;
     // Light up the app he is passing: its chip, its card and the HUD.
     function showApp(i) {
       courseApp = index = i;
@@ -732,6 +745,9 @@
       var at = course.step(now);
       if (readout.textContent !== at.move) readout.textContent = at.move;
       if (at.app !== courseApp) showApp(at.app);
+      if (hud.hidden === at.told) hud.hidden = !at.told;
+      if (cta.hidden === at.finale) cta.hidden = !at.finale;
+      if (at.done) { stopCourse(); return; }
       courseRaf = requestAnimationFrame(courseFrame);
     }
     function shelfVisible(on) {
@@ -743,7 +759,8 @@
       course = course || window.IllyParkour.create(svg, PRODUCTS);
       running = true;
       heldIndex = index; courseApp = -1;
-      hud.hidden = false;
+      hud.hidden = true;
+      cta.hidden = true;
       press = null;
       jumping = false; jy = 0; spinFlip = 0; impulses = []; flipping = false;
       cancelAnimationFrame(raf); raf = 0; lastNow = null;
@@ -760,6 +777,7 @@
       cancelAnimationFrame(courseRaf);
       course.stop();
       hud.hidden = true;
+      cta.hidden = true;
       index = heldIndex;
       shelfVisible(true);
       lastActive = performance.now();

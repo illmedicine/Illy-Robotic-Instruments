@@ -316,6 +316,35 @@
       color: #c4d2e0; text-shadow: 0 1px 4px #000, 0 0 10px rgba(0,0,0,0.85);
     }
     .stage-hud[hidden] { display: none; }
+    .stage-hud:not([hidden]) { animation: hud-slam 0.28s cubic-bezier(.2,.9,.3,1.4); }
+    @keyframes hud-slam { from { opacity: 0; transform: scale(1.35); } }
+    /* the finale button: the menu's yellow Contact us, popping in with a passing shimmer */
+    .stage-contact {
+      position: absolute; right: 18px; bottom: 16px; z-index: 3; display: inline-flex; align-items: center; gap: 9px; overflow: hidden;
+      padding: 10px 20px 10px 14px; border-radius: 999px; background: #facc15; color: #0c1a2e; font-weight: 700; font-size: 0.95rem;
+      text-decoration: none; box-shadow: 0 0 0 0 rgba(250,204,21,0.6);
+      animation: cta-pop 0.45s cubic-bezier(.2,.9,.3,1.5), cta-glow 1.6s ease-in-out 0.45s infinite;
+    }
+    .stage-contact[hidden] { display: none; }
+    .stage-contact:hover { background: #fde047; color: #0c1a2e; }
+    .stage-contact img { width: 26px; height: 26px; object-fit: contain; }
+    .stage-contact::after {
+      content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%; transform: skewX(-20deg); pointer-events: none;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.85), transparent); animation: cta-shine 1.4s ease-in-out 0.3s infinite;
+    }
+    @keyframes cta-pop { from { opacity: 0; transform: scale(0.3); } }
+    @keyframes cta-glow { 50% { box-shadow: 0 0 22px 7px rgba(250,204,21,0.45); } }
+    @keyframes cta-shine { 60%, 100% { left: 125%; } }
+    @media (prefers-reduced-motion: reduce) { .stage-contact, .stage-contact::after, .stage-hud:not([hidden]) { animation: none; } }
+    /* key tips under the display, in the display's lettering */
+    .stage-tips {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; margin: 9px 4px 0;
+      font: 500 0.66rem/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0.16em; text-transform: uppercase; color: #5f6f82;
+    }
+    .stage-tips p { margin: 0; font: inherit; color: inherit; }
+    .stage-tips b { color: #0c1a2e; font-weight: 700; }
+    .stage-tips p[hidden] { display: none; }
+    .stage-tips .tip-tour { margin-left: auto; }
     .stage-hud p { margin: 0 0 2px; font: inherit; color: inherit; }
     .stage-hud .hud-name { color: #8ff3ff; font-weight: 700; }
     .stage-hud .hud-cat { color: #8a97a6; }
@@ -860,6 +889,10 @@
               </defs>
             </svg>
             <p class="shelf-sr" id="shelf-status" role="status" aria-live="polite"></p>
+          </div>
+          <div class="stage-tips">
+            <p><b>Key tip</b> · Press and hold the robot, then drag to move him</p>
+            <p class="tip-tour" id="tip-tour" hidden><b>Key tip</b> · Right-click the robot for the product tour</p>
           </div>
           <div class="shelf-side">
             <article class="shelf-card" id="shelf-card" aria-live="polite">
@@ -1749,8 +1782,8 @@
       });
     })();
   </script>
-  <script src="assets/catalog/parkour.js?v=3" defer></script>
-  <script src="assets/catalog/shelf.js?v=9" defer></script>
+  <script src="assets/catalog/parkour.js?v=4" defer></script>
+  <script src="assets/catalog/shelf.js?v=10" defer></script>
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {});
   </script>
