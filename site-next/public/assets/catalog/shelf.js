@@ -85,9 +85,20 @@
   var DRONE_BASE = [{ x: -170, y: 90 }, { x: 180, y: 102 }];
   DRONE_BASE.forEach(function (b) { SLOTS.push({ side: 0, drone: true, cm: 150, base: b, x: b.x, y: b.y }); });
 
-  // Where the robot sleeps: under the Platform Manager drone, so its head can stay locked on it while lying down.
+  // Where the robot can sleep: every spot from which, lying down, its head stays locked on the Platform Manager
+  // drone however far the wind pushes it (up to DRIFT_X and DRIFT_Y px). A fresh one is picked at each fall.
   var SLEEP_SLOT = PRODUCTS.map(function (p) { return p.name; }).indexOf('Platform Manager');
-  var SLEEP_X = clamp(SLOTS[SLEEP_SLOT].base.x + 50, -(WALL - LAY_MARGIN), WALL - LAY_MARGIN);
+  var DRIFT_X = 24, DRIFT_Y = 10;
+  function sleepSpots() {
+    var b = SLOTS[SLEEP_SLOT].base, lim = limitFor('lay'), spots = [];
+    for (var x = -lim; x <= lim; x += 2) {
+      var held = [[-DRIFT_X, -DRIFT_Y], [-DRIFT_X, DRIFT_Y], [DRIFT_X, -DRIFT_Y], [DRIFT_X, DRIFT_Y]].every(function (d) {
+        return aimAt(POSES.lay, x, { x: b.x + d[0], y: b.y + d[1], drone: true }).reach;
+      });
+      if (held) spots.push(x);
+    }
+    return spots;
+  }
 
   function rad(d) { return d * Math.PI / 180; }
   function deg(r) { return r * 180 / Math.PI; }
@@ -152,7 +163,7 @@
 
   var lib = {
     POSES: POSES, ORDER: ORDER, LABEL: LABEL, DOCK: DOCK, PRODUCTS: PRODUCTS, SLOTS: SLOTS, WALL: WALL,
-    SLEEP_SLOT: SLEEP_SLOT, SLEEP_X: SLEEP_X, skeleton: skeleton, aimAt: aimAt, spotFor: spotFor, postureAtY: postureAtY, camera: camera, FLOOR: FLOOR, SC: SC
+    SLEEP_SLOT: SLEEP_SLOT, sleepSpots: sleepSpots, skeleton: skeleton, aimAt: aimAt, spotFor: spotFor, postureAtY: postureAtY, camera: camera, FLOOR: FLOOR, SC: SC
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = lib;
 
@@ -349,6 +360,7 @@
     // (a double hop) or a flip. mode is normal, drunk (the idle wander), fall (folding to the floor) or charging.
     var jy = 0, jv = 0, jumping = false, jumpT0 = 0, impulses = [], flipping = false, flightLen = 1, spinFlip = 0;
     var mode = 'normal', drunkT0 = 0, fallT0 = 0, fallK = 0, wobble = 0, charge = 0, chargeTimer = 0;
+    var SPOTS = sleepSpots(), sleepX = SPOTS[0];
     // While wandering, the head and beam look at random products in turn; otherwise they look at the locked one.
     var wanderT = null, wanderNext = 0;
     function aimTarget() { return (mode === 'drunk' && wanderT) ? wanderT : T; }
@@ -537,13 +549,16 @@
         if (now - drunkT0 >= DRUNK_MS) {
           mode = 'fall'; fallT0 = now; wanderT = null; posture = 'lay'; goal = POSES.lay;
           index = SLEEP_SLOT; T = SLOTS[index];
+          // somewhere new, well away from the last sleeping spot
+          var fresh = SPOTS.filter(function (x) { return Math.abs(x - sleepX) >= 30; });
+          sleepX = fresh[Math.floor(Math.random() * fresh.length)];
           refresh();
         }
         moving = true;
       }
       if (mode === 'fall') {
         fallK = clamp((now - fallT0) / FALL_MS, 0, 1);
-        rGoal = SLEEP_X;
+        rGoal = sleepX;
         moving = true;
         if (fallK >= 1) { mode = 'charging'; startCharging(); }
       }
