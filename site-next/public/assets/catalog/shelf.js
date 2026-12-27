@@ -82,8 +82,12 @@
   for (var ri = 0; ri < RIGHT_STEPS; ri++) SLOTS.push({ side: 1, x: STEP_X0 + STEP_DX * ri, cm: 33 + 18 * ri });
   SLOTS.forEach(function (s) { s.y = FLOOR - s.cm * SC; });
   // Drone pedestals hover over the walking corridor, where the robot can lock on from above its head.
-  var DRONE_BASE = [{ x: -70, y: 140 }, { x: 80, y: 170 }];
+  var DRONE_BASE = [{ x: -170, y: 90 }, { x: 180, y: 102 }];
   DRONE_BASE.forEach(function (b) { SLOTS.push({ side: 0, drone: true, cm: 150, base: b, x: b.x, y: b.y }); });
+
+  // Where the robot sleeps: under the Platform Manager drone, so its head can stay locked on it while lying down.
+  var SLEEP_SLOT = PRODUCTS.map(function (p) { return p.name; }).indexOf('Platform Manager');
+  var SLEEP_X = clamp(SLOTS[SLEEP_SLOT].base.x + 50, -(WALL - LAY_MARGIN), WALL - LAY_MARGIN);
 
   function rad(d) { return d * Math.PI / 180; }
   function deg(r) { return r * 180 / Math.PI; }
@@ -148,7 +152,7 @@
 
   var lib = {
     POSES: POSES, ORDER: ORDER, LABEL: LABEL, DOCK: DOCK, PRODUCTS: PRODUCTS, SLOTS: SLOTS, WALL: WALL,
-    skeleton: skeleton, aimAt: aimAt, spotFor: spotFor, postureAtY: postureAtY, camera: camera, FLOOR: FLOOR, SC: SC
+    SLEEP_SLOT: SLEEP_SLOT, SLEEP_X: SLEEP_X, skeleton: skeleton, aimAt: aimAt, spotFor: spotFor, postureAtY: postureAtY, camera: camera, FLOOR: FLOOR, SC: SC
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = lib;
 
@@ -344,7 +348,7 @@
     // Life. jy is the robot's height in the air (world px) and jv its speed. A jump can carry a second impulse
     // (a double hop) or a flip. mode is normal, drunk (the idle wander), fall (folding to the floor) or charging.
     var jy = 0, jv = 0, jumping = false, jumpT0 = 0, impulses = [], flipping = false, flightLen = 1, spinFlip = 0;
-    var mode = 'normal', drunkT0 = 0, fallT0 = 0, fallK = 0, wobble = 0, charge = 20, chargeTimer = 0;
+    var mode = 'normal', drunkT0 = 0, fallT0 = 0, fallK = 0, wobble = 0, charge = 0, chargeTimer = 0;
     // While wandering, the head and beam look at random products in turn; otherwise they look at the locked one.
     var wanderT = null, wanderNext = 0;
     function aimTarget() { return (mode === 'drunk' && wanderT) ? wanderT : T; }
@@ -429,7 +433,7 @@
         }, beamG);
         el('line', { x1: cam.x, y1: cam.y, x2: T.x, y2: T.y, stroke: '#8ff3ff', 'stroke-width': 1, 'stroke-dasharray': '4 5', opacity: .8 }, beamG);
       } else {
-        var len = Math.min(Math.hypot(T.x - cam.x, T.y - cam.y), 320);
+        var len = Math.min(Math.hypot(T.x - cam.x, T.y - cam.y), 440);
         var dir = rotV(sx * Math.sin(rad(head)), -Math.cos(rad(head)), pivot().spin);
         el('line', {
           x1: cam.x, y1: cam.y,
@@ -447,14 +451,35 @@
 
       if (mode === 'charging') {
         readout.textContent = charge >= 100 ? 'Fully charged' : 'Charging ' + Math.round(charge) + '%';
-        // a battery above the charging robot, filling as it charges
+        // a battery above the charging robot: empty and red at first, turning amber then green as it fills
         var bx = rx - 24, by = FLOOR - 74, bw = 48, bh = 16;
-        el('rect', { x: bx, y: by, width: bw, height: bh, rx: 4, fill: 'rgba(4,10,16,0.75)', stroke: '#8ff3ff', 'stroke-width': 1.2 }, lockG);
-        el('rect', { x: bx + bw, y: by + bh * 0.3, width: 3, height: bh * 0.4, fill: '#8ff3ff' }, lockG);
-        el('rect', { x: bx + 3, y: by + 3, width: Math.max(2, (bw - 6) * charge / 100), height: bh - 6, rx: 2, fill: '#8ff3ff', class: 'lock-ring' }, lockG);
+        var tint = 'hsl(' + Math.round(Math.max(0, charge - 20) * 1.6) + ',92%,58%)';
+        el('rect', { x: bx, y: by, width: bw, height: bh, rx: 4, fill: 'rgba(4,10,16,0.75)', stroke: tint, 'stroke-width': 1.4 }, lockG);
+        el('rect', { x: bx + bw, y: by + bh * 0.3, width: 3, height: bh * 0.4, fill: tint }, lockG);
+        el('rect', { x: bx + 3, y: by + 3, width: Math.max(3, (bw - 6) * charge / 100), height: bh - 6, rx: 1.5, fill: tint, class: 'lock-ring' }, lockG);
+        snore(toWorld(neck.x, neck.y), -sx);
       } else {
         readout.textContent = 'Camera ' + Math.round((FLOOR - camL.y) / SC) + ' cm';
       }
+    }
+
+    // The snore: z's set out like a Wi-Fi strength meter, fanning from the head and lighting one arc at a time.
+    // away is the side behind the head, so the fan stays clear of the beam.
+    function snore(from, away) {
+      var lit = Math.floor(performance.now() / 420) % 4;           // 0 is the dot alone, then one, two, three arcs
+      var ARCS = [{ r: 23, n: 2, size: 14 }, { r: 43, n: 3, size: 19 }, { r: 66, n: 4, size: 24 }];
+      var ox = from.x + away * 9, oy = from.y - 7;
+      el('circle', { cx: ox, cy: oy, r: 2, fill: '#cfe9ff' }, lockG);
+      ARCS.forEach(function (arc, k) {
+        for (var i = 0; i < arc.n; i++) {
+          var a = rad(5 + 80 * i / (arc.n - 1));                     // from straight up round toward the floor
+          var z = el('text', {
+            x: ox + away * arc.r * Math.sin(a), y: oy - arc.r * Math.cos(a), fill: '#cfe9ff', opacity: k < lit ? 1 : 0.14,
+            'font-family': mono, 'font-size': arc.size, 'font-weight': 700, 'text-anchor': 'middle', 'dominant-baseline': 'middle'
+          }, lockG);
+          z.textContent = 'z';
+        }
+      });
     }
 
     // Reach is judged where the robot is heading (rGoal), in the posture it is in.
@@ -509,12 +534,16 @@
           wanderT = SLOTS[Math.floor(Math.random() * SLOTS.length)];
           wanderNext = now + 700 + Math.random() * 700;
         }
-        if (now - drunkT0 >= DRUNK_MS) { mode = 'fall'; fallT0 = now; wanderT = null; posture = 'lay'; goal = POSES.lay; }
+        if (now - drunkT0 >= DRUNK_MS) {
+          mode = 'fall'; fallT0 = now; wanderT = null; posture = 'lay'; goal = POSES.lay;
+          index = SLEEP_SLOT; T = SLOTS[index];
+          refresh();
+        }
         moving = true;
       }
       if (mode === 'fall') {
         fallK = clamp((now - fallT0) / FALL_MS, 0, 1);
-        rGoal = rx;
+        rGoal = SLEEP_X;
         moving = true;
         if (fallK >= 1) { mode = 'charging'; startCharging(); }
       }
@@ -544,7 +573,7 @@
     function stopCharging() { clearInterval(chargeTimer); chargeTimer = 0; }
     function startCharging() {
       stopCharging();
-      charge = Math.max(charge, 20);
+      charge = 0;                                             // every sleep starts from an empty battery
       chargeTimer = setInterval(function () {
         charge = Math.min(100, charge + 1);
         if (charge >= 100) stopCharging();
