@@ -21,6 +21,7 @@ from seed_catalog import BUCKET, MIME, access_token  # noqa: E402
 
 # Ordered: the first product whose token appears in the file name wins.
 PRODUCT_RULES = [
+    ("coach-prompty", ["coach-prompty"]),
     ("echo-vue", ["echo-vue", "echo"]),
     ("platform-manager", ["platform-manager", "screens", "licen", "renewal", "ai-topology", "one-view",
                           "overview", "agent-", "app-activity", "pm-", "showcase", "film", "favicon"]),
@@ -37,7 +38,7 @@ PRODUCT_RULES = [
     ("worldsar", ["worldsar"]),
     ("web-designs", ["web-designs", "webdesigns"]),
     ("matte-hertz", ["matte"]),
-    ("company", ["illy-stats", "illy-robotic", "illy-shield", "illy-nav"]),
+    ("company", ["illy-stats", "illy-robotic", "illy-shield", "illy-nav", "robot-selector", "app-screen-services"]),
 ]
 
 
@@ -52,6 +53,8 @@ def classify(name):
             break
     if "multi-tenant" in base or "install-configure" in base or "install-discovery" in base or "who-it-is-for" in base:
         campaign = "Services infographics"
+    elif "app-screen-" in base:
+        campaign = "Product screens"
     elif "spotlight" in base:
         campaign = "Spotlight posts"
     elif "-post-" in base or "-link-" in base:

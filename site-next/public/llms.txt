@@ -13,6 +13,13 @@
 - [IRAI Academy](https://www.illyrobotic-ai.com/irai/): AI orchestration and AI-driven SDLC training.
 - [Human Equity White Paper](https://www.illyrobotic-ai.com/whitepaper/)
 
+- [Web design, logo and SEO marketing consulting](https://www.illyrobotic-ai.com/web-designs/): Websites, brand identity, online stores, SEO and interactive product showcases.
+- [Design gallery](https://www.illyrobotic-ai.com/gallery/): Videos and screenshots of sites and apps, including the robot product selector.
+- [Coach Prompty](https://www.illyrobotic-ai.com/coach-prompty/): Prompt engineering game and AI Engineer Leaderboard. https://coachprompty.web.app/
+- [AI Engineer Report Card: DeMarkus Wilson](https://www.illyrobotic-ai.com/AIREPORT/): Claude Code activity and shipped work.
+- [Business card](https://www.illyrobotic-ai.com/card/)
+- [Company on LinkedIn](https://www.linkedin.com/company/illy-robotic-instruments)
+
 ## Names
 Illy Robotic Instruments is also written Illy Robotics, Illy Robotic and IRAI. The founder's name is written DeMarkus Wilson and Demarkus Wilson.
 
