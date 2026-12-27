@@ -17,7 +17,7 @@
   var NS = 'http://www.w3.org/2000/svg';
   var SC = 2.3, FLOOR = 384;
   var R = 8, L = 38, TORSO = 40, NECK = 4, PHONE = 19;     // wheel radius, leg, torso, neck, phone (cm)
-  var DOCK = { back: -60, fwd: 130 };                        // head reach relative to the torso, degrees; + tilts toward the shelf
+  var DOCK = { back: -60, fwd: 180 };                        // head reach relative to the torso, degrees; + tilts toward the shelf
   var RANGE = 2000;                                          // the laser spans the whole corridor, so every product is in range
   var ROBOT_SCALE = 0.5;                                     // the robot is drawn at half its rig size, standing on the same floor
   var BODY_CY = 200;                                         // the rig's body centre, where it turns in a flip (rig px)
@@ -678,6 +678,7 @@
       if (POSES[p] === undefined || p === posture) return;
       posture = p;
       goal = POSES[p];
+      if (p === 'lay') { index = SLEEP_SLOT; T = SLOTS[index]; }   // lying down, he always takes up Platform Manager
       if (!quiet) walkToReach(p);
       walkTo(rGoal);
       refresh();
