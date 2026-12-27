@@ -1429,7 +1429,7 @@
     })();
   </script>
   <script>
-    /* Hold the Platform Manager logo for 40 seconds: the glass cracks as the strain builds, then the
+    /* Hold the Platform Manager logo for 20 seconds: the glass cracks as the strain builds, then the
        logo breaks loose, the page blows apart, the screen goes black and the page comes back with a warning. */
     (function () {
       const logo = document.querySelector('.gw-logo');
@@ -1437,7 +1437,7 @@
       const anchor = document.querySelector('.pm-badge');
       if (!logo || !glass || !anchor || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const NS = 'http://www.w3.org/2000/svg';
-      const SPEED = 1.5; // the hold, cracks and blast run at this multiple of their original pace
+      const SPEED = 3; // the hold, cracks and blast run at this multiple of their original pace
       const ms = (v) => v / SPEED;
       const HOLD_MS = ms(60000);
       const CRACK_COUNT = 14;
@@ -1682,7 +1682,7 @@
             const warn = document.createElement('div');
             warn.className = 'boom-warning';
             warn.setAttribute('role', 'status');
-            warn.innerHTML = '<span class="boom-icon" aria-hidden="true">&#9888;</span><span><strong>Failure notice:</strong> a fusion nuclear explosion was recorded here. The logo was held for 40 seconds and the page blew apart.</span>';
+            warn.innerHTML = '<span class="boom-icon" aria-hidden="true">&#9888;</span><span><strong>Failure notice:</strong> a fusion nuclear explosion was recorded here. The logo was held for 20 seconds and the page blew apart.</span>';
             anchor.insertAdjacentElement('afterend', warn);
             warn.animate([{ opacity: 0, transform: 'scale(0.92)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 500, delay: 700, fill: 'backwards' });
           }, 1800);
