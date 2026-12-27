@@ -467,14 +467,14 @@
     // away is the side behind the head, so the fan stays clear of the beam.
     function snore(from, away) {
       var lit = Math.floor(performance.now() / 420) % 4;           // 0 is the dot alone, then one, two, three arcs
-      var ARCS = [{ r: 23, n: 2, size: 14 }, { r: 43, n: 3, size: 19 }, { r: 66, n: 4, size: 24 }];
+      var ARCS = [{ r: 23, n: 2, size: 14, hue: 0 }, { r: 43, n: 3, size: 19, hue: 45 }, { r: 66, n: 4, size: 24, hue: 128 }];  // the battery's red, amber, green
       var ox = from.x + away * 9, oy = from.y - 7;
-      el('circle', { cx: ox, cy: oy, r: 2, fill: '#cfe9ff' }, lockG);
+      el('circle', { cx: ox, cy: oy, r: 2, fill: 'hsl(0,92%,58%)' }, lockG);
       ARCS.forEach(function (arc, k) {
         for (var i = 0; i < arc.n; i++) {
           var a = rad(5 + 80 * i / (arc.n - 1));                     // from straight up round toward the floor
           var z = el('text', {
-            x: ox + away * arc.r * Math.sin(a), y: oy - arc.r * Math.cos(a), fill: '#cfe9ff', opacity: k < lit ? 1 : 0.14,
+            x: ox + away * arc.r * Math.sin(a), y: oy - arc.r * Math.cos(a), fill: 'hsl(' + arc.hue + ',92%,58%)', opacity: k < lit ? 1 : 0.18,
             'font-family': mono, 'font-size': arc.size, 'font-weight': 700, 'text-anchor': 'middle', 'dominant-baseline': 'middle'
           }, lockG);
           z.textContent = 'z';
