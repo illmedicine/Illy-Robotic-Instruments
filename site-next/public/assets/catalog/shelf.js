@@ -5,8 +5,8 @@
  * each product on its own step. Its head locks the phone on a product, but only where the neck can tilt to,
  * from where the robot stands and in its current posture.
  *
- * The robot answers the pointer: moving the mouse across the stage walks it, and pointing up and down over its
- * body changes its posture. Touch drags do the same. Clicking a product locks the beam on it.
+ * The robot is controlled by pressing and holding on its body: dragging sideways walks it, and dragging up and
+ * down changes its posture. A finger works the same way. Clicking a product locks the beam on it.
  *
  * No dependencies. Pure geometry is exported for tests; the DOM is only touched in a browser.
  */
@@ -343,7 +343,7 @@
     var goal = POSES.stand, cur = Object.assign({}, POSES.stand);
     var head = aimAt(cur, rx, T).abs;
     var raf = 0;
-    var press = null, suppressClick = false, hoverX = null;
+    var press = null, suppressClick = false;
 
     // Life. jy is the robot's height in the air (world px) and jv its speed. A jump can carry a second impulse
     // (a double hop) or a flip. mode is normal, drunk (the idle wander), fall (folding to the floor) or charging.
@@ -549,12 +549,12 @@
       }
       for (var k in goal) {
         var dv = goal[k] - cur[k];
-        if (Math.abs(dv) > 0.05) { cur[k] += dv * 0.12; moving = true; } else cur[k] = goal[k];
+        if (Math.abs(dv) > 0.05) { cur[k] += dv * (press ? 0.4 : 0.12); moving = true; } else cur[k] = goal[k];
       }
       // walk: ease toward the goal at a capped speed, with the wheels turning
       var dw = rGoal - rx;
       if (Math.abs(dw) > 0.2) {
-        var step = clamp(dw * 0.12, -7, 7);
+        var step = press ? dw : clamp(dw * 0.12, -7, 7);      // held: right under the pointer
         rx += step;
         roll += step / (R * SC) * 180 / Math.PI;
         moving = true;
@@ -562,9 +562,9 @@
       // turn: ease the facing toward the target's side
       var aimT = aimTarget();
       var fg = facingOf(aimT);
-      if (Math.abs(fg - sx) > 0.01) { sx += (fg - sx) * 0.12; moving = true; } else sx = fg;
+      if (Math.abs(fg - sx) > 0.01) { sx += (fg - sx) * (press ? 0.4 : 0.12); moving = true; } else sx = fg;
       var hd = aimAt(cur, rx, aimT).abs;
-      if (Math.abs(hd - head) > 0.05) { head += (hd - head) * 0.2; moving = true; } else head = hd;
+      if (Math.abs(hd - head) > 0.05) { head += (hd - head) * (press ? 0.6 : 0.2); moving = true; } else head = hd;
       paint();
       if (moving) raf = requestAnimationFrame(tick); else lastNow = null;
     }
@@ -600,7 +600,7 @@
     }
     // Five seconds with no activity and the robot starts to wander.
     function checkIdle() {
-      if (reduce || mode !== 'normal' || jumping) return;
+      if (reduce || mode !== 'normal' || jumping || press) return;
       if (performance.now() - lastActive < IDLE_MS) return;
       mode = 'drunk'; drunkT0 = performance.now();
       posture = 'stand'; goal = POSES.stand;
@@ -694,60 +694,54 @@
       var r = svg.getBoundingClientRect();
       return { x: VIEW_X0 + (e.clientX - r.left) / r.width * VIEW_W, y: (e.clientY - r.top) / r.height * VIEW_H };
     }
-    function inBody(w) { return Math.abs(w.x - rx) <= 45; }
+    function inBody(w) { return Math.abs(w.x - rx) <= (posture === 'lay' ? 65 : 45) && w.y >= 150 && w.y <= FLOOR + 12; }
 
-    // Mouse hover: the robot follows the pointer's sideways movement, and the pointer over the body sets posture.
-    stage.addEventListener('pointermove', function (e) {
-      if (press && press.dragging) return;                    // a drag is handled below
-      if (e.pointerType !== 'mouse') return;
-      var w = worldAt(e);
-      if (hoverX !== null) {
-        var dxw = (e.clientX - hoverX) / svg.getBoundingClientRect().width * VIEW_W;
-        if (Math.abs(dxw) >= 0.5) { walkTo(rGoal + dxw); refresh(); kick(); }
-      }
-      hoverX = e.clientX;
-      if (inBody(w)) setPosture(postureAtY(w.y), true);
-    });
-    stage.addEventListener('pointerleave', function () { hoverX = null; });
-
-    // Press and drag, with a mouse or a finger. A press on the body that moves mostly up or down changes the
-    // posture; a sideways drag walks. A small move still counts as a click on a product.
+    // Control is press-and-hold on the robot's body (left button or a finger). While held he follows the pointer
+    // one to one: sideways walks him, up and down changes his posture. Moving the pointer alone does nothing.
     stage.addEventListener('pointerdown', function (e) {
       if (e.button !== undefined && e.button !== 0) return;
       var w = worldAt(e);
       var onDrone = !!(e.target && e.target.classList && e.target.classList.contains('drone-hit'));
-      press = { id: e.pointerId, x: e.clientX, y: e.clientY, body: !onDrone && inBody(w) && w.y >= 150, dragging: false, vertical: false };
+      if (onDrone || !inBody(w)) return;
+      e.preventDefault();                                      // no text selection or native image drag
+      stage.focus({ preventScroll: true });
+      press = { id: e.pointerId, x: e.clientX, y: e.clientY, grip: rx - w.x, dragging: false, posing: false };
+      rGoal = rx;                                              // a walk in progress stops the moment he is grabbed
+      if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId);
+      stage.classList.add('walking');
+      stage.style.cursor = 'grabbing';
     });
     stage.addEventListener('pointermove', function (e) {
-      if (!press || press.id !== e.pointerId) return;
+      var w = worldAt(e);
+      if (!press) {                                            // only the cursor shows that he can be picked up
+        stage.style.cursor = inBody(w) ? 'grab' : '';
+        return;
+      }
+      if (press.id !== e.pointerId) return;
+      if (e.pointerType === 'mouse' && !(e.buttons & 1)) { endPress(e); return; }
       var dxc = e.clientX - press.x, dyc = e.clientY - press.y;
       if (!press.dragging) {
-        if (Math.abs(dxc) < 6 && Math.abs(dyc) < 6) return;
+        if (Math.abs(dxc) < 3 && Math.abs(dyc) < 3) return;    // still a click
         press.dragging = true;
-        press.vertical = press.body && Math.abs(dyc) > Math.abs(dxc) * 1.2;
-        stage.setPointerCapture(e.pointerId);
-        stage.classList.add('walking');
       }
-      if (press.vertical) {
-        var w = worldAt(e);
-        setPosture(postureAtY(w.y), true);
-      } else {
-        var vb = dxc / svg.getBoundingClientRect().width * VIEW_W;
-        walkTo(rGoal + vb);
-        refresh();
-        kick();
-      }
-      press.x = e.clientX; press.y = e.clientY;
+      if (!press.posing && Math.abs(dyc) >= 12) press.posing = true;   // a sideways drag keeps his posture
+      if (press.posing) setPosture(postureAtY(w.y), true);
+      walkTo(w.x + press.grip);
+      refresh();
+      kick();
     });
+    // While a finger holds him, the page stays still so he can be dragged up and down.
+    stage.addEventListener('touchmove', function (e) { if (press && e.cancelable) e.preventDefault(); }, { passive: false });
     function endPress(e) {
       if (!press || press.id !== e.pointerId) return;
-      var tapped = !press.dragging && press.body;
+      var tapped = !press.dragging;
       if (press.dragging) {
         suppressClick = true;
         setTimeout(function () { suppressClick = false; }, 0);
       }
       press = null;
       stage.classList.remove('walking');
+      stage.style.cursor = '';
       if (tapped) robotClick();
     }
     // Release anywhere, not only over the stage, so a press can never stick.
