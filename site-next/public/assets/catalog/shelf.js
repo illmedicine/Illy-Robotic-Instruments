@@ -457,7 +457,7 @@
         el('rect', { x: bx, y: by, width: bw, height: bh, rx: 4, fill: 'rgba(4,10,16,0.75)', stroke: tint, 'stroke-width': 1.4 }, lockG);
         el('rect', { x: bx + bw, y: by + bh * 0.3, width: 3, height: bh * 0.4, fill: tint }, lockG);
         el('rect', { x: bx + 3, y: by + 3, width: Math.max(3, (bw - 6) * charge / 100), height: bh - 6, rx: 1.5, fill: tint, class: 'lock-ring' }, lockG);
-        snore(toWorld(neck.x, neck.y), -sx);
+        if (charge < 100) snore(toWorld(neck.x, neck.y), -sx);   // a full battery ends the snoring until the next fall
       } else {
         readout.textContent = 'Camera ' + Math.round((FLOOR - camL.y) / SC) + ' cm';
       }
