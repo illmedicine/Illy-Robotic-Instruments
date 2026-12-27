@@ -190,7 +190,7 @@
     var beamG = el('g', {});
     var robotG = el('g', {});
     var lockG = el('g', {});
-    var farArm = el('g', { opacity: .38 }, robotG), farLeg = el('g', { opacity: .38 }, robotG);
+    var farArm = el('g', { opacity: .42 }, robotG), farLeg = el('g', { opacity: .62 }, robotG);
     var legG = el('g', {}, robotG), torsoG = el('g', {}, robotG), armG = el('g', {}, robotG), headG = el('g', {}, robotG);
 
     // Floor and ticks across the whole corridor.
@@ -395,6 +395,7 @@
     }
 
     function paint() {
+      if (running) return;
       // The rig is drawn half size, standing on the floor at rx, turned by sx (the facing), with its jump and spin.
       // Below, T is the target the head is looking at: the locked product, or a wander target.
       var T = aimTarget();
@@ -402,7 +403,17 @@
       robotG.setAttribute('transform', 'translate(' + rx + ' ' + pv.base + ') rotate(' + pv.spin + ') scale(' + (sx * ROBOT_SCALE) + ' ' + ROBOT_SCALE + ') translate(0 ' + (-pv.cy) + ')');
       [beamG, lockG, farArm, farLeg, legG, torsoG, armG, headG].forEach(function (g) { g.replaceChildren(); });
 
-      var f = skeleton(cur, 0), fx = skeleton(cur, 9);
+      var f = skeleton(cur, 0), fx = skeleton(cur, 14);
+      // In the air the legs split, one wheel forward and one back, knees solved from the hip.
+      if (jumping && window.IllyParkour) {
+        var open = Math.sin(Math.PI * clamp((performance.now() - jumpT0) / 1000 / (2 * Math.sqrt(2 * GRAV * JUMP_H) / GRAV), 0, 1));
+        [[f, 1], [fx, -1]].forEach(function (leg) {
+          var k = leg[0], wheelAt = [k.W.x + leg[1] * 52 * open, k.W.y - 16 * open];
+          var j = window.IllyParkour.joint2([k.hip.x, k.hip.y], wheelAt, L * SC, L * SC, 1);
+          k.knee = { x: j.mid[0], y: j.mid[1] };
+          k.W = { x: j.end[0], y: j.end[1] };
+        });
+      }
       [[farLeg, fx], [legG, f]].forEach(function (pair) {
         var g = pair[0], k = pair[1];
         wheel(g, k.W.x, k.W.y);
@@ -518,6 +529,7 @@
 
     function tick(now) {
       raf = 0;
+      if (running) return;
       var dt = lastNow === null ? 0.016 : Math.min(0.05, (now - lastNow) / 1000);
       lastNow = now;
       var moving = false;
@@ -615,7 +627,7 @@
     }
     // Five seconds with no activity and the robot starts to wander.
     function checkIdle() {
-      if (reduce || mode !== 'normal' || jumping || press) return;
+      if (reduce || mode !== 'normal' || jumping || press || running) return;
       if (performance.now() - lastActive < IDLE_MS) return;
       mode = 'drunk'; drunkT0 = performance.now();
       posture = 'stand'; goal = POSES.stand;
@@ -667,6 +679,7 @@
     }
 
     function lock(i) {
+      stopCourse();
       index = (i + PRODUCTS.length) % PRODUCTS.length;
       T = SLOTS[index];
       walkToReach(posture);
@@ -689,6 +702,53 @@
       refresh();
       kick();
     }
+
+    // Parkour: right-click the robot and the shelf becomes an obstacle course. Desktop web browsers only: not on
+    // touch devices, and not inside the installed app.
+    var webOnly = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+      !window.matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen), (display-mode: window-controls-overlay)').matches &&
+      !/^android-app:/.test(document.referrer);
+    var course = null, running = false, courseRaf = 0;
+    function courseFrame(now) {
+      if (!running) return;
+      var move = course.step(now);
+      if (readout.textContent !== move) readout.textContent = move;
+      courseRaf = requestAnimationFrame(courseFrame);
+    }
+    function shelfVisible(on) {
+      [staticG, beamG, robotG, lockG, droneG].forEach(function (g) { g.style.display = on ? '' : 'none'; });
+    }
+    function startCourse() {
+      if (running || !webOnly || !window.IllyParkour) return;
+      markActive();
+      course = course || window.IllyParkour.create(svg, PRODUCTS);
+      running = true;
+      press = null;
+      jumping = false; jy = 0; spinFlip = 0; impulses = []; flipping = false;
+      cancelAnimationFrame(raf); raf = 0; lastNow = null;
+      shelfVisible(false);
+      stage.style.cursor = '';
+      tagEl.textContent = 'Parkour · right-click or Esc to exit';
+      tagEl.style.color = '';
+      course.start(performance.now());
+      courseRaf = requestAnimationFrame(courseFrame);
+    }
+    function stopCourse() {
+      if (!running) return;
+      running = false;
+      cancelAnimationFrame(courseRaf);
+      course.stop();
+      shelfVisible(true);
+      lastActive = performance.now();
+      refresh();
+      kick();
+    }
+    stage.addEventListener('contextmenu', function (e) {
+      if (!webOnly) return;
+      if (running) { e.preventDefault(); stopCourse(); }
+      else if (inBody(worldAt(e))) { e.preventDefault(); startCourse(); }
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') stopCourse(); });
 
     // Chips: each product with its mini logo.
     PRODUCTS.forEach(function (p, i) {
@@ -715,7 +775,7 @@
     // Control is press-and-hold on the robot's body (left button or a finger). While held he follows the pointer
     // one to one: sideways walks him, up and down changes his posture. Moving the pointer alone does nothing.
     stage.addEventListener('pointerdown', function (e) {
-      if (e.button !== undefined && e.button !== 0) return;
+      if (running || (e.button !== undefined && e.button !== 0)) return;
       var w = worldAt(e);
       var onDrone = !!(e.target && e.target.classList && e.target.classList.contains('drone-hit'));
       if (onDrone || !inBody(w)) return;
@@ -729,6 +789,7 @@
     });
     stage.addEventListener('pointermove', function (e) {
       var w = worldAt(e);
+      if (running) return;
       if (!press) {                                            // only the cursor shows that he can be picked up
         stage.style.cursor = inBody(w) ? 'grab' : '';
         return;
@@ -777,6 +838,7 @@
     // Keyboard: Tab cycles products; arrows move between neighbours; Shift+arrows walk; 1 to 4 set the posture.
     stage.addEventListener('keydown', function (e) {
       var k = e.key;
+      if (running) return;
       if (k === 'Tab') {
         var next = e.shiftKey ? index - 1 : index + 1;
         if (next >= 0 && next < PRODUCTS.length) { e.preventDefault(); lock(next); }
