@@ -511,7 +511,7 @@
     function refresh() {
       var P = PRODUCTS[index];
       var here = reachFrom(posture);
-      status.textContent = P.name + (here.reach ? ': in reach from ' : here.far ? ': too far from ' : ': out of reach from ') + LABEL[posture].toLowerCase() + '.';
+      if (!running) status.textContent = P.name + (here.reach ? ': in reach from ' : here.far ? ': too far from ' : ': out of reach from ') + LABEL[posture].toLowerCase() + '.';
 
       nameEl.textContent = P.name;
       catEl.textContent = P.cat;
@@ -708,11 +708,30 @@
     var webOnly = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
       !window.matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen), (display-mode: window-controls-overlay)').matches &&
       !/^android-app:/.test(document.referrer);
-    var course = null, running = false, courseRaf = 0;
+    var course = null, running = false, courseRaf = 0, courseApp = -1, heldIndex = 0;
+    // The HUD: the app's name, category and description, floating in the course's open air.
+    var hud = document.createElement('div');
+    hud.className = 'stage-hud';
+    hud.hidden = true;
+    hud.setAttribute('aria-hidden', 'true');
+    var hudLines = ['hud-name', 'hud-cat', 'hud-text'].map(function (c) {
+      var line = document.createElement('p'); line.className = c; hud.appendChild(line); return line;
+    });
+    stage.appendChild(hud);
+    // Light up the app he is passing: its chip, its card and the HUD.
+    function showApp(i) {
+      courseApp = index = i;
+      var P = PRODUCTS[i];
+      refresh();
+      hudLines[0].textContent = P.name;
+      hudLines[1].textContent = P.cat;
+      hudLines[2].textContent = P.blurb;
+    }
     function courseFrame(now) {
       if (!running) return;
-      var move = course.step(now);
-      if (readout.textContent !== move) readout.textContent = move;
+      var at = course.step(now);
+      if (readout.textContent !== at.move) readout.textContent = at.move;
+      if (at.app !== courseApp) showApp(at.app);
       courseRaf = requestAnimationFrame(courseFrame);
     }
     function shelfVisible(on) {
@@ -723,6 +742,8 @@
       markActive();
       course = course || window.IllyParkour.create(svg, PRODUCTS);
       running = true;
+      heldIndex = index; courseApp = -1;
+      hud.hidden = false;
       press = null;
       jumping = false; jy = 0; spinFlip = 0; impulses = []; flipping = false;
       cancelAnimationFrame(raf); raf = 0; lastNow = null;
@@ -738,6 +759,8 @@
       running = false;
       cancelAnimationFrame(courseRaf);
       course.stop();
+      hud.hidden = true;
+      index = heldIndex;
       shelfVisible(true);
       lastActive = performance.now();
       refresh();

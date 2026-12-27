@@ -104,6 +104,16 @@
   ];
   var TOTAL = MOVES.reduce(function (a, k) { return a + k.t; }, 0);
 
+  // Which app the run is at, by time: [seconds into the run, product index], in the order he passes their logos.
+  var APPS = [[0, 0], [1.05, 1], [1.65, 2], [2.3, 9], [2.85, 3], [3.4, 10], [3.9, 4], [4.45, 5], [4.95, 11], [5.4, 13], [6.6, 6],
+    [8.2, 12], [9.05, 7], [9.6, 8], [10.3, 14]];
+  var PACE = 0.55;                                             // playback speed, slow enough to read each app
+  function appAt(s) {
+    var app = APPS[0][1];
+    for (var i = 0; i < APPS.length && APPS[i][0] <= s; i++) app = APPS[i][1];
+    return app;
+  }
+
   function mix(a, b, u) { return a + (b - a) * u; }
   function mixP(a, b, u, lift) { return [mix(a[0], b[0], u), mix(a[1], b[1], u) - lift]; }
 
@@ -224,17 +234,17 @@
       layer: layer,
       start: function (now) { startT = now; layer.removeAttribute('display'); draw(0); },
       stop: function () { layer.setAttribute('display', 'none'); bot.replaceChildren(); },
-      // Draws the frame for now and returns the name of the move; the run repeats until it is stopped.
+      // Draws the frame for now and returns the move and the app he is at; the run repeats until it is stopped.
       step: function (now) {
-        var s = Math.max(0, (now - startT) / 1000) % (TOTAL + 0.6);
+        var s = (Math.max(0, (now - startT) / 1000) * PACE) % (TOTAL + 0.6);
         course.setAttribute('opacity', Math.min(1, (now - startT) / 450));
-        return draw(Math.min(s, TOTAL)).move;
+        return { move: draw(Math.min(s, TOTAL)).move, app: appAt(s) };
       },
       seek: function (s) { course.setAttribute('opacity', 1); return draw(s).move; }
     };
   }
 
-  var api = { create: create, poseAt: poseAt, solve: solve, joint2: joint2, MOVES: MOVES, TOTAL: TOTAL };
+  var api = { APPS: APPS, appAt: appAt, create: create, poseAt: poseAt, solve: solve, joint2: joint2, MOVES: MOVES, TOTAL: TOTAL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.IllyParkour = api;
 })(this);

@@ -309,6 +309,16 @@
       font: 500 0.66rem/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0.16em; text-transform: uppercase; color: #8a97a6;
     }
     .stage-tag { left: 18px; }
+    /* parkour HUD: the same lettering as the stage tag, with no panel or border */
+    .stage-hud {
+      position: absolute; left: 12%; top: 26%; width: 52%; z-index: 1; pointer-events: none; text-align: center;
+      font: 500 0.66rem/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0.16em; text-transform: uppercase;
+      color: #c4d2e0; text-shadow: 0 1px 4px #000, 0 0 10px rgba(0,0,0,0.85);
+    }
+    .stage-hud[hidden] { display: none; }
+    .stage-hud p { margin: 0 0 2px; font: inherit; color: inherit; }
+    .stage-hud .hud-name { color: #8ff3ff; font-weight: 700; }
+    .stage-hud .hud-cat { color: #8a97a6; }
     .stage-read { right: 18px; color: #8ff3ff; }
     .stage .plate { fill: rgba(143,243,255,0.05); stroke: rgba(143,243,255,0.16); }
     .stage .slot { cursor: pointer; }
@@ -1739,8 +1749,8 @@
       });
     })();
   </script>
-  <script src="assets/catalog/parkour.js?v=1" defer></script>
-  <script src="assets/catalog/shelf.js?v=8" defer></script>
+  <script src="assets/catalog/parkour.js?v=2" defer></script>
+  <script src="assets/catalog/shelf.js?v=9" defer></script>
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {});
   </script>
