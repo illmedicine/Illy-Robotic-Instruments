@@ -251,7 +251,7 @@ export const PRODUCTS = [
     id: "d365-sales-ent", name: "Dynamics 365 Sales Enterprise", family: "Dynamics 365", persona: "power",
     aliases: ["d365 sales", "dynamics sales"], skuPartNumbers: ["DYN365_ENTERPRISE_SALES"],
     summary: "CRM sales application with AI-assisted selling.",
-    includes: ["Sales automation", "Forecasting"], listPriceUsd: 95,
+    includes: ["Sales automation", "Forecasting"], listPriceUsd: 105, // Microsoft list price, Dynamics 365 Sales pricing page (USD, paid yearly)
     overlaps: [], includesProducts: [],
     commonWaste: ["Full licences for light users who qualify for Team Member"],
     negotiation: ["Use Team Member/attach licences for occasional users"], healthcare: "",

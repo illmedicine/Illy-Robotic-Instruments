@@ -5,6 +5,7 @@ import * as people from "./pages/people.js";
 import * as gov from "./pages/governance.js";
 import * as build from "./pages/build.js";
 import * as savings from "./pages/savings.js";
+import * as licenseestate from "./pages/licenseestate.js";
 import * as dlp from "./pages/dlp.js";
 import * as remediation from "./pages/remediation.js";
 import * as imports from "./pages/imports.js";
@@ -126,7 +127,7 @@ export const PAGES = [
 
   { product: "Contracts Management", section: "Contracts", id: "contractregister", label: "Vendors & contracts", icon: "app", render: contractregister.render },
   { id: "contractagent", label: "Contract Renewal Agent", icon: "flow", render: assistant.page("contracts") },
-  { section: "Microsoft Renewal", id: "msrenewal", label: "Microsoft Renewal", icon: "license", href: "/renewal/", render: () => { location.assign("/renewal/"); return h("div", { class: "loading", text: "Opening Microsoft Renewal..." }); } },
+  { section: "Microsoft Renewal", id: "msrenewal", label: "License estate", icon: "license", render: licenseestate.render },
   { id: "triage", label: "Validate renewal decisions", icon: "shield", render: imports.triage },
   // These pages were removed from Contracts Management; their old addresses go to the page that replaced them. Contract review is now a tab of Vendors & contracts.
   { hidden: true, id: "contracts", redirect: "contractregister/review", label: "Contract review", icon: "copy" },
