@@ -38,7 +38,11 @@ async function loadMine(product, ctx) {
     const s = (v.sections || []).find((x) => x.id === section);
     return { items: (s?.rows || []).slice(0, 60).map((r) => ({ key: `${r.kind || ""}|${r.object}|${r.workspace || ""}`, name: r.object, kind: r.kind || "", sub: [r.kind, r.workspace, r.last ? `last ${String(r.last).slice(0, 10)}` : ""].filter(Boolean).join(", ") })),
       note: s ? "What the activity logs show you worked in recently." : "No activity of yours was found for this product yet." };
-  } catch (e) { return { items: [], error: e.message }; }
+  } catch (e) {
+    // No activity read for this person and product is not an error: the page says so.
+    if (e.status === 404) return { items: [], note: "No activity of yours was found for this product yet." };
+    return { items: [], error: e.message };
+  }
 }
 
 const flowItem = (f) => ({ key: `${f.env}|${f.id}`, name: f.name, kind: "flow", env: f.env, flow: f.id,

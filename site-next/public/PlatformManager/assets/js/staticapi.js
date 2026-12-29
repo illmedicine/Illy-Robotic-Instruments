@@ -30,16 +30,16 @@ export function installReplay(snap, tenants = {}) {
         const plain = bare + (q.toString() ? `?${q}` : "");
         const t = await tenantSnap(tenant);
         if (t && plain in t.get) return json(200, t.get[plain]);
-        return json(404, { error: `That was not part of the ${tenant} snapshot.` });
+        return json(404, { error: "No data for this view." });
       }
       if (path in snap.get) return json(200, snap.get[path]);
-      return json(404, { error: "That was not part of this snapshot: it holds what the pages loaded when it was exported." });
+      return json(404, { error: "No data for this view." });
     }
     const hits = snap.post[path.split("?")[0]];
     if (hits?.length) {
       const body = String(init.body || "");
       return json(200, (hits.find((x) => x.body === body) || hits[hits.length - 1]).resp);
     }
-    return json(503, { error: "This needs the live Platform Manager server (it is not available in a snapshot)." });
+    return json(503, { error: "This needs the live Platform Manager server." });
   };
 }
