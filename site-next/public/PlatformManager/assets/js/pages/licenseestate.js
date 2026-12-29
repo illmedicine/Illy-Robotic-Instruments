@@ -240,7 +240,7 @@ export async function render(ctx) {
   const { totals, rows, eventRows, stepRows, holders, e5Services } = analyse(data.holders, Date.now(), data.dynamicsWindow);
   const tenantsShown = scope() === "both" ? "ACME CORP and Illy" : scope() === "acme" ? "ACME CORP" : "Illy Robotic Instruments";
 
-  root.append(h("div", { class: "banner info" }, `Showing ${tenantsShown}: ${fmt.n(holders)} licence holders. Prices are Microsoft's published commercial list prices in USD per user per month, paid yearly, not your negotiated rates. The Workspace rate card is not applied here.`));
+  root.append(h("div", { class: "banner info" }, `Showing ${tenantsShown}: ${fmt.n(holders)} licence holders. Prices are Microsoft's published commercial list prices in USD per user per month, paid yearly, not your negotiated rates. The Workspace rate card is not applied here.${scope() !== "illy" ? " ACME CORP's seats here are its 36 named people; its tenant has 8,000 users." : ""}`));
 
   root.append(h("div", { class: "card hero" }, h("div", { class: "row" },
     kpi("Annual cost at Microsoft list", money(totals.listSpend), "priced seats, USD, paid yearly"),
