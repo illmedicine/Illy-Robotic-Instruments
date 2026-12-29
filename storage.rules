@@ -10,6 +10,13 @@ service firebase.storage {
           && request.auth.token.email == 'dwilson@illyrobotic-ai.com';
     }
 
+    // Platform Manager sample data: two generated companies (fake people, licences and usage). Read by anyone so the app
+    // loads it quickly; only the owner can change it.
+    match /samples/{allPaths=**} {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+
     // Marketing catalog: logos, product shots, collateral, campaign assets.
     // Images and PDFs only, 25 MiB cap per file.
     match /marketing/{allPaths=**} {
