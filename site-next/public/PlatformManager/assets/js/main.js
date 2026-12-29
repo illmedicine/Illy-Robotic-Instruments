@@ -10,6 +10,7 @@ import { hashNow, go, onRoute, replaceRoute, redraw } from "./route.js";
 import { mountTenantSwitch } from "./tenantswitch.js";
 import { scope, onScope, TENANT_IDS } from "./tenants.js";
 import { illyCredit } from "./credit.js";
+import { STORE_URL, STORE_NAME, PARTNER_NOTE } from "./listing.js";
 
 // Every module above loaded: tell the boot watchdog (assets/js/boot-check.js) the app can start.
 window.__ppmReady = true;
@@ -231,10 +232,11 @@ async function show() {
 
 // The last thing on every screen: where people read how sign-in works and what is recorded.
 function siteFoot() {
-  // The privacy link, then the maker's credit that goes back to the Illy homepage.
+  // The privacy link and the maker's credit (back to the Illy homepage), then the Store listing.
   return h("footer", { class: "sitefoot" },
     h("div", {}, h("a", { href: "#privacy", text: "Privacy & security" }), " · ", illyCredit()),
-    h("span", { class: "muted", text: "How you sign in, what is recorded about you, and the controls around it" }));
+    h("span", { class: "muted", text: "How you sign in, what is recorded about you, and the controls around it" }),
+    h("div", {}, h("a", { href: STORE_URL, target: "_blank", rel: "noopener", text: `${STORE_NAME} is featured on Microsoft Store` }), " · ", PARTNER_NOTE));
 }
 
 function tenantNote(text) {
