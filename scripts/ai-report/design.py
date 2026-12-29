@@ -194,7 +194,7 @@ rows = ''.join(f'<div class="score-row"><b>{a}</b><span>{n} / {m}</span><div cla
                for a, n, m, why in CARD)
 card = (f'<section class="reportcard"><div class="dial" style="--p:{total}" role="img" aria-label="Score {total} out of 100"><div><b>{total}</b><span>out of 100</span></div></div>'
         f'<div><h2>AI Engineer Report Card</h2><p><strong>Fast, inventive builder who ships to real stores; testing, prompt precision and user traction are the main gaps.</strong></p>'
-        '<p>Assessed by Claude (AI) on Dec 26, 2026 from usage records, repository contents, store listings and live sites. Updated Dec 29, 2026 for SAFe training records: experience rose from 16 to 17 and the overall score from 78 to 79. It is a judgement on the rubric below, '
+        '<p>Assessed by Claude (AI) on Dec 26, 2026 from usage records, repository contents, store listings and live sites. @@UPDATE@@ It is a judgement on the rubric below, '
         'not a test, a ranking or an Anthropic certification. Code was not reviewed line by line. '
         f'Overall score = 80% of the ten building-with-AI areas ({build} out of 100) plus up to 20 points for experience. '
         f'Usage figures and releases below sync automatically (last {datetime.datetime.now():%b %d, %Y %H:%M}); the score keeps its assessment date.</p>'
@@ -257,5 +257,7 @@ assert n == 1
 s, n = re.subn(r'"name": "Claude AI Report Card[^"]*"', lambda _: '"name": ' + json.dumps(title), s, count=1)
 assert n == 1
 s, n = re.subn(r'"description": "Claude AI report card for DeMarkus Wilson: [^"]*"', lambda _: '"description": ' + json.dumps(desc), s, count=1)
+assert n == 1
+s, n = re.subn('@@UPDATE@@', lambda _: html.escape(f'Updated {today:%b %d, %Y}. {changes}'), s)
 assert n == 1
 open(p, 'w', encoding='utf-8').write(s)
