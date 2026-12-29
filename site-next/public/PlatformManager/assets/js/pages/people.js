@@ -7,6 +7,7 @@ import { latestPanel } from "./latest.js";
 import { peopleTable } from "./peopleusage.js";
 import { productSearch } from "./personuse.js";
 import { fabricCapacities } from "./fabriccapacity.js";
+import { tenantBadge } from "../tenants.js";
 
 export async function licensing(ctx) {
   const lic = await api.data("licensing");
@@ -15,7 +16,7 @@ export async function licensing(ctx) {
   if (!lic.signInActivity) root.append(h("div", { class: "banner info" }, "Last sign-in is unavailable: grant AuditLog.Read.All (and Entra ID P1) to flag inactive licence holders."));
   root.append(h("div", { class: "grid g-3" }, lic.skus.map((s) => {
     const pct = s.purchased ? Math.min(100, (s.assigned / s.purchased) * 100) : 0;
-    return h("div", { class: "card" }, h("h3", {}, icon("license"), s.sku), h("div", { class: "muted", text: s.plans.join(", ") }),
+    return h("div", { class: "card" }, h("h3", {}, icon("license"), s.tenant ? tenantBadge(s.tenant) : null, s.sku), h("div", { class: "muted", text: s.plans.join(", ") }),
       h("div", { class: "skuline" }, h("div", { class: "top" }, h("span", { text: `${fmt.n(s.assigned)} assigned` }), h("span", { text: `${fmt.n(s.purchased)} purchased` })),
         h("div", { class: "progress" }, h("div", { class: pct > 90 ? "hot" : "", style: { width: pct + "%" } }))));
   })));
@@ -23,10 +24,11 @@ export async function licensing(ctx) {
     dataTable({
       rows: lic.users, csvName: "licensed-users", initialSort: "lastSignIn",
       searchText: (r) => [r.name, r.upn, r.dept, r.manager, r.skus.join(" "), r.plans.join(" ")].join(" "),
-      filters: [{ key: "tier", label: "Tier" }, { key: "dept", label: "Department" },
+      filters: [{ key: "tenant", label: "Tenant", values: ["acme", "illy"] }, { key: "tier", label: "Tier" }, { key: "dept", label: "Department" },
         { key: "inactive", label: "Activity", get: (r) => (r.inactive ? "Inactive" : "Active"), values: ["Active", "Inactive"] },
         { key: "enabled", label: "Account", get: (r) => (r.enabled ? "Enabled" : "Disabled"), values: ["Enabled", "Disabled"] }],
       columns: [
+        { key: "tenant", label: "Tenant", sort: (r) => r.tenant || "", render: (r) => (r.tenant ? tenantBadge(r.tenant) : h("span", { class: "muted", text: "-" })), csv: (r) => r.tenant || "" },
         { key: "name", label: "Name" }, { key: "upn", label: "User" }, { key: "dept", label: "Department" }, { key: "manager", label: "Reports to" },
         { key: "tier", label: "Tier", render: (r) => pill(r.tier, r.tier.startsWith("Premium") ? "warn" : r.tier.startsWith("Free") ? "info" : "") },
         { key: "flow", label: "Flow", render: (r) => (r.flow ? "Yes" : "-"), csv: (r) => (r.flow ? "Yes" : "No") },

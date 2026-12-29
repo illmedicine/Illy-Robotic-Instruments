@@ -1,0 +1,79 @@
+/* Tenant switch (top bar) and tenant badges. Website-only styles for the multi-tenant demo. */
+
+/* The connect page lists every tenant, so the switch is hidden there (its space stays, so the bar does not jump). */
+.no-tenant-switch .tenant-switch { visibility: hidden; }
+
+.tsw { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+.tsw-track {
+  position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(330px, 42vw); height: 34px; padding: 3px; border-radius: 999px; box-sizing: border-box;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .28), rgba(0, 0, 0, .14));
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .10), 0 1px 0 rgba(255, 255, 255, .12);
+  cursor: pointer; user-select: none; touch-action: none;
+}
+
+/* The raised thumb: it glides between the three slots (its position is set inline by tenantswitch.js). */
+.tsw-thumb {
+  position: absolute; top: 3px; bottom: 3px; left: 3px;
+  width: calc((100% - 6px) / 3); border-radius: 999px; box-sizing: border-box;
+  background: linear-gradient(180deg, #ffffff 0%, #eef3f8 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .35), 0 1px 0 #fff inset, 0 -1px 0 rgba(0, 0, 0, .08) inset;
+  transition: transform .34s cubic-bezier(.2, .9, .25, 1.15);
+}
+
+.tsw-slot {
+  position: relative; z-index: 1; display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 650; letter-spacing: .01em; white-space: nowrap;
+  color: rgba(255, 255, 255, .78); transition: color .2s ease, transform .15s ease; outline: none;
+}
+.tsw-slot:hover { color: #fff; }
+.tsw-slot[aria-checked="true"] { color: #1a2d44; }
+.tsw-track:focus-visible { box-shadow: 0 0 0 3px rgba(255, 255, 255, .55); }
+
+/* Each scope tints the track a little, so the bar itself says which tenants are showing. */
+.tsw-track[data-scope="acme"] .tsw-thumb { background: linear-gradient(180deg, #fff 0%, #dfeaf7 100%); }
+.tsw-track[data-scope="illy"] .tsw-thumb { background: linear-gradient(180deg, #fff 0%, #f6e7d6 100%); }
+
+.tsw-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+@media (max-width: 1180px) { .tsw-track { width: min(260px, 40vw); } }
+@media (max-width: 760px) {
+  .tsw-track { width: 230px; }
+  .tsw-slot { font-size: 11px; }
+}
+
+/* Tenant badges on rows: the tenant's short name in its own colour. Sorts by the tenant's name. */
+.tbadge {
+  display: inline-block; padding: 1px 7px; margin-right: 4px; border-radius: 999px; vertical-align: middle;
+  font-size: 11px; font-weight: 700; letter-spacing: .04em; line-height: 1.6; white-space: nowrap;
+  color: #17324d; background: #dfeaf7; border: 1px solid #b7cde6;
+}
+.tbadge-illy { color: #6b3e0a; background: #f6e7d6; border-color: #e2bf93; }
+[data-theme="dark"] .tbadge { color: #cfe3f7; background: #203a55; border-color: #35597e; }
+[data-theme="dark"] .tbadge-illy { color: #f7dfbf; background: #4a3218; border-color: #7a5628; }
+
+/* A notice on screens that have no data for the tenant the switch shows. */
+.tenant-note { margin-bottom: 12px; }
+
+/* Overview product cards on Both tenants: one row per tenant. Three rows fit the card; more scroll inside it, so every card keeps its size. */
+.tenant-rows {
+  display: flex; flex-direction: column; gap: 8px; margin: 4px 0 6px;
+  height: 268px; overflow-y: auto; padding: 2px 8px 2px 2px; /* three rows, every card the same height */
+  scrollbar-width: thin; scrollbar-color: rgba(127, 127, 127, .45) transparent;
+}
+.tenant-row {
+  flex: 0 0 auto; padding: 9px 11px; border-radius: 12px; box-sizing: border-box;
+  border: 1px solid var(--line, rgba(127, 127, 127, .25));
+  background: rgba(127, 127, 127, .07);
+}
+.tr-head { display: flex; align-items: center; gap: 6px; font-size: 13px; min-width: 0; }
+.tr-head > b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.tr-state { margin-left: auto; flex: 0 0 auto; }
+.tr-stats { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 7px; }
+.tr-stat { min-width: 0; }
+.tr-stat b { display: block; font-size: 18px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tr-stat b.risk { color: var(--risk, #c2410c); }
+.tr-stat span { display: block; font-size: 11px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
+.tenant-rows::-webkit-scrollbar { width: 6px; }
+.tenant-rows::-webkit-scrollbar-thumb { background: rgba(127, 127, 127, .45); border-radius: 6px; }

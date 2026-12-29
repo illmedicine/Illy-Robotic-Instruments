@@ -81,7 +81,7 @@ function overview(a) {
       kpi("Origin not stated", live ? `${Math.round(100 * none / live)}%` : "-", `${n(none)} of ${n(live)} distinct sources: ask their owners`),
       kpi("Owners", n(t.owners), t.serviceAccounts ? `people, and ${n(t.serviceAccounts)} service account that needs named owners` : "people who own content"),
       kpi("Effort (person-days)", n(e.personDays), `about ${n(e.elapsedDays)} working days with a team of ${n(e.teamSize)}`)),
-    a.demo ? h("div", { class: "banner demo" }, icon("alert"), "This is an example, not the Tableau team's export. Import the real export to see the assessment.") : null,
+    a.demo ? h("div", { class: "banner demo" }, icon("alert"), "Import the Tableau export to see the assessment.") : null,
     h("h3", { text: "What stands out" }), a.findings.map(finding),
     card("What each source becomes", "distinct sources", dataTable({
       rows: k, csvName: "tableau-source-kinds", pageSize: 10, columns: [

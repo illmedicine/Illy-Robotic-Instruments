@@ -7,14 +7,14 @@ import { embed as aiStory } from "./foundrylandscape.js";
 const SECTIONS = [
   { id: "core", kicker: "Platform Manager", title: "One view of every Microsoft tenant",
     body: "Platform Manager brings Microsoft 365 and Power Platform data into one place. It reads the tenant's APIs on a schedule and on demand, giving administrators answers about usage, licences, workflows and spend from data that is current.",
-    tags: ["Commercial tenant: live sweeps", "GCC High tenant: imported evidence", "Read-only collection"], flow: ["sweep", "read", "insight"],
-    nodes: ["Commercial tenant", "GCC High exports", "Power Platform", "Sweep engine", "Analytics", "Insights", "Admin view"], caption: "Deep read on one tenant",
+    tags: ["ACME CORP (Commercial): live sweeps", "Illy Robotic Instruments (GCC): connected", "Read-only collection"], flow: ["sweep", "read", "insight"],
+    nodes: ["ACME CORP tenant", "Illy GCC tenant", "Power Platform", "Sweep engine", "Analytics", "Insights", "Admin view"], caption: "Deep read on one tenant",
     aside: { title: "Who it is for", items: [
       "Your organization Microsoft 365 and Power Platform administrators who need the answer now.",
       "Platform and network teams watching capacity, adoption and risk.",
       "Business content publishers: BI creators, flow publishers and anyone who publishes to shared workspaces and environments.",
       "IT, finance and business leaders who gain the insight to make strategic adjustments to operations, spend and capabilities.",
-      "Licence and contract owners preparing the Microsoft renewal for the Commercial and GCC High tenants."] }, stats: true },
+      "Licence and contract owners preparing the Microsoft renewal for the ACME CORP and Illy (GCC) tenants."] }, stats: true },
   { id: "agents", kicker: "AI agents & builders", title: "Copilot, that does the work",
     body: "Agents tuned to your organization's environment and to each Microsoft product (SharePoint, Power Platform, Power BI, Dynamics, Copilot) act on a person's behalf instead of only advising. Every agent is managed in one place, in the Azure AI Foundry hub, so the organisation gets more capability and spends less on language models.",
     tags: ["Foundry hub", "Role-based access", "Policy & governance"], flow: ["ask", "check", "answer"],
@@ -34,12 +34,12 @@ const SECTIONS = [
       "Capacity and cost in view beside the architecture, not in another tool."] },
     shot: { kind: "fabric", title: "Migration topology: the target Power BI and Fabric estate", open: ["fabrictopology", "Play the runs on the interactive topology"] } },
   { id: "contracts", kicker: "Contracts & renewals", title: "Renew on your terms",
-    body: "Contract management built into the platform. See every renewal coming for the Commercial and GCC High tenants, compare what your organization pays with what people actually use, and walk into the negotiation with evidence.",
+    body: "Contract management built into the platform. See every renewal coming for the ACME CORP and Illy (GCC) tenants, compare what your organization pays with what people actually use, and walk into the negotiation with evidence.",
     tags: ["Renewal position", "Contract analysis", "Vendor leverage"], flow: ["calendar", "usage", "brief"],
     nodes: ["Renewal calendar", "Usage", "Spend", "Contract review", "Negotiation brief", "Renewal decision"], caption: "Renewal brief",
     aside: { title: "Built to negotiate", items: [
       "Renewals on one calendar, with owners and lead times.",
-      "Spend against usage shows where seats and licences go unused, Commercial and GCC High side by side.",
+      "Spend against usage shows where seats and licences go unused, ACME CORP and Illy (GCC) side by side.",
       "A contract agent reads terms and flags what to push back on."] } },
   { id: "builders", kicker: "Flows, sites & apps", title: "Say it. Ship it.",
     body: "Your organization colleagues describe what they want and the agents build it: flows created in their own name, scripts, queries and designs for the products around them. A broken flow gets a repair agent that finds the fault and proposes the fix.",
@@ -94,10 +94,10 @@ async function fillStats(ctx, host) {
     ["Connections", plat?.connections?.length], ["Power BI workspaces in the tenant", pbi?.workspaces], ["Capacities", pbi?.capacities?.length]].filter((x) => has(x[1]));
   const sets = [...(ups?.datasets || [])].sort((a, b) => String(b.uploaded).localeCompare(String(a.uploaded)));
   const sheet = (re) => sets[0]?.sheets?.find((s) => re.test(s.name))?.rowCount;
-  const imported = [["Renewal workbooks loaded", sets.length], ["Licence lines in the latest workbook", sheet(/^License detail$/i)], ["GCC High licences reviewed", sheet(/^GCC review$/i)], ["Possible departures flagged", sheet(/^Possible departures$/i)]].filter((x) => has(x[1]));
+  const imported = [["Renewal workbooks loaded", sets.length], ["Licence lines in the latest workbook", sheet(/^License detail$/i)], ["Illy GCC licences reviewed", sheet(/^GCC review$/i)], ["Possible departures flagged", sheet(/^Possible departures$/i)]].filter((x) => has(x[1]));
   if (!commercial.length && !imported.length) return;
-  host.append(h("div", { class: "home-stat-group" }, h("h3", { text: "Commercial tenant" }), h("div", { class: "home-note", text: `Swept live${ctx.me?.dataAsOf ? `, data as of ${when(ctx.me.dataAsOf)}` : ""}` }), h("div", { class: "home-tiles" }, commercial.map(tile))),
-    h("div", { class: "home-stat-group" }, h("h3", { text: "GCC High tenant" }), h("div", { class: "home-note", text: "Imported evidence from the renewal workbooks: not swept live, and not checked against a GCC High endpoint" }),
+  host.append(h("div", { class: "home-stat-group" }, h("h3", { text: "ACME CORP (Commercial)" }), h("div", { class: "home-note", text: `Swept live${ctx.me?.dataAsOf ? `, data as of ${when(ctx.me.dataAsOf)}` : ""}` }), h("div", { class: "home-tiles" }, commercial.map(tile))),
+    h("div", { class: "home-stat-group" }, h("h3", { text: "Illy GCC tenant" }), h("div", { class: "home-note", text: "Connected in the GCC cloud and read with the same sources as ACME CORP" }),
       h("div", { class: "home-tiles" }, imported.length ? imported.map(tile) : h("span", { class: "muted", text: "No workbook has been imported yet." }))));
   host.hidden = false;
 }

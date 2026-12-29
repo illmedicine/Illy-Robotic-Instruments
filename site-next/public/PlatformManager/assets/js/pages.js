@@ -50,7 +50,7 @@ import * as capacityreport from "./pages/capacityreport.js";
 // This list is shared by the application (main.js) and by the standalone HTML snapshots (staticmain.js).
 export const PAGES = [
   { top: true, id: "start", label: "Start here", icon: "home", render: starthere.page },
-  { top: true, id: "overview", label: "Overview", icon: "home", render: overview.render },
+  { top: true, id: "overview", tenants: true, label: "Overview", icon: "home", render: overview.render },
   { top: true, id: "me", label: "My overview", icon: "users", render: mine.render },
   { top: true, id: "findpeople", label: "Find people", icon: "search", render: findpeople.render },
   { top: true, id: "issuetriage", label: "Triage an issue", icon: "shield", render: issuetriage.render },
@@ -65,7 +65,7 @@ export const PAGES = [
     fabricflow: "fabric", support: "start" }).map(([id, redirect]) => ({ hidden: true, id, redirect, label: "Build", icon: "flow" })),
 
   { product: "Microsoft 365", section: "Monitor", id: "m365activity", label: "App activity", icon: "chart", render: m365.render },
-  { section: "People", id: "m365people", label: "Usage", icon: "users", render: peoplePage("m365", "Microsoft 365 usage by person", "Who has used Teams, Exchange, SharePoint, OneDrive, Copilot and the other Microsoft 365 apps, and when. Licensed people with no activity show as No activity.", "m365-usage") },
+  { section: "People", id: "m365people", tenants: true, label: "Usage", icon: "users", render: peoplePage("m365", "Microsoft 365 usage by person", "Who has used Teams, Exchange, SharePoint, OneDrive, Copilot and the other Microsoft 365 apps, and when. Licensed people with no activity show as No activity.", "m365-usage") },
   { id: "groups", label: "Group lookup", icon: "users", render: groups.render },
   { id: "analyzer", label: "Insights Analyzer", icon: "chart", render: analyzer.render },
   { section: "Govern", id: "purviewmap", label: "Data Map", icon: "database", render: gov.purviewMap },
@@ -79,7 +79,7 @@ export const PAGES = [
   { id: "apps", label: "Apps", icon: "app", render: inv.apps },
   { id: "connections", label: "Connections", icon: "plug", render: inv.connections },
   { id: "environments", label: "Environments", icon: "env", render: inv.environments },
-  { section: "People", id: "licensing", label: "Licensing", icon: "license", render: people.licensing },
+  { section: "People", id: "licensing", tenants: true, label: "Licensing", icon: "license", render: people.licensing },
   { id: "usage", label: "Usage", icon: "chart", render: people.usage },
   { section: "Govern", id: "governance", label: "Governance", icon: "shield", render: gov.governance, badge: true },
   { id: "dlp", label: "DLP", icon: "shield", render: dlp.render },
@@ -89,7 +89,7 @@ export const PAGES = [
   { section: "Build", id: "ppbuild", label: "Build, fix & edit", agent: "Power Platform", icon: "flow", render: build.page("powerplatform") },
 
   { product: "Power BI & Fabric", section: "Monitor", id: "pbiactivity", label: "Activity & capacities", icon: "chart", render: people.powerBi },
-  { section: "People", id: "pbipeople", label: "Usage", icon: "users", render: peoplePage("powerbi", "Power BI usage by person", "Who has used Power BI and when, from the Power BI activity log.", "powerbi-usage") },
+  { section: "People", id: "pbipeople", tenants: true, label: "Usage", icon: "users", render: peoplePage("powerbi", "Power BI usage by person", "Who has used Power BI and when, from the Power BI activity log.", "powerbi-usage") },
   { section: "Govern", id: "pbilabels", label: "Purview sensitivity labels", icon: "shield", render: govern.labels },
   { id: "pbitags", label: "Azure resource tags", icon: "database", render: govern.tags },
   { id: "pbigateways", label: "Gateways", icon: "plug", render: gateways.overview },
@@ -104,12 +104,12 @@ export const PAGES = [
   { section: "Build", id: "dynbuild", label: "Build", agent: "Dynamics 365", icon: "flow", render: build.page("dynamics") },
 
   { product: "SharePoint", section: "Monitor", id: "spactivity", label: "Activity", icon: "chart", render: products.sharepoint },
-  { section: "People", id: "sppeople", label: "Usage", icon: "users", render: peoplePage("sharepoint", "SharePoint usage by person", "Who has worked in SharePoint sites and OneDrive, and when. Licensed people with no activity show as No activity. Pick a person for the sites they used and their sharing changes.", "sharepoint-usage") },
+  { section: "People", id: "sppeople", tenants: true, label: "Usage", icon: "users", render: peoplePage("sharepoint", "SharePoint usage by person", "Who has worked in SharePoint sites and OneDrive, and when. Licensed people with no activity show as No activity. Pick a person for the sites they used and their sharing changes.", "sharepoint-usage") },
   { section: "Build", id: "spbuild", label: "Build", agent: "SharePoint", icon: "flow", render: build.page("sharepoint") },
 
   { product: "Microsoft Copilot", section: "Monitor", id: "copilotactivity", label: "Activity", icon: "chart", render: products.copilot },
   { id: "copilotspend", label: "Spend", icon: "license", render: spend.copilot },
-  { section: "People", id: "copilotpeople", label: "Usage", icon: "users", render: peoplePage("copilot", "Microsoft Copilot usage by person", "Who holds a Copilot licence and who has used it. A licence with no activity next to it is a licence nobody is using.", "copilot-usage") },
+  { section: "People", id: "copilotpeople", tenants: true, label: "Usage", icon: "users", render: peoplePage("copilot", "Microsoft Copilot usage by person", "Who holds a Copilot licence and who has used it. A licence with no activity next to it is a licence nobody is using.", "copilot-usage") },
   { section: "Build", id: "copilotbuild", label: "Build", agent: "Microsoft Copilot", icon: "flow", render: build.page("copilot") },
 
   { product: "Azure", section: "Monitor", id: "azuresummary", label: "Summary", icon: "env", render: azure.summary },
@@ -127,7 +127,7 @@ export const PAGES = [
 
   { product: "Contracts Management", section: "Contracts", id: "contractregister", label: "Vendors & contracts", icon: "app", render: contractregister.render },
   { id: "contractagent", label: "Contract Renewal Agent", icon: "flow", render: assistant.page("contracts") },
-  { section: "Microsoft Renewal", id: "msrenewal", label: "License estate", icon: "license", render: licenseestate.render },
+  { section: "Microsoft Renewal", id: "msrenewal", tenants: true, label: "License estate", icon: "license", render: licenseestate.render },
   { id: "triage", label: "Validate renewal decisions", icon: "shield", render: imports.triage },
   // These pages were removed from Contracts Management; their old addresses go to the page that replaced them. Contract review is now a tab of Vendors & contracts.
   { hidden: true, id: "contracts", redirect: "contractregister/review", label: "Contract review", icon: "copy" },

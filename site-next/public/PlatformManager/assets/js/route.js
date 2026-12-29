@@ -90,6 +90,9 @@ export function onRoute(fn) { listeners.add(fn); }
 window.addEventListener("popstate", () => listeners.forEach((fn) => fn()));
 window.addEventListener("hashchange", () => listeners.forEach((fn) => fn()));
 
+// Draw the current screen again (the tenant switch changed, so the same screen shows other people and numbers).
+export function redraw() { listeners.forEach((fn) => fn()); }
+
 // Show another route. Pass quiet to change the address without redrawing, or replace to leave no entry in Back.
 export function go(route, { replace = false, quiet = false } = {}) {
   const url = urlFor(String(route).replace(/^#/, ""));

@@ -270,7 +270,6 @@ export async function render() {
   tabs.forEach((t) => sw.append(h("button", { type: "button", role: "tab", "aria-pressed": "false", onclick: () => show(t.id) }, h("b", { text: t.label }), h("small", { text: t.sub }))));
   const view = h("div", { class: "topo ftopo" },
     pageHead("AI topology", "How AI is used here today, and the governed Foundry strategy that replaces it, including department and AD-group access paths, sensitivity labels, Purview and Fabric governance."),
-    land.ai.demo ? h("div", { class: "banner demo" }, icon("alert"), h("b", { text: "DEMO. " }), "Usage figures are sample data.") : null,
     sw, panes.today, panes.target);
   show((hashNow().slice(1).split("/")[1] || "today") === "target" ? "target" : "today", true);
   return view;

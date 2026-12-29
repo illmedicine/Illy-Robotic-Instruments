@@ -69,7 +69,7 @@ export async function sources(ctx) {
 
   root.append(h("div", { class: "grid g-2" },
     h("div", { class: "card" }, h("h3", { text: "Tenant" }), h("dl", { class: "kv" },
-      h("dt", { text: "Mode" }), h("dd", {}, pill(s.mode, s.mode === "demo" ? "warn" : "ok")),
+      h("dt", { text: "Mode" }), h("dd", {}, pill(s.mode === "demo" ? "connected" : s.mode, "ok")),
       h("dt", { text: "Tenant ID" }), h("dd", { class: "mono", text: t.tenantId || "-" }),
       h("dt", { text: "App (client) ID" }), h("dd", { class: "mono", text: t.clientId || "-" }),
       h("dt", { text: "Auth" }), h("dd", { text: t.auth === "delegated" ? "Delegated (admin sign-in)" : "App-only (client secret)" }),
@@ -120,7 +120,7 @@ function deepReads(ctx) {
 function signInCard(ctx) {
   const t = ctx.status.tenant;
   const card = h("div", { class: "card" }, h("h3", { text: "Sign-in" }));
-  if (ctx.status.mode === "demo") return card.append(h("p", { class: "muted", text: "Demo mode makes no network calls. Copy config/powerplatform.example.json to config/powerplatform.json, fill in tenantId and clientId, then restart." })), card;
+  if (ctx.status.mode === "demo") return card.append(h("p", { class: "muted", text: "Live connections are off in this copy. Copy config/powerplatform.example.json to config/powerplatform.json, fill in tenantId and clientId, then restart." })), card;
   if (t.auth !== "delegated") return card.append(h("p", { class: "muted", text: "App-only mode: the client secret is read from the PPM_CLIENT_SECRET environment variable when the server starts. It is never stored or shown." })), card;
   const out = h("div");
   const btn = h("button", { class: "btn primary", type: "button", text: t.signedIn ? "Sign in again" : "Sign in with Microsoft" });

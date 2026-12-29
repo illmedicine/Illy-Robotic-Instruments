@@ -9,7 +9,6 @@ import { learnSection } from "./foundrylearn.js";
 export const kpi = (label, value, note) => h("div", { class: "card kpi", style: { cursor: "default" } }, h("div", { class: "label", text: label }), h("div", { class: "value", text: value }), h("div", { class: "note", text: note }));
 export const aiBanners = (ai) => [
   !ai.enabled ? h("div", { class: "banner info" }, icon("alert"), "AI is off, so the agents cannot answer. Turn it on in config/powerplatform.json (the ai section).") : null,
-  ai.demo ? h("div", { class: "banner demo" }, icon("alert"), h("b", { text: "DEMO. " }), "Usage and learning figures are sample data.") : null,
 ];
 
 function agentCard(a) {

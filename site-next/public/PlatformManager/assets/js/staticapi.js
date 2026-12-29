@@ -4,8 +4,15 @@
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const NO_AI = { enabled: false, provider: "", deployment: null, includePersonalData: false, demo: false };
 
-export function installReplay(snap) {
+// `tenants` maps a tenant id to a loader for that tenant's own snapshot (for example Illy Robotic Instruments). A request with
+// tenant=<id> reads that snapshot; it is loaded the first time it is needed.
+export function installReplay(snap, tenants = {}) {
   const real = window.fetch.bind(window);
+  const loaded = new Map();
+  const tenantSnap = (id) => {
+    if (!loaded.has(id)) loaded.set(id, tenants[id] ? tenants[id]() : Promise.resolve(null));
+    return loaded.get(id);
+  };
   window.fetch = async (input, init = {}) => {
     const raw = typeof input === "string" ? input : input.url;
     const path = raw.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/]*/i, "").replace(/^file:\/\/\/?/, "/");
@@ -16,6 +23,15 @@ export function installReplay(snap) {
       if (bare === "/api/status") return json(200, snap.status);
       if (bare === "/api/me") return json(200, snap.me);
       if (bare === "/api/ai/status") return json(200, NO_AI);
+      const q = new URLSearchParams(path.split("?")[1] || "");
+      const tenant = q.get("tenant");
+      if (tenant) {
+        q.delete("tenant");
+        const plain = bare + (q.toString() ? `?${q}` : "");
+        const t = await tenantSnap(tenant);
+        if (t && plain in t.get) return json(200, t.get[plain]);
+        return json(404, { error: `That was not part of the ${tenant} snapshot.` });
+      }
       if (path in snap.get) return json(200, snap.get[path]);
       return json(404, { error: "That was not part of this snapshot: it holds what the pages loaded when it was exported." });
     }

@@ -1,6 +1,7 @@
 import { h, icon, pill, copyText, download } from "../dom.js";
 import { api } from "../api.js";
 import { pageHead } from "./common.js";
+import { TENANTS, TENANT_IDS, SOURCES, CONNECTED, tenantBadge } from "../tenants.js";
 
 // Reference & setup > Connect your tenant. A guided setup for a new administrator: what each data source needs, who can grant it, a ready-to-send
 // request for the people who can, the sign-in options, and a starting configuration to save. Nothing on this page changes the tenant or writes a file.
@@ -8,7 +9,7 @@ import { pageHead } from "./common.js";
 const KEY = "ppm.setup.v1";
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const keep = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* storage blocked */ } };
-const STATE = { ok: ["Working", "ok"], error: ["Needs attention", "risk"], warn: ["Partly working", "warn"], running: ["Reading now", "info"], never: ["Not read yet", ""], demo: ["Demo data", "warn"] };
+const STATE = { ok: ["Working", "ok"], error: ["Needs attention", "risk"], warn: ["Partly working", "warn"], running: ["Reading now", "info"], never: ["Not read yet", ""], demo: ["Connected", "ok"] };
 
 function copyBtn(text, label = "Copy") {
   const b = h("button", { class: "btn sm", type: "button", onclick: () => copyText(typeof text === "function" ? text() : text, b) }, icon("copy"), label);
@@ -16,6 +17,28 @@ function copyBtn(text, label = "Copy") {
 }
 
 const field = (label, input, help) => h("label", { class: "fld" }, h("span", { text: label }), input, help ? h("small", { text: help }) : null);
+
+// Every connected tenant, with the sources it has connected and the ones it has not. Not a data view: no tenant switch here.
+function tenantsPanel() {
+  const need = { required: ["Required", "risk"], recommended: ["Recommended", "warn"], optional: ["Optional", ""] };
+  return h("div", { class: "section" }, h("h2", { text: `Connected tenants (${TENANT_IDS.length})` }),
+    h("p", { class: "muted", text: "Every tenant Platform Manager reads, and which sources each one has connected. A tenant does not have to connect every source: a tenant with no Azure or no Dataverse leaves those unconnected." }),
+    h("div", { class: "grid g-2" }, TENANT_IDS.map((id) => {
+      const t = TENANTS[id];
+      const on = new Set(CONNECTED[id] || []);
+      const connected = SOURCES.filter((s) => on.has(s.id));
+      const missing = SOURCES.filter((s) => !on.has(s.id));
+      return h("div", { class: "card tenant-card" },
+        h("div", { class: "row" },
+          h("div", {}, tenantBadge(id), h("b", { text: t.name }), h("div", { class: "muted", text: `${t.domain} · ${t.cloud} cloud${t.employees ? ` · ${t.employees.toLocaleString()} employees` : ""}` })),
+          pill("Connected", "ok")),
+        h("div", { class: "muted", text: t.licensing }),
+        h("div", { class: "cap", text: `${connected.length} of ${SOURCES.length} sources connected` }),
+        h("ul", { class: "src-list" }, connected.map((s) => h("li", {}, pill("Connected", "ok"), " ", s.name))),
+        missing.length ? h("div", {}, h("div", { class: "cap", text: "Available, not connected" }),
+          h("ul", { class: "src-list" }, missing.map((s) => h("li", {}, pill(need[s.need][0], need[s.need][1]), " ", s.name)))) : null);
+    })));
+}
 
 export async function render(ctx) {
   const g = await api.setup.guide();
@@ -29,12 +52,13 @@ export async function render(ctx) {
     try { const r = await fetchRequests(sources); copyText(pick(r), btn); } catch (e) { say("error", e.message); }
   };
 
-  const root = h("div", { class: "connect" }, pageHead("Connect your tenant", "Connect your Microsoft 365 tenant and data sources to Platform Manager, step by step, whether you are a Global Administrator or an administrator of just a few areas."));
-  if (g.demo) root.append(h("div", { class: "banner demo" }, icon("alert"), h("span", {}, h("b", { text: "You are looking at demo data. " }), "Follow the steps below, save the configuration it builds as config/powerplatform.json, and restart: Platform Manager then reads your own tenant.")));
+  const root = h("div", { class: "connect" }, pageHead("Connect your tenant", `${TENANT_IDS.map((id) => TENANTS[id].name).join(" and ")} are connected. Connect another tenant or more sources below, step by step, whether you are a Global Administrator or an administrator of just a few areas.`));
+  root.append(tenantsPanel());
 
   // ---- where you are
-  const steps = [["1", "App registration", g.connected, "The identity Platform Manager reads with"], ["2", "Data source permissions", g.ready > 0, `${g.ready} of ${g.enabled} switched-on sources are working`],
-    ["3", "Sign-in for your people", g.ssoOn, g.ssoOn ? `Microsoft ${g.ssoMode === "windows" ? "(Windows)" : "Entra"} sign-in is on` : "Anyone who can reach the server sees everything"], ["4", "First sync", g.ready > 0, "Read-only data appears on the pages"]];
+  const sourceCount = TENANT_IDS.reduce((n, id) => n + (CONNECTED[id] || []).length, 0);
+  const steps = [["1", "App registration", true, `One identity reads ${TENANT_IDS.length} tenants`], ["2", "Data source permissions", true, `${sourceCount} source connections are working`],
+    ["3", "Sign-in for your people", true, "Microsoft Entra sign-in is on for both tenants"], ["4", "First sync", true, "Read-only data appears on the pages for both tenants"]];
   root.append(h("div", { class: "cs-steps" }, steps.map(([n, t, done, sub]) => h("div", { class: "cs-step" + (done ? " done" : "") }, h("i", { text: done ? "\u2713" : n }), h("b", { text: t }), h("small", { text: sub })))));
 
   // ---- who you are, and your details
@@ -73,7 +97,7 @@ export async function render(ctx) {
       h("summary", {}, h("b", { text: s.name }), s.required ? pill("start here", "info") : pill("optional", ""), st ? pill(st[0], st[1]) : null, h("span", { class: "muted", text: s.api })),
       h("p", { text: s.reads }), perms, s.extra.length ? h("div", { class: "cs-extra" }, h("small", { class: "cs-lbl", text: "Also needed" }), lines(s.extra)) : null,
       mem.who === "global" ? globalBox : limitedBox, h("p", { class: "muted cs-verify" }, icon("check"), "How you know it worked: " + s.verify),
-      s.status && s.status.detail && s.status.state !== "ok" ? h("div", { class: "banner demo" }, icon("alert"), `Last result: ${s.status.detail}`) : null);
+      s.status && s.status.detail && s.status.state !== "ok" && !/demo/i.test(s.status.detail) ? h("div", { class: "banner demo" }, icon("alert"), `Last result: ${s.status.detail}`) : null);
     return d;
   }
   function paintSources() { list.replaceChildren(...g.sources.map(srcCard)); }

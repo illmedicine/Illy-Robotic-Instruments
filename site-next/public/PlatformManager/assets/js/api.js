@@ -1,4 +1,88 @@
+import { scope, tenantIds } from "./tenants.js";
+
 const cache = new Map();
+
+// A read for each tenant in the scope. ACME CORP is the default; any other tenant asks for its own copy with tenant=<id>.
+// A tenant that has no such data answers 404 and is left out; when no tenant has it, the 404 is passed on.
+async function fromTenants(path, tenants = tenantIds(scope())) {
+  const got = [];
+  let missing = null;
+  for (const t of tenants) {
+    const url = t === "acme" ? path : `${path}${path.includes("?") ? "&" : "?"}tenant=${t}`;
+    try {
+      got.push({ tenant: t, body: await req(url) });
+    } catch (e) {
+      if (e.status !== 404) throw e;
+      missing ||= e;
+    }
+  }
+  if (!got.length) throw missing;
+  return got;
+}
+
+// Adds the tenant to every person and licence in a licensing answer.
+function tagLicensing(body, t) {
+  return { ...body, skus: (body.skus || []).map((s) => ({ ...s, tenant: t })), users: (body.users || []).map((u) => ({ ...u, tenant: t })) };
+}
+
+function mergeLicensing(parts) {
+  if (parts.length === 1) return tagLicensing(parts[0].body, parts[0].tenant);
+  const first = parts[0].body;
+  return {
+    ...first,
+    skus: parts.flatMap((p) => (p.body.skus || []).map((s) => ({ ...s, tenant: p.tenant }))),
+    users: parts.flatMap((p) => (p.body.users || []).map((u) => ({ ...u, tenant: p.tenant }))),
+    totalUsers: parts.reduce((n, p) => n + (p.body.totalUsers || 0), 0),
+    signInActivity: parts.every((p) => p.body.signInActivity),
+  };
+}
+
+// Product use per person: each tenant's users keep their tenant, and the products are combined.
+function mergeProductUsage(parts) {
+  const tagged = parts.map((p) => {
+    const products = {};
+    for (const [key, prod] of Object.entries(p.body.products || {})) {
+      const users = {};
+      for (const [upn, rec] of Object.entries(prod.users || {})) users[upn] = { ...rec, tenant: p.tenant };
+      products[key] = { ...prod, users };
+    }
+    return { ...p.body, products };
+  });
+  const products = {};
+  for (const body of tagged) {
+    for (const [key, prod] of Object.entries(body.products)) {
+      const into = products[key] || { ...prod, users: {}, events: 0 };
+      Object.assign(into.users, prod.users);
+      into.events = (into.events || 0) + (prod.events || 0);
+      products[key] = into;
+    }
+  }
+  return {
+    ...tagged[0],
+    warnings: tagged.flatMap((b) => b.warnings || []),
+    products,
+    counts: {
+      signIns: tagged.reduce((n, b) => n + (b.counts?.signIns || 0), 0),
+      users: tagged.reduce((n, b) => n + (b.counts?.users || 0), 0),
+    },
+  };
+}
+
+// People in a usage list: the rows of every tenant in the scope, each row tagged with its tenant.
+function mergePeople(parts) {
+  const first = parts[0].body;
+  const rows = parts.flatMap((p) => (p.body.rows || []).map((r) => ({ ...r, tenant: p.tenant })));
+  const apps = [...new Set(parts.flatMap((p) => p.body.apps || []))];
+  return {
+    ...first,
+    available: parts.some((p) => p.body.available),
+    apps,
+    rows,
+    total: parts.reduce((n, p) => n + (p.body.total || rows.length), 0),
+    source: [...new Set(parts.map((p) => p.body.source).filter(Boolean))].join(" and "),
+    note: [...new Set(parts.map((p) => p.body.note).filter(Boolean))].join(" ") || undefined,
+  };
+}
 
 // The session ended (or never began): sign in again in the background (Windows sign-in needs no page), and only leave the page when that fails.
 let quiet = null;
@@ -182,7 +266,7 @@ export const api = {
   personProduct: (product, upn) => req(`/api/people/product?product=${encodeURIComponent(product)}&upn=${encodeURIComponent(upn)}`),
   personProducts: (upn) => req(`/api/people/products?upn=${encodeURIComponent(upn)}`),
   e7Evidence: () => req("/api/e7/evidence").catch((e) => (e.status === 404 || e.status === 409 ? null : Promise.reject(e))),
-  peopleUsage: (product) => req(`/api/people/usage?product=${encodeURIComponent(product)}`).catch((e) => (e.status === 404 || e.status === 409 ? { available: false, reason: e.status === 404 ? "The running server does not have this feature yet: restart it to turn it on." : e.message, apps: [], rows: [] } : Promise.reject(e))),
+  peopleUsage: (product, { tenants } = {}) => fromTenants(`/api/people/usage?product=${encodeURIComponent(product)}`, tenants).then(mergePeople).catch((e) => (e.status === 404 || e.status === 409 ? { available: false, reason: e.status === 404 ? "The running server does not have this feature yet: restart it to turn it on." : e.message, apps: [], rows: [] } : Promise.reject(e))),
   fabric: () => req("/api/fabric"),
   fabricPlan: (body) => req("/api/fabric/plan", { method: "POST", body: JSON.stringify(body) }),
   fabricTopology: () => req("/api/fabric/topology"),
@@ -220,12 +304,16 @@ export const api = {
     upload: (file) => postFile("/api/analyzer", file),
   },
   // Returns null (not an error) when the module has no data yet.
-  async data(module) {
-    const hit = cache.get(module);
+  async data(module, { tenants } = {}) {
+    const key = `${module}@${tenants ? tenants.join("+") : scope()}`;
+    const hit = cache.get(key);
     if (hit && Date.now() - hit.t < 15000) return hit.v;
     try {
-      const v = await req(`/api/data/${module}`);
-      cache.set(module, { t: Date.now(), v });
+      const parts = await fromTenants(`/api/data/${module}`, tenants);
+      const v = module === "licensing" ? mergeLicensing(parts)
+        : module === "productusage" ? mergeProductUsage(parts)
+          : parts.length === 1 ? parts[0].body : parts[0].body;
+      cache.set(key, { t: Date.now(), v });
       return v;
     } catch (e) {
       if (e.status === 404) return null;

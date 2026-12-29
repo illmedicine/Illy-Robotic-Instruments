@@ -17,7 +17,7 @@ const SKUS = {
   STANDARDPACK: "Office 365 E1", DESKLESSPACK: "Office 365 F3", EXCHANGESTANDARD: "Exchange Online (Plan 1)", EXCHANGEENTERPRISE: "Exchange Online (Plan 2)",
   O365_BUSINESS_PREMIUM: "Microsoft 365 Business Standard", SPB: "Microsoft 365 Business Premium", POWER_BI_PRO: "Power BI Pro",
   POWER_BI_STANDARD: "Power BI (free)", PBI_PREMIUM_PER_USER: "Power BI Premium Per User", FLOW_FREE: "Power Automate Free",
-  POWERAPPS_VIRAL: "Power Apps (trial)", POWERAPPS_DEV: "Power Apps Developer", POWER_AUTOMATE_PREMIUM: "Power Automate Premium", FLOW_PER_USER: "Power Automate Premium",
+  POWERAPPS_VIRAL: "Power Apps (trial)", POWERAPPS_DEV: "Power Apps Developer", POWER_AUTOMATE_PREMIUM: "Power Automate Premium", FLOW_PER_USER: "Power Automate Premium", M365_E5_COMMUNITY: "Microsoft 365 E5 Community (GCC)",
   POWERAPPS_PER_USER: "Power Apps Premium", Microsoft_365_Copilot: "Microsoft 365 Copilot", VISIOCLIENT: "Visio Plan 2", VISIOONLINE_PLAN1: "Visio Plan 1",
   PROJECTPREMIUM: "Project Plan 5", PROJECTPROFESSIONAL: "Project Plan 3", PROJECT_P1: "Project Plan 1", EMS: "Enterprise Mobility + Security E3",
   EMSPREMIUM: "Enterprise Mobility + Security E5", AAD_PREMIUM: "Entra ID P1", AAD_PREMIUM_P2: "Entra ID P2", MCOEV: "Teams Phone Standard",

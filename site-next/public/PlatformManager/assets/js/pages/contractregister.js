@@ -194,7 +194,6 @@ async function registerPage(ctx) {
     ];
     const kids = [
       pageHead("Vendors & contracts", "Every vendor and contract in one place, with the renewal and notice dates that need action, what is spent, and what is not yet recorded.", ...actions),
-      st.demo ? h("div", { class: "banner demo" }, icon("alert"), h("span", {}, h("b", { text: "DEMO DATA. " }), "These vendors and contracts are made up.")) : null,
     ];
     if (empty) {
       kids.push(h("div", { class: "card" }, h("h3", {}, icon("database"), "Nothing in the register yet"),

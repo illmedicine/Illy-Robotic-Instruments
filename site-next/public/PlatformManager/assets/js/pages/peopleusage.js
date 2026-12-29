@@ -2,6 +2,7 @@ import { h, fmt, pill } from "../dom.js";
 import { api } from "../api.js";
 import { dataTable } from "../ui.js";
 import { pageHead } from "./common.js";
+import { tenantBadge, scope } from "../tenants.js";
 import { appName, skuName } from "./names.js";
 import { openProduct, productSearch } from "./personuse.js";
 
@@ -25,6 +26,7 @@ export async function peopleTable(product, csvName) {
     kpi("No activity", fmt.n(d.rows.length - used), "licensed or listed, nothing seen"))];
   if (d.note) parts.push(h("div", { class: "banner info", text: d.note }));
   const cols = [
+    { key: "tenant", label: "Tenant", sort: (r) => r.tenant || "", render: (r) => (r.tenant ? tenantBadge(r.tenant) : h("span", { class: "muted", text: "-" })), csv: (r) => r.tenant || "" },
     { key: "name", label: "Name", render: (r) => r.name || r.upn },
     { key: "upn", label: "User" },
     { key: "dept", label: "Department" },
@@ -38,13 +40,14 @@ export async function peopleTable(product, csvName) {
   parts.push(h("div", { class: "section" }, dataTable({
     rows: d.rows, columns: cols, csvName, pageSize: 100,
     searchText: (r) => [r.name, r.upn, r.dept, r.manager, r.licences.map(skuName).join(" ")].join(" "),
-    filters: [{ key: "act", label: "Activity", get: (r) => (r.last ? "Has activity" : "No activity"), values: ["Has activity", "No activity"] },
+    filters: [{ key: "tenant", label: "Tenant", values: ["acme", "illy"] },
+      { key: "act", label: "Activity", get: (r) => (r.last ? "Has activity" : "No activity"), values: ["Has activity", "No activity"] },
       { key: "acct", label: "Account", get: (r) => (r.enabled ? "Enabled" : "Disabled"), values: ["Enabled", "Disabled"] }],
-    onRow: (r) => openProduct(product, r.upn),
+    onRow: (r) => { if (r.tenant === "acme") openProduct(product, r.upn); }, // a person page is ACME CORP data only for now
   })));
   return h("div", {}, parts);
 }
 
 export function page(product, title, sub, csvName) {
-  return async () => h("div", {}, pageHead(title, sub), productSearch(product), await peopleTable(product, csvName));
+  return async () => h("div", {}, pageHead(title, sub), scope() === "acme" ? productSearch(product) : null, await peopleTable(product, csvName));
 }

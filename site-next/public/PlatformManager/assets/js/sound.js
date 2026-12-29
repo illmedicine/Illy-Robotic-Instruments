@@ -26,6 +26,10 @@ export const SOUNDS = {
   caution: [tone(196, 190, 110, 0.16, 0, "square"), tone(185, 180, 110, 0.12, 0, "square")],
   page: [noise(2200, 45, 0.45, 0, 0.7), tone(600, 900, 28, 0.2, 10)],
   chip: [noise(6000, 5, 0.35), tone(1200, 1200, 22, 0.26)],
+  // The tenant switch: each slot has its own pitch, low for ACME CORP, middle for both, high for Illy.
+  slotLow: [noise(1800, 6, 0.3), tone(330, 330, 55, 0.34, 0, "triangle")],
+  slotMid: [noise(2400, 6, 0.3), tone(494, 494, 55, 0.34, 0, "triangle")],
+  slotHigh: [noise(3200, 6, 0.3), tone(698, 698, 55, 0.34, 0, "triangle")],
   theme: {
     on: [noise(4000, 6, 0.3), tone(660, 1320, 95, 0.36)],
     off: [noise(1200, 10, 0.35), tone(990, 440, 115, 0.36)],

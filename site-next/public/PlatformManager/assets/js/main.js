@@ -6,7 +6,9 @@ import { exporter } from "./exportui.js";
 import { exportSection } from "./export.js";
 import { syncWorkspace } from "./tenantprofile.js";
 import { startBeacon } from "./pages/fabriccontrol.js";
-import { hashNow, go, onRoute, replaceRoute } from "./route.js";
+import { hashNow, go, onRoute, replaceRoute, redraw } from "./route.js";
+import { mountTenantSwitch } from "./tenantswitch.js";
+import { scope, onScope, TENANT_IDS } from "./tenants.js";
 
 // Every module above loaded: tell the boot watchdog (assets/js/boot-check.js) the app can start.
 window.__ppmReady = true;
@@ -14,6 +16,9 @@ try { sessionStorage.removeItem("ppm-boot-retry"); } catch (e) { /* storage bloc
 
 const main = document.getElementById("main");
 const nav = document.getElementById("nav");
+mountTenantSwitch(document.getElementById("tenantswitch"));
+// Moving the tenant switch redraws the screen in view, so its people, numbers and rows follow the tenants shown.
+onScope(() => redraw());
 const ctx = {
   status: null,
   go: (id) => go(id),
@@ -199,14 +204,23 @@ async function show() {
   exporter.current = exportTarget(current);
   document.title = `${page.label} - Platform Manager`;
   document.body.classList.toggle("home-mode", page.id === "home"); // the home page is a full-width landing page without the navigation
+  document.body.classList.toggle("no-tenant-switch", page.id === "connect"); // the connect page is the admin view of every tenant: no tenant switch
   buildNav(ctx.findings);
+  // Screens that follow the tenant switch are marked in the page list. The connect page is the admin view of every tenant, so it has no switch.
+  const multi = Boolean(page.tenants) || page.id === "connect";
+  if (!multi && scope() === "illy") {
+    main.replaceChildren(tenantNote("Illy Robotic Instruments has no data for this screen yet, so there is nothing to show here. Move the switch to ACME CORP or Both to see it."), siteFoot());
+    window.scrollTo(0, 0);
+    return;
+  }
   main.replaceChildren(h("div", { class: "loading", text: "Loading..." }), siteFoot());
   try {
     const view = await page.render(ctx);
     if (token !== renderToken) return;
     if (CONTRACT_PAGES.has(page.id)) api.foundry.use("contracts"); // opening the renewal pages counts as use of the Contract Renewal Agent
-    main.replaceChildren(...(ctx.status?.mode === "demo" ? [demoBanner()] : []),
-      ...(refused || (found == null && id !== LANDING) ? [h("div", { class: "banner info" }, icon("shield"), refused ? `${me.roleLabel} access does not include that page. Here is your overview instead.` : "That page does not exist. Here is your overview instead.")] : []), view, siteFoot());
+    main.replaceChildren(
+      ...(refused || (found == null && id !== LANDING) ? [h("div", { class: "banner info" }, icon("shield"), refused ? `${me.roleLabel} access does not include that page. Here is your overview instead.` : "That page does not exist. Here is your overview instead.")] : []),
+      ...(!multi && scope() === "both" ? [tenantNote("This screen shows ACME CORP only. Illy Robotic Instruments has no data here yet.")] : []), view, siteFoot());
   } catch (e) {
     if (token === renderToken) main.replaceChildren(h("div", { class: "banner error" }, `Could not load this page: ${e.message}`), siteFoot());
   }
@@ -218,10 +232,10 @@ function siteFoot() {
   return h("footer", { class: "sitefoot" }, h("a", { href: "#privacy", text: "Privacy & security" }), h("span", { class: "muted", text: "How you sign in, what is recorded about you, and the controls around it" }));
 }
 
-function demoBanner() {
-  return h("div", { class: "banner demo" }, icon("alert"), h("span", {}, h("b", { text: "DEMO DATA. " }),
-    "Not connected to a tenant. Copy config/powerplatform.example.json to config/powerplatform.json and restart to go live. "), h("a", { href: "#connect", text: "Connect your tenant" }));
+function tenantNote(text) {
+  return h("div", { class: "banner info tenant-note" }, icon("shield"), h("span", { text }));
 }
+
 
 const livechip = document.getElementById("livechip"), livetext = document.getElementById("livetext");
 const syncbtn = document.getElementById("syncbtn");
@@ -241,7 +255,7 @@ function paintChip() {
     : running ? `Syncing ${running.id}: ${fmt.n(running.progress.done)}${running.progress.total ? "/" + fmt.n(running.progress.total) : ""} ${running.progress.label}`
     : working ? `Syncing ${working.id}...` : "Syncing...";
   livechip.querySelector(".dot").className = "dot " + (saved && !s.syncing ? "warn" : kind);
-  livetext.textContent = s.mode === "demo" ? "Demo data" : s.syncing ? syncingText : saved ? `Saved data from ${fmt.dt(saved)} (${fmt.ago(saved)})` : last ? `${on.length - bad} of ${on.length} sources live, ${fmt.ago(last)}` : "Waiting for first sync";
+  livetext.textContent = s.mode === "demo" ? `${TENANT_IDS.length} tenants connected` : s.syncing ? syncingText : saved ? `Saved data from ${fmt.dt(saved)} (${fmt.ago(saved)})` : last ? `${on.length - bad} of ${on.length} sources live, ${fmt.ago(last)}` : "Waiting for first sync";
   syncbtn.replaceChildren(icon("refresh"), s.syncing ? "Syncing" : "Sync");
   syncbtn.disabled = s.mode === "demo" || s.syncing || !!ctx.manualOff();
   syncbtn.title = ctx.manualOff() || "Refresh all data sources now";

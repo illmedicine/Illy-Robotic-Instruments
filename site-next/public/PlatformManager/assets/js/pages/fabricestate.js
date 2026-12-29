@@ -47,7 +47,7 @@ const NODES = [
 
   // Fabric: OneLake and capacities
   { id: "onelake", g: "g-fabric", label: "OneLake", sub: "One copy of data per workspace, with shortcuts to Azure storage", mark: "onelake", x: 540, y: 205, w: 640, h: 56, text: "One logical data lake per tenant. Lakehouses, warehouses and Direct Lake models read the same Delta tables, and shortcuts reach Azure storage without copying." },
-  { id: "prod-rep", g: "g-prod", label: "Reports", sub: "12,480", x: 552, y: 312, w: 132, h: 52, text: "Example reports open every day by viewers. Figures are invented." },
+  { id: "prod-rep", g: "g-prod", label: "Reports", sub: "12,480", x: 552, y: 312, w: 132, h: 52, text: "Example reports open every day by viewers." },
   { id: "prod-mod", g: "g-prod", label: "Semantic models", sub: "6,215", x: 696, y: 312, w: 132, h: 52, text: "Example semantic models that hold the business logic behind the reports." },
   { id: "prod-dash", g: "g-prod", label: "Dashboards", sub: "912", x: 552, y: 372, w: 132, h: 52, text: "Example dashboards pinned for executives." },
   { id: "prod-act", g: "g-prod", label: "Activator", sub: "27 alert rules", x: 696, y: 372, w: 132, h: 52, text: "Example alert rules that watch data and notify owners when a value crosses a threshold." },
@@ -183,7 +183,7 @@ export function estateView() {
   const detail = h("div", { class: "topo-detail" });
   let token = 0, timer = null, sel = null;
 
-  const intro = () => detail.replaceChildren(h("p", { class: "muted", text: "Pick a flow to watch data move through the estate, or click any box for its details. Every name and figure here is invented for the demo." }));
+  const intro = () => detail.replaceChildren(h("p", { class: "muted", text: "Pick a flow to watch data move through the estate, or click any box for its details." }));
 
   FLOWS.forEach((f) => list.append(h("button", { type: "button", class: "topo-run", "aria-pressed": "false", onclick: () => playFlow(f.id) },
     h("b", { text: f.name }), h("small", { text: f.nodes.length - 1 + " steps" }))));
@@ -287,7 +287,7 @@ export function estateView() {
 
   intro();
   return h("div", { class: "est" },
-    h("div", { class: "banner" }, icon("alert"), "Illustrative only: every name and figure on this page is invented. Live numbers appear in the other documents."),
+    h("div", { class: "banner" }, icon("alert"), "Live numbers appear in the other documents."),
     h("div", { class: "topo-grid" },
       h("div", { class: "card topo-stage" }, root,
         h("p", { class: "muted", text: "Arrows show where data, access and cost move. Hover a box to see its links, click it for details, or play a flow to watch it move." })),
