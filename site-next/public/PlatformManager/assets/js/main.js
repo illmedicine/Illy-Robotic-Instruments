@@ -9,6 +9,7 @@ import { startBeacon } from "./pages/fabriccontrol.js";
 import { hashNow, go, onRoute, replaceRoute, redraw } from "./route.js";
 import { mountTenantSwitch } from "./tenantswitch.js";
 import { scope, onScope, TENANT_IDS } from "./tenants.js";
+import { illyCredit } from "./credit.js";
 
 // Every module above loaded: tell the boot watchdog (assets/js/boot-check.js) the app can start.
 window.__ppmReady = true;
@@ -230,7 +231,10 @@ async function show() {
 
 // The last thing on every screen: where people read how sign-in works and what is recorded.
 function siteFoot() {
-  return h("footer", { class: "sitefoot" }, h("a", { href: "#privacy", text: "Privacy & security" }), h("span", { class: "muted", text: "How you sign in, what is recorded about you, and the controls around it" }));
+  // The privacy link, then the maker's credit that goes back to the Illy homepage.
+  return h("footer", { class: "sitefoot" },
+    h("div", {}, h("a", { href: "#privacy", text: "Privacy & security" }), " · ", illyCredit()),
+    h("span", { class: "muted", text: "How you sign in, what is recorded about you, and the controls around it" }));
 }
 
 function tenantNote(text) {
