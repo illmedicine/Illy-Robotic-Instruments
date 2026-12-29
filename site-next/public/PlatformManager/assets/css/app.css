@@ -612,6 +612,8 @@ canvas.remote-screen:focus { outline: 2px solid var(--brand-light); outline-offs
 .sitefoot .illy-powered { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; vertical-align: middle; }
 .sitefoot .illy-powered img { width: 18px; height: 18px; display: block; }
 .sitefoot .illy-powered:hover span { text-decoration: underline; }
+.titlebar .btn.hire-us { text-decoration: none; background: #fff; color: var(--brand-blue); border-color: #fff; font-weight: 600; white-space: nowrap; }
+.titlebar .btn.hire-us:hover { background: #eef6ff; color: #0b5a9e; }
 .illy-mark { display: inline-flex; align-items: center; justify-content: center; padding: 4px; border-radius: 6px; line-height: 0; transition: background .12s var(--ease); }
 .illy-mark img { width: 22px; height: 22px; display: block; }
 .illy-mark:hover { background: rgba(255, 255, 255, .16); }
