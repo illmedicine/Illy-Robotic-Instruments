@@ -208,11 +208,6 @@ async function show() {
   buildNav(ctx.findings);
   // Screens that follow the tenant switch are marked in the page list. The connect page is the admin view of every tenant, so it has no switch.
   const multi = Boolean(page.tenants) || page.id === "connect" || page.id === "permissions";
-  if (!multi && scope() === "illy") {
-    main.replaceChildren(tenantNote("Illy Robotic Instruments has no data for this screen yet, so there is nothing to show here. Move the switch to ACME CORP or Both to see it."), siteFoot());
-    window.scrollTo(0, 0);
-    return;
-  }
   main.replaceChildren(h("div", { class: "loading", text: "Loading..." }), siteFoot());
   try {
     const view = await page.render(ctx);
@@ -220,9 +215,15 @@ async function show() {
     if (CONTRACT_PAGES.has(page.id)) api.foundry.use("contracts"); // opening the renewal pages counts as use of the Contract Renewal Agent
     main.replaceChildren(
       ...(refused || (found == null && id !== LANDING) ? [h("div", { class: "banner info" }, icon("shield"), refused ? `${me.roleLabel} access does not include that page. Here is your overview instead.` : "That page does not exist. Here is your overview instead.")] : []),
-      ...(!multi && scope() === "both" ? [tenantNote("This screen shows ACME CORP only. Illy Robotic Instruments has no data here yet.")] : []), view, siteFoot());
+      ...(!multi && scope() === "both" ? [tenantNote("Figures on this screen are ACME CORP's for now. Illy Robotic Instruments is shown on the screens that combine both tenants.")] : []), view, siteFoot());
   } catch (e) {
-    if (token === renderToken) main.replaceChildren(h("div", { class: "banner error" }, `Could not load this page: ${e.message}`), siteFoot());
+    if (token !== renderToken) return;
+    // A source the tenant does not connect is a valid state, not a failure: say so plainly for that tenant.
+    if (e.status === 404 && scope() === "illy") {
+      main.replaceChildren(tenantNote(`${page.label} reads a source that Illy Robotic Instruments does not connect, so there is nothing to show for it here.`), siteFoot());
+    } else {
+      main.replaceChildren(h("div", { class: "banner error" }, `Could not load this page: ${e.message}`), siteFoot());
+    }
   }
   window.scrollTo(0, 0);
 }

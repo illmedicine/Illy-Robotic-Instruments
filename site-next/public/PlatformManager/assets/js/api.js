@@ -68,6 +68,23 @@ function mergeProductUsage(parts) {
   };
 }
 
+// Answers to a people question from one or more tenants, combined. Team counts add up; each row and manager keeps its tenant.
+function mergeFind(parts) {
+  const first = parts[0].body;
+  const sum = (f) => parts.reduce((n, p) => n + (f(p.body) || 0), 0);
+  const rows = parts.flatMap((p) => (p.body.rows || []).map((r) => ({ ...r, tenant: p.tenant })));
+  const managers = parts.flatMap((p) => (p.body.managers || []).map((m) => ({ ...m, tenant: p.tenant })));
+  const total = sum((b) => b.total);
+  const messages = parts.map((p) => p.body.message).filter(Boolean);
+  return {
+    ...first, total, inScope: sum((b) => b.inScope), summary: `${total} found`, rows, managers,
+    team: { direct: sum((b) => b.team?.direct), all: sum((b) => b.team?.all) },
+    message: total ? undefined : messages.join(" ") || undefined, // a tenant with no match is only a message when nobody matches
+    understood: [...new Set(parts.flatMap((p) => p.body.understood || []))],
+    truncated: parts.some((p) => p.body.truncated),
+  };
+}
+
 // People in a usage list: the rows of every tenant in the scope, each row tagged with its tenant.
 function mergePeople(parts) {
   const first = parts[0].body;
@@ -104,7 +121,19 @@ function toSignIn() {
   return new Promise(() => {}); // the page is leaving: nothing downstream should run or show an error
 }
 
+// Reads that describe the app itself, not a tenant: they are never sent with a tenant.
+const GLOBAL_READ = /^\/api\/(status|me(\/|\?|$)|ai\/|setup|docs|uploads|analyzer|auth|browser|maker|triage|workspace|people\/(profile|product|find)|people\?)/;
+
+// With Illy Robotic Instruments in the scope, every tenant read asks for Illy's own copy, so a screen shows Illy's figures.
+function tenantPath(path, opts) {
+  const method = (opts.method || "GET").toUpperCase();
+  if (method !== "GET" || !path.startsWith("/api/") || path.includes("tenant=") || GLOBAL_READ.test(path)) return path;
+  if (scope() !== "illy") return path;
+  return `${path}${path.includes("?") ? "&" : "?"}tenant=illy`;
+}
+
 async function req(path, opts = {}, retried = false) {
+  path = tenantPath(path, opts);
   const r = await fetch(path, { cache: "no-store", ...opts, headers: { "X-PPM": "1", "Content-Type": "application/json" } });
   let body = null;
   try { body = await r.json(); } catch { /* empty body */ }
@@ -262,7 +291,14 @@ export const api = {
   peopleSearch: (q) => req(`/api/people?q=${encodeURIComponent(q)}`),
   personProfile: (upn, { fast = false } = {}) => req(`/api/people/profile?upn=${encodeURIComponent(upn)}${fast ? "&fast=1" : ""}`),
   personPart: (upn, part) => req(`/api/people/profile?upn=${encodeURIComponent(upn)}&part=${encodeURIComponent(part)}`),
-  findPeople: (body) => req("/api/people/find", { method: "POST", body: JSON.stringify(body) }),
+  // A question about people, asked of each tenant in the scope and combined (each row keeps its tenant).
+  findPeople: async (body, { tenants } = {}) => {
+    const got = [];
+    for (const t of tenants || tenantIds(scope())) {
+      got.push({ tenant: t, body: await req(t === "acme" ? "/api/people/find" : `/api/people/find?tenant=${t}`, { method: "POST", body: JSON.stringify(body) }) });
+    }
+    return mergeFind(got);
+  },
   personProduct: (product, upn) => req(`/api/people/product?product=${encodeURIComponent(product)}&upn=${encodeURIComponent(upn)}`),
   personProducts: (upn) => req(`/api/people/products?upn=${encodeURIComponent(upn)}`),
   e7Evidence: () => req("/api/e7/evidence").catch((e) => (e.status === 404 || e.status === 409 ? null : Promise.reject(e))),

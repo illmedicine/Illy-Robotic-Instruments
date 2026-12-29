@@ -4,6 +4,8 @@ import { api } from "../api.js";
 import { dataTable } from "../ui.js";
 import { pageHead } from "./common.js";
 import { skuName } from "./names.js";
+import { openDrawer } from "../ui.js";
+import { tenantBadge } from "../tenants.js";
 
 // Questions an administrator can start from. A chip that needs a name fills the box and waits for it.
 const EXAMPLES = [
@@ -96,6 +98,7 @@ export async function render(ctx) {
         rows: r.rows, csvName: "find-people", pageSize: 100, initialSort: r.managers.length ? "level" : "name",
         searchText: (x) => `${x.name} ${x.upn} ${x.title} ${x.dept} ${x.manager}`,
         columns: [
+          { key: "tenant", label: "Tenant", sort: (x) => x.tenant || "", render: (x) => (x.tenant ? tenantBadge(x.tenant) : h("span", { class: "muted", text: "-" })), csv: (x) => x.tenant || "" },
           { key: "name", label: "Name", render: (x) => h("b", { text: x.name || x.upn }) },
           { key: "upn", label: "Sign-in address" },
           { key: "title", label: "Job title" }, { key: "dept", label: "Department" }, { key: "manager", label: "Reports to" },
@@ -108,7 +111,8 @@ export async function render(ctx) {
           { key: "lastSignIn", label: "Last sign-in", sort: (x) => x.lastSignIn || "", render: (x) => (x.lastSignIn ? h("span", { title: fmt.dt(x.lastSignIn), text: fmt.ago(x.lastSignIn) }) : pill("never seen", "warn")), csv: (x) => x.lastSignIn || "" },
           { key: "enabled", label: "Account", render: (x) => (x.enabled ? "Enabled" : pill("Disabled", "risk")), csv: (x) => (x.enabled ? "Enabled" : "Disabled") },
         ],
-        onRow: (x) => ctx.go(`person/${encodeURIComponent(x.upn)}`),
+        // A person page is read from ACME CORP only for now; other tenants open the details here.
+        onRow: (x) => (x.tenant && x.tenant !== "acme" ? openDrawer(x.name || x.upn, [["Sign-in address", x.upn], ["Department", x.dept], ["Reports to", x.manager], ["Licences", x.skus.map(skuName).join(", ") || "None"], ["Last sign-in", x.lastSignIn ? fmt.dt(x.lastSignIn) : "never"], ["Account", x.enabled ? "Enabled" : "Disabled"]]) : ctx.go(`person/${encodeURIComponent(x.upn)}`)),
       }) : h("div", { class: "banner" }, icon("alert"), "Nobody fits all of that. Loosen a filter and search again."));
       if (r.asOf) parts.push(h("p", { class: "muted", text: `Directory read ${fmt.dt(r.asOf)}. A person's manager is whatever Entra holds for them.` }));
     }

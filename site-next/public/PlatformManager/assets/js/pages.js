@@ -52,7 +52,7 @@ export const PAGES = [
   { top: true, id: "start", label: "Start here", icon: "home", render: starthere.page },
   { top: true, id: "overview", tenants: true, label: "Overview", icon: "home", render: overview.render },
   { top: true, id: "me", label: "My overview", icon: "users", render: mine.render },
-  { top: true, id: "findpeople", label: "Find people", icon: "search", render: findpeople.render },
+  { top: true, id: "findpeople", tenants: true, label: "Find people", icon: "search", render: findpeople.render },
   { top: true, id: "issuetriage", label: "Triage an issue", icon: "shield", render: issuetriage.render },
   { hidden: true, id: "person", label: "Person", icon: "users", render: person.page },
   { hidden: true, id: "personuse", label: "Person activity", icon: "users", render: personuse.page },
