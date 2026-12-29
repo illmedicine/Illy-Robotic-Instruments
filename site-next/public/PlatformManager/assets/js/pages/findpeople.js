@@ -1,3 +1,4 @@
+import { hashNow, go as routeGo, replaceRoute } from "../route.js";
 import { h, icon, fmt, pill } from "../dom.js";
 import { api } from "../api.js";
 import { dataTable } from "../ui.js";
@@ -133,7 +134,7 @@ export async function render(ctx) {
       h("div", { class: "toolbar" }, go, clear)),
     out);
 
-  const start = decodeURIComponent(location.hash.split("/")[1] || "");
+  const start = decodeURIComponent(hashNow().split("/")[1] || "");
   if (start) { q.value = start; submitQ(); }
   return root;
 }

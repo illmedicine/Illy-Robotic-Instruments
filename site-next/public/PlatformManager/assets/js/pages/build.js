@@ -1,3 +1,4 @@
+import { hashNow, go as routeGo, replaceRoute } from "../route.js";
 import { h, icon } from "../dom.js";
 import { api } from "../api.js";
 import { pageHead } from "./common.js";
@@ -62,7 +63,7 @@ function actionsFor(product, item, ctx, maker) {
 export function page(product) {
   const cfg = PRODUCTS[product];
   return async (ctx) => {
-    const wanted = location.hash.split("/")[1] || "";
+    const wanted = hashNow().split("/")[1] || "";
     const root = h("div", {}, pageHead(`Build: ${cfg.title}`, cfg.sub,
       h("button", { class: "btn how", type: "button", onclick: (e) => openHowItWorks(cfg.how, e.currentTarget) }, icon("flow"), "See how it works")));
     const mine = await loadMine(product, ctx);

@@ -1,3 +1,4 @@
+import { hashNow, go as routeGo, replaceRoute } from "../route.js";
 import { h, fmt, icon, pill } from "../dom.js";
 import { api } from "../api.js";
 import { dataTable, openDrawer } from "../ui.js";
@@ -16,7 +17,7 @@ const pct = (a, b) => (b ? Math.round((1000 * a) / b) / 10 : 0);
 const pl = (k, word) => `${n(k)} ${word}${k === 1 ? "" : "s"}`;
 
 function tabs(active) {
-  return h("div", { class: "seg gv-tabs", role: "tablist" }, TABS.map(([id, label]) => h("button", { type: "button", role: "tab", pressed: id === active, text: label, onclick: () => { location.hash = "#" + id; } })));
+  return h("div", { class: "seg gv-tabs", role: "tablist" }, TABS.map(([id, label]) => h("button", { type: "button", role: "tab", pressed: id === active, text: label, onclick: () => { routeGo("#" + id); } })));
 }
 
 const kpi = (label, value, note) => h("div", { class: "card kpi", style: { cursor: "default" } }, h("div", { class: "label", text: label }), h("div", { class: "value", text: value }), h("div", { class: "note", text: note || "" }));

@@ -1,15 +1,6 @@
 // GitHub Pages and the website host the neutral demo snapshot without a live API. Live installations
 // keep their normal sign-in and application boot path.
-import { parsePath } from "./route.js";
-
-const onSite = /(^|\.)illyrobotic-ai\.com$/i.test(location.hostname);
-const demoHost = location.hostname.endsWith("github.io") || onSite;
-
-if (onSite && !location.hash && /^\/PlatformManager\/[^/]+$/.test(location.pathname) && !/\/app(\.html)?$/.test(location.pathname)) {
-  // A clean address on the website (for example /PlatformManager/overview) shows its screen as the app's "#" route, without a reload.
-  const route = parsePath(location.pathname);
-  if (route) history.replaceState(null, "", "#" + route);
-}
+const demoHost = location.hostname.endsWith("github.io") || /(^|\.)illyrobotic-ai\.com$/i.test(location.hostname);
 
 if (demoHost) {
   await import("./github-demo.js");

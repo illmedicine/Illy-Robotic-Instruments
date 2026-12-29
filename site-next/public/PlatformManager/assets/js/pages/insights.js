@@ -1,3 +1,4 @@
+import { hashNow, go as routeGo, replaceRoute } from "../route.js";
 import { h, icon, fmt } from "../dom.js";
 import { api } from "../api.js";
 
@@ -55,7 +56,7 @@ export async function insightsPanel(datasets) {
   let days = 365;
   const body = h("div", {});
 
-  const open = (ins) => { location.hash = `triage/${pick.id}/${encodeURIComponent(pick.sheet)}/${ins.id}/${days}`; };
+  const open = (ins) => { routeGo(`triage/${pick.id}/${encodeURIComponent(pick.sheet)}/${ins.id}/${days}`); };
 
   async function load() {
     body.replaceChildren(h("div", { class: "loading", text: "Reading decisions..." }));

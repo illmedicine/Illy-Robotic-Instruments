@@ -1,3 +1,4 @@
+import { hashNow, go as routeGo, replaceRoute } from "../route.js";
 import { h, fmt, icon, pill, copyText } from "../dom.js";
 import { api } from "../api.js";
 import { dataTable, openDrawer } from "../ui.js";
@@ -148,7 +149,7 @@ export async function advisor(ctx) {
 // ------------------------------------------------------------------ Subscriptions, from the top down
 
 export async function subscription(ctx) {
-  const id = (location.hash.split("/")[1] || "").toLowerCase();
+  const id = (hashNow().split("/")[1] || "").toLowerCase();
   const root = h("div", {}, pageHead("Azure subscriptions", id ? "One subscription from the top down: its resource groups, resources and the links between them, cost, Advisor and Fabric capacities." : "Every Azure subscription Platform Manager can read. Open one to see what is in it."));
   const v = await load(ctx, root, "The Azure overview");
   if (!v) return root;

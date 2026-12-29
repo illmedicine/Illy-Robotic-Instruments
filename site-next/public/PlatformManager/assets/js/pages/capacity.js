@@ -1,3 +1,4 @@
+import { hashNow, go as routeGo, replaceRoute } from "../route.js";
 import { h, icon, fmt, pill } from "../dom.js";
 import { api } from "../api.js";
 import { dataTable, openDrawer } from "../ui.js";
@@ -90,7 +91,7 @@ export async function loadStatus() {
 
 export async function render(ctx) {
   const root = h("div", {});
-  let st, gid, view = null, tab = location.hash.split("/")[1] || "projects";
+  let st, gid, view = null, tab = hashNow().split("/")[1] || "projects";
   const TABS = [["projects", "Projects"], ["people", "People"], ["timeoff", "Time off"], ["workload", "Workload"]];
   if (!TABS.some(([k]) => k === tab)) tab = "projects";
   let year = new Date().getFullYear();
@@ -331,7 +332,7 @@ export async function render(ctx) {
     bar.append(h("button", { class: "btn primary", type: "button", onclick: () => groupDrawer(null) }, icon("users"), "New group"));
     if (view) bar.append(h("button", { class: "btn", type: "button", onclick: () => groupDrawer(view.group) }, view.group.role === "viewer" ? "Group details" : "Group settings"), h("span", { class: "muted", text: rateNote() }));
     if (!view) return root.replaceChildren(head, bar, empty("No resource groups yet.", "Create one to start planning. A group is one team's board: its own people, projects and capacity."));
-    const nav = h("div", { class: "seg", role: "tablist", style: { marginBottom: "12px" } }, TABS.map(([k, l]) => h("button", { type: "button", role: "tab", text: l, pressed: tab === k, onclick: () => { tab = k; history.replaceState(null, "", `#capacityplanner/${k}`); paint(); } })));
+    const nav = h("div", { class: "seg", role: "tablist", style: { marginBottom: "12px" } }, TABS.map(([k, l]) => h("button", { type: "button", role: "tab", text: l, pressed: tab === k, onclick: () => { tab = k; replaceRoute(`#capacityplanner/${k}`); paint(); } })));
     const open = view.projects.filter((p) => ["Not started", "In progress", "On hold", "At risk"].includes(p.status));
     const stats = h("div", { class: "grid g-kpi", style: { marginBottom: "14px" } }, kpi("People", String(view.people.length), view.group.description || ""), kpi("Open projects", String(open.length), `${view.projects.length} in total`),
       kpi("Planned next 26 weeks", n0(view.people.reduce((s, p) => s + p.allocated, 0)) + " h", `of ${n0(view.people.reduce((s, p) => s + p.available, 0))} h available`),

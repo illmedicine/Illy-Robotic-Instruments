@@ -60,7 +60,8 @@ export const PAGES = [
   // The pages that used to be separate Build entries now live on one Build page per product; the old addresses still work.
   ...Object.entries({ m365builder: "m365build", m365recipes: "m365build/recipes", aibuilder: "ppbuild/new", flowrepair: "ppbuild/fix", flowbrowser: "ppbuild/edit", builder: "ppbuild/recipes",
     pbibuilder: "pbibuild", pbirecipes: "pbibuild/recipes", dynbuilder: "dynbuild", dynrecipes: "dynbuild/recipes", spbuilder: "spbuild", sprecipes: "spbuild/recipes",
-    copilotbuilder: "copilotbuild", copilotrecipes: "copilotbuild/recipes" }).map(([id, redirect]) => ({ hidden: true, id, redirect, label: "Build", icon: "flow" })),
+    copilotbuilder: "copilotbuild", copilotrecipes: "copilotbuild/recipes",
+    fabricflow: "fabric", support: "start" }).map(([id, redirect]) => ({ hidden: true, id, redirect, label: "Build", icon: "flow" })),
 
   { product: "Microsoft 365", section: "Monitor", id: "m365activity", label: "App activity", icon: "chart", render: m365.render },
   { section: "People", id: "m365people", label: "Usage", icon: "users", render: peoplePage("m365", "Microsoft 365 usage by person", "Who has used Teams, Exchange, SharePoint, OneDrive, Copilot and the other Microsoft 365 apps, and when. Licensed people with no activity show as No activity.", "m365-usage") },

@@ -1,3 +1,4 @@
+import { hashNow, go as routeGo, replaceRoute } from "../route.js";
 import { h, icon, fmt } from "../dom.js";
 import { api } from "../api.js";
 import { dataTable, openDrawer } from "../ui.js";
@@ -59,7 +60,7 @@ export function workbooksPanel(onChange = () => {}) {
         ["Columns", r.columns.join(", ")],
       ], [
         r.profile === "renewal-decisions"
-          ? h("button", { class: "btn primary", type: "button", onclick: () => { location.hash = `triage/${r.dsId}/${encodeURIComponent(r.name)}`; } }, icon("shield"), "Check decisions")
+          ? h("button", { class: "btn primary", type: "button", onclick: () => { routeGo(`triage/${r.dsId}/${encodeURIComponent(r.name)}`); } }, icon("shield"), "Check decisions")
           : null,
         r.profile === "signin-log"
           ? h("p", { class: "muted", text: "Entra sign-in log. Successful sign-ins to the Dataverse resource, interactive or not, are used as Dynamics usage evidence when checking decisions." })
@@ -89,7 +90,7 @@ const sheetsOf = (datasets) => datasets.flatMap((d) => d.sheets.filter((s) => s.
 // Validate renewal decisions: the dropdown of uploaded decision sheets, the check against live data, and the renewal documents that feed it (#triage/documents opens that tab).
 export async function triage(ctx) {
   let checkable = sheetsOf((await api.uploads()).datasets);
-  const parts = location.hash.split("/");
+  const parts = hashNow().split("/");
   const docsFirst = parts[1] === "documents";
   const wanted = parts[1] && !docsFirst ? { id: parts[1], sheet: decodeURIComponent(parts[2] || "") } : null;
   let pick = (wanted && checkable.find((c) => c.id === wanted.id && (!wanted.sheet || c.sheet === wanted.sheet))) || checkable[0] || null;
@@ -130,7 +131,7 @@ export async function triage(ctx) {
     [...tabBar.children].forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === key)));
     body.hidden = key !== "decisions";
     docs.hidden = key !== "documents";
-    if (!first) history.replaceState(null, "", key === "documents" ? "#triage/documents" : pick ? `#triage/${pick.id}/${encodeURIComponent(pick.sheet)}` : "#triage");
+    if (!first) replaceRoute(key === "documents" ? "#triage/documents" : pick ? `#triage/${pick.id}/${encodeURIComponent(pick.sheet)}` : "#triage");
     if (key === "documents" && !docsBuilt) {
       docsBuilt = true;
       docs.replaceChildren(h("div", { class: "loading", text: "Loading..." }));
@@ -160,8 +161,8 @@ export async function triage(ctx) {
       h("span", {}, h("b", { text: `${r.insight.title}: ` }),
         `${fmt.n(r.checked)} rows, no-use threshold ${r.insight.idleDays} days. `,
         hasLive ? "" : "No live data has been synced, so the live verdict is unavailable; the workbook's own usage figure is shown. "),
-      h("button", { class: "btn sm", type: "button", onclick: () => { location.hash = `triage/${pick.id}/${encodeURIComponent(pick.sheet)}`; } }, "Show all decisions"),
-      h("button", { class: "btn sm", type: "button", onclick: () => { location.hash = "triage/documents"; } }, "Back to insights")) : null;
+      h("button", { class: "btn sm", type: "button", onclick: () => { routeGo(`triage/${pick.id}/${encodeURIComponent(pick.sheet)}`); } }, "Show all decisions"),
+      h("button", { class: "btn sm", type: "button", onclick: () => { routeGo("triage/documents"); } }, "Back to insights")) : null;
     const sources = r.usageSources || [];
     const sourceBar = h("div", { class: "banner info" }, icon("shield"), h("span", {}, sources.length
       ? sources.map((u) => `${u.label} usage evidence: ${fmt.n(u.users)} people, ${u.from} to ${u.to} (${u.windowDays} days). Source: ${u.source}.`).join(" ")

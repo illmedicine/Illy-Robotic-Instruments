@@ -1,3 +1,4 @@
+import { hashNow, go as routeGo, replaceRoute } from "../route.js";
 import { h, icon, fmt, pill } from "../dom.js";
 import { api } from "../api.js";
 import { dataTable, openDrawer } from "../ui.js";
@@ -36,12 +37,12 @@ export async function render(ctx) {
   const bar = h("div", { class: "seg", role: "tablist", style: { marginBottom: "12px" } });
   async function open(key) {
     [...bar.children].forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === key)));
-    history.replaceState(null, "", key === "review" ? "#contractregister/review" : "#contractregister");
+    replaceRoute(key === "review" ? "#contractregister/review" : "#contractregister");
     try { built[key] ||= await tabs.find((t) => t[0] === key)[2](); } catch (e) { body.replaceChildren(h("div", { class: "banner error" }, icon("alert"), e.message)); return; }
     body.replaceChildren(built[key]);
   }
   tabs.forEach(([k, label]) => bar.append(h("button", { type: "button", role: "tab", "data-k": k, text: label, onclick: () => open(k) })));
-  await open(location.hash.split("/")[1] === "review" ? "review" : "register");
+  await open(hashNow().split("/")[1] === "review" ? "review" : "register");
   return h("div", {}, bar, body);
 }
 

@@ -6,6 +6,7 @@ import { exporter } from "./exportui.js";
 import { exportSection } from "./export.js";
 import { syncWorkspace } from "./tenantprofile.js";
 import { startBeacon } from "./pages/fabriccontrol.js";
+import { hashNow, go, onRoute, replaceRoute } from "./route.js";
 
 // Every module above loaded: tell the boot watchdog (assets/js/boot-check.js) the app can start.
 window.__ppmReady = true;
@@ -15,7 +16,7 @@ const main = document.getElementById("main");
 const nav = document.getElementById("nav");
 const ctx = {
   status: null,
-  go: (id) => { location.hash = id; },
+  go: (id) => go(id),
   // Why the manual sync and deep-read buttons are disabled, or "" when they work.
   manualOff() {
     const s = this.status;
@@ -181,14 +182,14 @@ function buildNav(findings = 0) {
 }
 
 async function show() {
-  const id = (location.hash.slice(1) || "home").split("/")[0]; // everyone starts on the home page; Launch Platform Manager goes on to their own landing page
-  if (id === "launch") { location.replace("#" + LANDING); return; }
+  const id = (hashNow().slice(1) || "home").split("/")[0]; // everyone starts on the home page; Launch Platform Manager goes on to their own landing page
+  if (id === "launch") { go(LANDING, { replace: true }); return; }
   const found = PAGES.find((p) => p.id === id);
   const refused = found && !mayOpen(found);
   const page = found && !refused ? found : PAGES.find((p) => p.id === LANDING);
-  if (page.redirect) { location.replace("#" + page.redirect); return; }
+  if (page.redirect) { go(page.redirect, { replace: true }); return; }
   // A person's product view sits under that product's own Usage page in the navigation; without that page it sits under the profile.
-  current = page.id === "personuse" ? (isAdmin ? PRODUCT_USAGE_PAGE[location.hash.split("/")[1]] : "me") || page.id : page.id;
+  current = page.id === "personuse" ? (isAdmin ? PRODUCT_USAGE_PAGE[hashNow().split("/")[1]] : "me") || page.id : page.id;
   const g = groupOf(current);
   if (g && openGroups && !openGroups.includes(g)) {
     openGroups = [...openGroups, g];
@@ -278,7 +279,7 @@ themebtn.addEventListener("click", () => {
 paintTheme();
 initSound(document.getElementById("soundbtn"), icon);
 
-window.addEventListener("hashchange", show);
+onRoute(show);
 menubtn.addEventListener("click", () => { flyoutOpen = !flyoutOpen; applyPin(); if (flyoutOpen) nav.querySelector(".grp-head, a")?.focus(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !pinned && flyoutOpen) { closeFlyout(); menubtn.focus(); } });
 document.addEventListener("click", (e) => {
@@ -302,7 +303,7 @@ if (me.upn) {
 try {
   const back = sessionStorage.getItem("ppm-return");
   sessionStorage.removeItem("ppm-return");
-  if (back && !location.hash) location.hash = back;
+  if (back && !hashNow()) go(back.replace(/^#/, ""));
 } catch { /* storage blocked */ }
 await show();
 if (isAdmin) startBeacon(document.getElementById("fabricbeacon"), ctx.go);

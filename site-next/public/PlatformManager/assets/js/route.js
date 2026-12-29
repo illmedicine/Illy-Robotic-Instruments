@@ -63,6 +63,13 @@ export function currentRoute() {
   return HASH_ROUTES ? location.hash.slice(1) : parsePath(location.pathname);
 }
 
+// The same text location.hash held on GitHub Pages ("#route", or "" for the first screen), built from the clean address on the website.
+export function hashNow() {
+  if (HASH_ROUTES) return location.hash;
+  const route = parsePath(location.pathname);
+  return route ? "#" + route : "";
+}
+
 // The route a link points to, or null when the link leaves the app. "#page" links are routes too.
 export function routeFromHref(href) {
   try {
@@ -84,13 +91,28 @@ window.addEventListener("hashchange", () => listeners.forEach((fn) => fn()));
 
 // Show another route. Pass quiet to change the address without redrawing, or replace to leave no entry in Back.
 export function go(route, { replace = false, quiet = false } = {}) {
-  const url = urlFor(route);
+  const url = urlFor(String(route).replace(/^#/, ""));
   if (url !== location.pathname + location.hash) history[replace ? "replaceState" : "pushState"](null, "", url);
   if (!quiet) listeners.forEach((fn) => fn());
 }
 
 // Change the address of the screen already on show, without a redraw (a tab, an agent or a step was chosen).
 export function replaceRoute(route) {
-  const url = urlFor(route);
+  const url = urlFor(String(route).replace(/^#/, ""));
   if (url !== location.pathname + location.hash) history.replaceState(null, "", url);
+}
+
+// Links inside the app ("#page" links, and links to another screen) open the screen at its clean address, with no "#" in it.
+if (!HASH_ROUTES) {
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+    const href = a.getAttribute("href");
+    if (!href || href === "#") return;
+    const route = routeFromHref(href);
+    if (route === null || route === "") return;
+    e.preventDefault();
+    go(route);
+  });
 }
