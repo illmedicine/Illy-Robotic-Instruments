@@ -1,5 +1,5 @@
 """Add the publicly verifiable section, the evidence labels and the refresh button."""
-import sys, re, json, time, subprocess, datetime, urllib.parse
+import sys, os, re, json, time, subprocess, datetime, urllib.parse
 
 p = sys.argv[1]
 s = open(p, encoding='utf-8').read()
@@ -13,6 +13,20 @@ FEATURED = [('Illy Robotic Instruments', 'https://www.illyrobotic-ai.com', 'Illy
             ('ScreenBuddy', 'https://screenbuddy.web.app', 'SCREENBUDDY', True),
             ('ECHO-MAPS', None, 'ECHO-MAPS', True),
             ('CoinDrop', 'https://coindrop.in', 'coindrop', False)]
+
+# Top of the list: the sum of two ranks, by commit volume (biggest first) and by the last deployment (most recent first)
+CACHE = os.path.expanduser('~/.claude/ai-report/releases-cache.json')
+def repo_facts(repo):
+    try:
+        c = json.load(open(CACHE, encoding='utf-8')).get(repo, {})
+    except (OSError, ValueError):
+        return 0, ''
+    deploy = max(list(c.get('hosting', [])) + list((c.get('runs') or {}).values()), default='')
+    return len(c.get('commits', [])), deploy
+facts = {f[2]: repo_facts(f[2]) for f in FEATURED}
+by_commits = sorted(FEATURED, key=lambda f: facts[f[2]][0], reverse=True)
+by_recent = sorted(FEATURED, key=lambda f: facts[f[2]][1], reverse=True)
+FEATURED = sorted(FEATURED, key=lambda f: by_commits.index(f) + by_recent.index(f))
 
 def count(q):
     r = subprocess.run(['gh', 'api', '-X', 'GET', 'search/commits', '-f', 'q=' + q, '-f', 'per_page=1',

@@ -1,5 +1,5 @@
 """Name, floating logo, product logos, architect insights, comparisons and styling."""
-import sys, json, base64, os, datetime
+import sys, json, base64, os, datetime, re, html
 
 p = sys.argv[1]
 s = open(p, encoding='utf-8').read()
@@ -13,8 +13,8 @@ def sub(a, b):
     s = s.replace(a, b)
 
 def logo(n):
-    with open(os.path.join(here, 'logos', n + '.png'), 'rb') as f:
-        return 'data:image/png;base64,' + base64.b64encode(f.read()).decode()
+    # served as a file beside the page, so the page itself stays light
+    return f'/AIREPORT/logos/{n}.png'
 
 # ---- header
 d = lambda k: datetime.date.fromisoformat(S[k])
@@ -224,4 +224,38 @@ sub('</style>', '''.reportcard{display:grid;grid-template-columns:auto 1fr;gap:2
 .score-row{display:grid;grid-template-columns:1fr auto;align-content:start}.score-row .t{grid-column:1/-1;background:var(--l0);border-radius:4px;margin-top:4px}.score-row p{grid-column:1/-1;font-size:13px}
 @media(max-width:560px){.reportcard{grid-template-columns:1fr;justify-items:center}}
 </style>''')
+# ---- head: title and description change each rebuild, with the score and what changed since the last published page
+today = datetime.date.today()
+prev = {}
+if len(sys.argv) > 2 and os.path.exists(sys.argv[2]):
+    m = re.search(r'<!--snapshot ([^>]*)-->', open(sys.argv[2], encoding='utf-8').read())
+    if m:
+        prev = dict(kv.split('=', 1) for kv in m.group(1).split())
+now = dict(score=total, commits=S['commits'], prompts=S['prompts'], active=S['activeDays'], date=today.isoformat())
+if prev:
+    since = datetime.date.fromisoformat(prev['date'])
+    parts = [f'{now[k] - int(prev[k]):+,} {label}' for k, label in (('commits', 'Claude commits'), ('prompts', 'prompts'), ('active', 'active days')) if now[k] != int(prev[k])]
+    if int(prev['score']) != total:
+        parts.insert(0, f'score {prev["score"]} to {total}')
+    changes = f'Since {since:%b %d, %Y}: ' + (', '.join(parts) + '.' if parts else 'no change.')
+    score_tag = f' (was {prev["score"]})' if int(prev['score']) != total else ''
+else:
+    changes = 'First published snapshot.'
+    score_tag = ''
+title = f'Claude AI Report Card: DeMarkus Wilson, Score {total}/100{score_tag}, {today:%b %d, %Y}'
+desc = (f'Claude AI report card for DeMarkus Wilson, AI engineer and founder of Illy Robotic Instruments. Score {total} out of 100, updated {today:%b %d, %Y}. '
+        f'{changes} Claude Code activity, shipped apps and releases, with evidence and role fit.')
+snap = ' '.join(f'{k}={v}' for k, v in now.items())
+s, n = re.subn(r'<title>[^<]*</title>', lambda _: f'<title>{html.escape(title)}</title>\n<!--snapshot {snap}-->', s, count=1)
+assert n == 1
+s, n = re.subn(r'<meta name="description" content="[^"]*">', lambda _: f'<meta name="description" content="{html.escape(desc)}">', s, count=1)
+assert n == 1
+s, n = re.subn(r'<meta property="og:title" content="[^"]*">', lambda _: f'<meta property="og:title" content="{html.escape(title)}">', s, count=1)
+assert n == 1
+s, n = re.subn(r'<meta property="og:description" content="[^"]*">', lambda _: f'<meta property="og:description" content="{html.escape(desc)}">', s, count=1)
+assert n == 1
+s, n = re.subn(r'"name": "Claude AI Report Card[^"]*"', lambda _: '"name": ' + json.dumps(title), s, count=1)
+assert n == 1
+s, n = re.subn(r'"description": "Claude AI report card for DeMarkus Wilson: [^"]*"', lambda _: '"description": ' + json.dumps(desc), s, count=1)
+assert n == 1
 open(p, 'w', encoding='utf-8').write(s)

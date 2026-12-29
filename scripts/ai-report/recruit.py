@@ -25,7 +25,7 @@ resume_btn = (f'<a class="btn gold" href="/AIREPORT/{resume}" download="DeMarkus
               if resume else '')  # no button until a resume file is added
 start = s.index('<p><a href="' + P)
 end = s.index('</p>', start) + 4
-s = s[:start] + f'<div class="btns">{btn(P, IN + " LinkedIn profile")}{btn(Co, IN + " Company page")}{resume_btn}<a class="btn" href="#rolefit">Role fit</a></div>' + s[end:]
+s = s[:start] + f'<div class="btns">{btn(P, IN + " LinkedIn profile")}{btn(Co, IN + " Company page")}{resume_btn}</div>' + s[end:]
 
 # ---- what sets him apart: each line tied to a figure on this page or labelled self-reported
 stand = [
@@ -57,15 +57,10 @@ BANDS = [(85, 'Strong candidate choice'), (75, 'Good fit for this role'), (65, '
 data = [dict(t=t, f=f, n=n, v=next(v for m, v in BANDS if n >= m), i=i) for t, f, n, i in ROLES]
 assert len(data) >= 50
 blob = json.dumps(dict(roles=data, src=SOURCES), separators=(',', ':')).replace('<', '\\u003c')
-rolefit = (f'<section id="rolefit"><h2>Role fit for recruiters: {len(data)} titles</h2>'
-           '<p>Claude\'s estimate on Dec 26, 2026 of how well the evidence on this page and the self-reported history suit each title. It is an opinion, '
-           'not a hiring test. Source links show what employers typically ask; those sites did not rate DeMarkus.</p>'
-           '<div class="btns left"><input id="rq" type="search" placeholder="Search a title" aria-label="Search a title">'
-           '<button type="button" id="rnow">Show a match</button><button type="button" id="rpause" aria-pressed="false">Pause popups</button></div>'
-           '<div id="rgrid" class="roles"></div><button type="button" id="rmore">Show all titles</button></section>\n'
-           '<aside id="toast" role="status" aria-live="polite" hidden></aside>\n'
-           f'<script type="application/json" id="roledata">{blob}</script>\n')
-sub('<section><h2>Publicly verifiable', rolefit + '<section><h2>Publicly verifiable')
+# ---- hiring pop-ups: no visible section; the pop-ups draw on the same role data
+popups = ('<aside id="toast" role="status" aria-live="polite" hidden></aside>\n'
+          f'<script type="application/json" id="roledata">{blob}</script>\n')
+sub('<section><h2>Publicly verifiable', popups + '<section><h2>Publicly verifiable')
 
 js = '''<script>
 (()=>{
@@ -75,18 +70,11 @@ const gauge=n=>{const a=Math.PI*(1-n/100),id='g'+Math.random().toString(36).slic
 d.innerHTML=`<svg viewBox="0 0 120 70" role="img" aria-label="Fit ${n} out of 100"><defs><linearGradient id="${id}"><stop offset="0" stop-color="#ff4d6d"/><stop offset=".35" stop-color="#ffb02e"/><stop offset=".65" stop-color="#46d369"/><stop offset="1" stop-color="#2fb7ff"/></linearGradient></defs><path d="M10 60A50 50 0 0 1 110 60" fill="none" stroke="url(#${id})" stroke-width="12" stroke-linecap="round"/><path d="M60 60L${60+40*Math.cos(a)} ${60-40*Math.sin(a)}" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="60" r="5" fill="currentColor"/></svg><b>${n}</b>`;return d};
 const card=r=>{const d=el('div','role-card'),[name,url]=D.src[r.f];const a=el('a','',name);a.href=url;a.target='_blank';a.rel='noopener';
 d.append(el('h3','',r.t),gauge(r.n),el('strong',r.n>=75?'hi':r.n>=55?'mid':'lo',r.v),el('p','',r.i),a);return d};
-let all=false;
-function draw(){const q=$('rq').value.trim().toLowerCase();let list=D.roles.filter(r=>r.t.toLowerCase().includes(q));
-if(!q&&!all)list=[...list].sort((a,b)=>b.n-a.n).slice(0,8);$('rgrid').replaceChildren(...list.map(card));if(!list.length)$('rgrid').textContent='No title matches.';$('rmore').hidden=!!q;$('rmore').textContent=all?'Show top matches only':`Show all ${D.roles.length} titles`}
-$('rq').oninput=draw;$('rmore').onclick=()=>{all=!all;draw()};draw();
-let i=0,timer,paused=false,hide;const t=$('toast');
-function pop(){const r=D.roles[i++%D.roles.length];t.replaceChildren();const x=el('button','x','\u00d7');x.type='button';x.setAttribute('aria-label','Close');x.onclick=()=>t.hidden=true;
-t.append(x,el('small','','Hiring for this title?'),card(r));const off=el('button','link','Stop popups');off.type='button';off.onclick=()=>{setPause(true);t.hidden=true};t.append(off);t.hidden=false;expire()}
+let i=0,timer,hide;const t=$('toast');
+function pop(){const r=D.roles[i++%D.roles.length];t.replaceChildren(el('small','','Hiring for this title?'),card(r));t.hidden=false;expire()}
 function expire(){clearTimeout(hide);hide=setTimeout(()=>{if(t.matches(':hover,:focus-within'))expire();else t.hidden=true},15000)}
-function start(){clearInterval(timer);timer=setInterval(()=>{if(!paused&&!document.hidden&&!t.matches(':hover,:focus-within'))pop()},60000)}
-function setPause(v){paused=v;$('rpause').textContent=v?'Resume popups':'Pause popups';$('rpause').setAttribute('aria-pressed',v)}
-$('rpause').onclick=()=>{setPause(!paused);if(paused)t.hidden=true};$('rnow').onclick=()=>{pop();start()};
-setTimeout(()=>{if(!paused){pop();start()}},12000);
+function start(){clearInterval(timer);timer=setInterval(()=>{if(!document.hidden&&!t.matches(':hover,:focus-within'))pop()},60000)}
+setTimeout(()=>{pop();start()},12000);
 })();
 </script>'''
 sub('</body>', js + '</body>')
@@ -107,7 +95,7 @@ section h2{font-size:21px;letter-spacing:-.01em}.sub{margin:22px 0 0}
 .role-card strong{display:block;font-size:13px}.hi{color:#1fa75a}.mid{color:#c98400}.lo{color:#e0435c}
 #rq{font:inherit;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-width:200px}
 #toast{position:fixed;left:14px;bottom:14px;z-index:30;width:290px;max-width:calc(100vw - 28px);max-height:calc(100vh - 28px);overflow:auto;background:var(--card);color:var(--ink);border:2px solid #7c5cff;border-radius:18px;padding:12px;box-shadow:0 18px 50px rgba(0,0,0,.4);animation:rise .5s ease}
-#toast[hidden]{display:none}#toast .role-card{border:0;padding:0}#toast .x{position:absolute;right:8px;top:6px}#toast .link{border:0;background:none;text-decoration:underline;font-size:12px;width:100%}
+#toast[hidden]{display:none}#toast .role-card{border:0;padding:0}
 @keyframes rise{from{opacity:0;transform:translateY(20px)}}@media(prefers-reduced-motion:reduce){#toast{animation:none}}
 </style>'''
 sub('</style>', css)
