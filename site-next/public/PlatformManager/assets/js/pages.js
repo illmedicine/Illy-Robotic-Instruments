@@ -137,6 +137,7 @@ export const PAGES = [
   { hidden: true, id: "renewalposition", redirect: "contractregister/review", label: "Contract review", icon: "copy" },
 
   { product: "Reference & setup", section: "Setup", id: "connect", label: "Connect your tenant", icon: "plug", render: connect.render },
+  { hidden: true, id: "permissions", label: "Permissions and prerequisites", icon: "shield", render: connect.appendix },
   { id: "sources", label: "Data sources", icon: "database", render: gov.sources },
   { id: "access", label: "Users & roles", icon: "shield", render: access.render },
   { id: "workspace", label: "Workspace & rate card", icon: "env", render: workspace.render },

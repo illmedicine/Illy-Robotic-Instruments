@@ -61,9 +61,11 @@ const PRICE_SOURCES = [
 const money = (n) => new Intl.NumberFormat(undefined, { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
 const when = (iso) => (iso ? fmt.date(iso) : "none");
 
+// Licences priced at another catalogue product's list price. E5 Community is priced at the Microsoft 365 E5 list price.
+const PRICED_AS = { M365_E5_COMMUNITY: "m365-e5" };
 function priceOf(sku) {
   if (FREE.has(sku)) return 0;
-  const p = productBySku(sku);
+  const p = PRICED_AS[sku] ? productById(PRICED_AS[sku]) : productBySku(sku);
   return p && typeof p.listPriceUsd === "number" ? p.listPriceUsd : null;
 }
 
@@ -336,7 +338,7 @@ export async function render(ctx) {
       h("li", { text: `Evidence of use: the person's Entra sign-in, Microsoft 365 apps, SharePoint, Copilot, Power Automate, Dataverse, Power BI and Dynamics 365, each read from its own activity data. Active: some evidence in the last ${ACTIVE_DAYS} days. Inactive: the latest evidence is ${ACTIVE_DAYS}+ days old. Never used: no evidence in any source checked. Dynamics 365 covers the last ${data.dynamicsWindow} days only.` }),
       h("li", { text: "Reclaim saving = seats never used or inactive × annual list cost." }),
       h("li", { text: `E5 step-down: an active Microsoft 365 E5 seat with no use of an E5-only service in the last ${ACTIVE_DAYS} days (Power BI Pro, Defender, Purview or Entra ID P2) moves to Microsoft 365 E3, saving $${(productById("m365-e5")?.listPriceUsd ?? 0) - (productById("m365-e3")?.listPriceUsd ?? 0)} per user per month. Confirm before changing a seat: the activity above is what the tenant reports, not a full audit of every E5 feature.` }),
-      h("li", { text: "Visio Plan 2 has no usage evidence here, so its seats are not reviewed or counted as savings. Microsoft 365 E5 Community (GCC) and Microsoft 365 Business Standard have no confirmed Microsoft list price in the catalogue, so they are shown as Not priced and left out of the totals." }))));
+      h("li", { text: "Visio Plan 2 has no usage evidence here, so its seats are not reviewed or counted as savings. Microsoft 365 E5 Community (GCC) is priced at the Microsoft 365 E5 list price. Microsoft 365 Business Standard has no confirmed Microsoft list price in the catalogue, so it is shown as Not priced and left out of the totals." }))));
 
   return root;
 }

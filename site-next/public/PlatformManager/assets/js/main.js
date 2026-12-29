@@ -204,10 +204,10 @@ async function show() {
   exporter.current = exportTarget(current);
   document.title = `${page.label} - Platform Manager`;
   document.body.classList.toggle("home-mode", page.id === "home"); // the home page is a full-width landing page without the navigation
-  document.body.classList.toggle("no-tenant-switch", page.id === "connect"); // the connect page is the admin view of every tenant: no tenant switch
+  document.body.classList.toggle("no-tenant-switch", page.id === "connect" || page.id === "permissions"); // the connect page is the admin view of every tenant: no tenant switch
   buildNav(ctx.findings);
   // Screens that follow the tenant switch are marked in the page list. The connect page is the admin view of every tenant, so it has no switch.
-  const multi = Boolean(page.tenants) || page.id === "connect";
+  const multi = Boolean(page.tenants) || page.id === "connect" || page.id === "permissions";
   if (!multi && scope() === "illy") {
     main.replaceChildren(tenantNote("Illy Robotic Instruments has no data for this screen yet, so there is nothing to show here. Move the switch to ACME CORP or Both to see it."), siteFoot());
     window.scrollTo(0, 0);

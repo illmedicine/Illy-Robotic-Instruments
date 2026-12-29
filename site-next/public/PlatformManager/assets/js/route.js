@@ -40,6 +40,7 @@ const SLUGS = {
   connect: "connect-your-tenant", sources: "data-sources", access: "users-roles", workspace: "workspace-rate-card",
   products: "product-catalogue", transitions: "licensing-changes", terms: "contract-terms",
   msrenewal: "license-estate",
+  permissions: "permissions-prerequisites",
 };
 const IDS = Object.fromEntries(Object.entries(SLUGS).map(([id, slug]) => [slug, id]));
 
