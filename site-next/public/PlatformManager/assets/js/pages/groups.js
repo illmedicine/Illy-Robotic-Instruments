@@ -1,7 +1,6 @@
 import { h, icon, fmt, pill, download, toCsv, copyText } from "../dom.js";
 import { api } from "../api.js";
 import { pageHead } from "./common.js";
-import { currentRoute, replaceRoute } from "../route.js";
 
 const MEMBER_COLS = [{ key: "name", label: "Name" }, { key: "address", label: "Address" }, { key: "dept", label: "Department" }, { key: "title", label: "Job title" },
   { key: "type", label: "Type" }, { key: "state", label: "State", csv: (m) => [m.nested ? "Nested" : "", m.guest ? "Guest" : "", m.enabled === false ? "Disabled" : ""].filter(Boolean).join(", ") }];
@@ -43,13 +42,13 @@ function reviewButton(ids, box, label) {
 // Find a group, then see its size, whether outsiders may send to it, who may send to it, and who is in it.
 export async function render() {
   const root = h("div", {}, pageHead("Group lookup", "Find a group by name and see how many people are in it, whether people outside the company can send to it, who is allowed to send to it, and who its members are."));
-  const q = h("input", { class: "input", type: "search", placeholder: "Group name or address, for example IT.Helpdesk.Team", "aria-label": "Group name or address", autocomplete: "off" });
+  const q = h("input", { class: "input", type: "search", placeholder: "Group name or address, for example IS.Ackerson.CNTR", "aria-label": "Group name or address", autocomplete: "off" });
   const go = h("button", { class: "btn primary", type: "button" }, icon("search"), "Search");
   const results = h("div", {}), view = h("div", {});
   root.append(h("div", { class: "card" }, h("div", { class: "actions" }, q, go), results), view);
 
   async function open(id, nested = false) {
-    replaceRoute(`groups/${encodeURIComponent(id)}`);
+    history.replaceState(null, "", `#groups/${encodeURIComponent(id)}`);
     view.replaceChildren(h("div", { class: "loading", text: "Reading the group from Microsoft..." }));
     try { view.replaceChildren(detail(await api.groupDetail(id, nested), (n) => open(id, n))); } catch (e) { view.replaceChildren(h("div", { class: "banner error", text: e.message })); }
   }
@@ -76,7 +75,7 @@ export async function render() {
   go.addEventListener("click", search);
   q.addEventListener("keydown", (ev) => { if (ev.key === "Enter") search(); });
 
-  const id = decodeURIComponent(currentRoute().split("/")[1] || "");
+  const id = decodeURIComponent(location.hash.split("/")[1] || "");
   if (id) open(id);
   return root;
 }

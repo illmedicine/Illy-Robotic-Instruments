@@ -18,7 +18,7 @@ export async function render(ctx) {
   root.append(h("div", { class: "grid g-kpi" },
     kpi("Users who signed in", fmt.n(rows.length), `in the last ${d.windowDays || pu.days} days`),
     kpi("Sign-ins", fmt.n(d.events), `from ${fmt.date(d.from)} to ${fmt.date(d.to)}`)));
-  root.append(h("p", { class: "muted", text: `Source: ${d.source}. Entra keeps sign-in logs for 30 days, so this shows recent use only. Upload an Entra sign-in log export under Microsoft Renewal Analyze to cover a longer period.` }));
+  root.append(h("p", { class: "muted", text: `Source: ${d.source}. Entra keeps sign-in logs for 30 days, so this shows recent use only. Upload an Entra sign-in log export on the Renewal documents tab of Validate renewal decisions to cover a longer period.` }));
   root.append(h("div", { class: "section" }, dataTable({
     rows, csvName: "dynamics-signins", searchText: (r) => `${r.upn} ${r.app}`, onRow: (r) => openProduct("dynamics", r.upn),
     columns: [

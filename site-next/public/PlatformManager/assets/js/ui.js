@@ -24,6 +24,7 @@ export function extLink(href, text) {
  * filters: [{key,label,values?}]  (values derived from rows when omitted)
  */
 export function dataTable({ rows, columns, filters = [], searchText, onRow, csvName = "export", pageSize = 100, initialSort }) {
+  if (window.__ppmExport) pageSize = Math.max(pageSize, 500); // a snapshot cannot page: it holds the first 500 rows
   const st = { q: "", sort: initialSort || null, dir: 1, f: {}, shown: pageSize };
   const search = h("input", { class: "input", type: "search", placeholder: "Search...", "aria-label": "Search",
     oninput: (e) => { st.q = e.target.value.toLowerCase(); st.shown = pageSize; draw(); } });

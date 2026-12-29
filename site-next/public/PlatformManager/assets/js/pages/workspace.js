@@ -57,7 +57,7 @@ function profilePanel() {
   });
   return h("div", {},
     h("div", { class: "grid g-kpi" }, kpi("Profile complete", `${done.score}%`, done.ready ? "required fields filled" : `missing ${done.missing.join(", ")}`)),
-    h("p", { class: "muted", text: "These figures frame every recommendation on the Renewal advisor and the contract review. Until you confirm them they are treated as estimates. They are stored in this browser only." }),
+    h("p", { class: "muted", text: "These figures frame every recommendation in Contracts Management and the contract review. Until you confirm them they are treated as estimates. They are stored in this browser only." }),
     h("div", { class: "card" }, h("h3", { text: "Agreement" }), h("div", { class: "grid g-3" },
       field("Agreement type", bind("agreementType", select(AGREEMENT_TYPES.map((a) => [a, a]), p.agreementType))),
       field("Agreement number", bind("agreementNumber", text(p.agreementNumber))),
@@ -134,7 +134,7 @@ function ratesPanel() {
           { key: "matched", label: "Product", render: (x) => (x.gov ? "Government cloud" : r.autoMatched?.[x.license] ? PRODUCTS.find((p) => p.id === r.autoMatched[x.license])?.name ?? "" : "Not in the catalogue") },
         ],
       }))
-    : note("No spend workbook has been read yet. No contracted prices are loaded, so planning defaults are shown. Upload the renewal spend workbook on Upload workbook and they will be read from it.", "demo");
+    : note("No spend workbook has been read yet. The prices shown are the last known ones from the 2026-11-10 renewal export. Upload the renewal spend workbook on the Renewal documents tab of Validate renewal decisions and they will be read from it.", "demo");
   const bandRows = draft.benchmarkBands.map((b) => h("tr", {},
     h("td", {}, text(b.label, { "aria-label": "Band name", oninput: (e) => { b.label = e.target.value; } })),
     h("td", {}, num(b.min, { "aria-label": "From seats", style: { width: "110px" }, oninput: (e) => { b.min = Number(e.target.value) || 0; } })),

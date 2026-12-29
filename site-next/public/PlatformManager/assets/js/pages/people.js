@@ -6,6 +6,7 @@ import { pageHead, noData } from "./common.js";
 import { latestPanel } from "./latest.js";
 import { peopleTable } from "./peopleusage.js";
 import { productSearch } from "./personuse.js";
+import { fabricCapacities } from "./fabriccapacity.js";
 
 export async function licensing(ctx) {
   const lic = await api.data("licensing");
@@ -21,12 +22,12 @@ export async function licensing(ctx) {
   root.append(h("div", { class: "section" }, h("h2", { text: `Licence holders (${fmt.n(lic.users.length)} of ${fmt.n(lic.totalUsers)} users)` }),
     dataTable({
       rows: lic.users, csvName: "licensed-users", initialSort: "lastSignIn",
-      searchText: (r) => [r.name, r.upn, r.dept, r.skus.join(" "), r.plans.join(" ")].join(" "),
+      searchText: (r) => [r.name, r.upn, r.dept, r.manager, r.skus.join(" "), r.plans.join(" ")].join(" "),
       filters: [{ key: "tier", label: "Tier" }, { key: "dept", label: "Department" },
         { key: "inactive", label: "Activity", get: (r) => (r.inactive ? "Inactive" : "Active"), values: ["Active", "Inactive"] },
         { key: "enabled", label: "Account", get: (r) => (r.enabled ? "Enabled" : "Disabled"), values: ["Enabled", "Disabled"] }],
       columns: [
-        { key: "name", label: "Name" }, { key: "upn", label: "User" }, { key: "dept", label: "Department" },
+        { key: "name", label: "Name" }, { key: "upn", label: "User" }, { key: "dept", label: "Department" }, { key: "manager", label: "Reports to" },
         { key: "tier", label: "Tier", render: (r) => pill(r.tier, r.tier.startsWith("Premium") ? "warn" : r.tier.startsWith("Free") ? "info" : "") },
         { key: "flow", label: "Flow", render: (r) => (r.flow ? "Yes" : "-"), csv: (r) => (r.flow ? "Yes" : "No") },
         { key: "apps", label: "Apps", render: (r) => (r.apps ? "Yes" : "-"), csv: (r) => (r.apps ? "Yes" : "No") },
@@ -34,7 +35,7 @@ export async function licensing(ctx) {
         { key: "lastSignIn", label: "Last sign-in", render: (r) => (r.inactive ? pill(r.lastSignIn ? fmt.date(r.lastSignIn) : "never", "warn") : fmt.date(r.lastSignIn)) },
         { key: "enabled", label: "Account", render: (r) => pill(r.enabled ? "Enabled" : "Disabled", r.enabled ? "" : "risk"), csv: (r) => (r.enabled ? "Enabled" : "Disabled") },
       ],
-      onRow: (r) => openDrawer(r.name, [["User", r.upn], ["Department", r.dept], ["Title", r.title], ["Tier", r.tier], ["SKUs", r.skus.join(", ")],
+      onRow: (r) => openDrawer(r.name, [["User", r.upn], ["Department", r.dept], ["Title", r.title], ["Reports to", r.manager], ["Tier", r.tier], ["SKUs", r.skus.join(", ")],
         ["Service plans", r.plans.join(", ")], ["Last sign-in", fmt.dt(r.lastSignIn)], ["Account", r.enabled ? "Enabled" : "Disabled"], ["Guest", r.guest ? "Yes" : "No"]]),
     })));
   return root;
@@ -77,5 +78,6 @@ export async function powerBi(ctx) {
       barList(pbi.byActivity.slice(0, 10).map((o) => ({ label: o.activity, value: o.count })))),
     section("Capacities", "", dataTable({ rows: pbi.capacities, csvName: "capacities", columns: [
       { key: "name", label: "Capacity" }, { key: "sku", label: "SKU" }, { key: "state", label: "State" }, { key: "region", label: "Region" }] }))));
+  root.append(fabricCapacities(pbi));
   return root;
 }

@@ -1,142 +1,21 @@
 import { h, icon, fmt } from "./dom.js";
 import { api } from "./api.js";
-import { ROOT, HASH_ROUTES, urlFor, currentRoute, routeFromHref, go as navigate, onRoute, replaceRoute } from "./route.js";
 import { initSound } from "./sound.js";
-import * as overview from "./pages/overview.js";
-import * as inv from "./pages/inventory.js";
-import * as people from "./pages/people.js";
-import * as gov from "./pages/governance.js";
-import * as builder from "./pages/builder.js";
-import * as savings from "./pages/savings.js";
-import * as aibuilder from "./pages/aibuilder.js";
-import * as dlp from "./pages/dlp.js";
-import * as remediation from "./pages/remediation.js";
-import * as imports from "./pages/imports.js";
-import * as fabric from "./pages/fabric.js";
-import * as fabrictopology from "./pages/fabrictopology.js";
-import * as renewal from "./pages/renewalposition.js";
-import * as waste from "./pages/licencewaste.js";
-import * as contracts from "./pages/contracts.js";
-import * as advisor from "./pages/advisor.js";
-import * as reference from "./pages/reference.js";
-import * as workspace from "./pages/workspace.js";
-import * as dynamics from "./pages/dynamics.js";
-import * as m365 from "./pages/m365.js";
-import { page as peoplePage } from "./pages/peopleusage.js";
-import * as person from "./pages/person.js";
-import * as personuse from "./pages/personuse.js";
-import * as products from "./pages/products.js";
-import * as spend from "./pages/spend.js";
-import * as flowrepair from "./pages/flowrepair.js";
-import { STORE_URL, STORE_NAME, PARTNER_NOTE } from "./listing.js";
-import * as flowbrowser from "./pages/flowbrowser.js";
-import * as privacy from "./pages/privacy.js";
-import * as groups from "./pages/groups.js";
-import * as analyzer from "./pages/analyzer.js";
-import * as assistant from "./pages/assistant.js";
-import * as mine from "./pages/me.js";
-import * as access from "./pages/access.js";
-import * as foundry from "./pages/foundry.js";
-import * as foundryagents from "./pages/foundryagents.js";
-import * as foundrytopo from "./pages/foundrylandscape.js";
-import * as foundryspend from "./pages/foundryspend.js";
-import * as connect from "./pages/connect.js";
-import * as support from "./pages/support.js";
-import * as fabricflow from "./pages/fabricflow.js";
+import { PAGES } from "./pages.js";
+import { exporter } from "./exportui.js";
+import { exportSection } from "./export.js";
 import { syncWorkspace } from "./tenantprofile.js";
+import { startBeacon } from "./pages/fabriccontrol.js";
 
 // Every module above loaded: tell the boot watchdog (assets/js/boot-check.js) the app can start.
 window.__ppmReady = true;
 try { sessionStorage.removeItem("ppm-boot-retry"); } catch (e) { /* storage blocked */ }
 
-// One main menu per Microsoft product. `top` pages sit above the products; `product` starts a menu; `section` starts a
-// labelled run (Inventory, People, Govern, Optimize...) inside it. Page ids are the URLs, so moving a page never breaks a link.
-const PAGES = [
-  { top: true, id: "overview", label: "Overview", icon: "home", render: overview.render },
-  { top: true, id: "me", label: "My overview", icon: "users", render: mine.render },
-  { hidden: true, id: "person", label: "Person", icon: "users", render: person.page },
-  { hidden: true, id: "personuse", label: "Person activity", icon: "users", render: personuse.page },
-  { hidden: true, id: "privacy", label: "Privacy & security", icon: "shield", render: privacy.render },
-  { product: "Settings", id: "support", label: "Updates & support", icon: "shield", render: support.render },
-  { id: "showcase", label: "Platform showcase", icon: "app", external: ROOT + "assets/showcase" },
-
-  { product: "Microsoft 365", section: "Monitor", id: "m365activity", label: "App activity", icon: "chart", render: m365.render },
-  { section: "People", id: "m365people", label: "Usage", icon: "users", render: peoplePage("m365", "Microsoft 365 usage by person", "Who has used Teams, Exchange, SharePoint, OneDrive, Copilot and the other Microsoft 365 apps, and when. Licensed people with no activity show as No activity.", "m365-usage") },
-  { id: "groups", label: "Group lookup", icon: "users", render: groups.render },
-  { id: "analyzer", label: "Insights Analyzer", icon: "chart", render: analyzer.render },
-  { section: "Govern", id: "purviewmap", label: "Data Map", icon: "database", render: gov.purviewMap },
-  { section: "Optimize", id: "licencewaste", label: "Licence waste", icon: "chart", render: waste.render },
-  { section: "Build", id: "m365builder", label: "AI Builder", agent: "Microsoft 365", icon: "flow", render: assistant.page("m365") },
-  { id: "m365recipes", label: "CLI recipes", icon: "terminal", render: builder.page("m365") },
-
-  { product: "Power Platform", section: "Monitor", id: "ppsummary", label: "Summary", icon: "home", render: overview.powerPlatform },
-  { id: "flows", label: "Cloud flows", icon: "flow", render: inv.flows },
-  { id: "apps", label: "Apps", icon: "app", render: inv.apps },
-  { id: "connections", label: "Connections", icon: "plug", render: inv.connections },
-  { id: "environments", label: "Environments", icon: "env", render: inv.environments },
-  { section: "People", id: "licensing", label: "Licensing", icon: "license", render: people.licensing },
-  { id: "usage", label: "Usage", icon: "chart", render: people.usage },
-  { section: "Govern", id: "governance", label: "Governance", icon: "shield", render: gov.governance, badge: true },
-  { id: "dlp", label: "DLP", icon: "shield", render: dlp.render },
-  { id: "remediation", label: "Remediation", icon: "terminal", render: remediation.render },
-  { section: "Optimize", id: "savings", label: "Savings & insights", icon: "chart", render: savings.render },
-  { id: "ppspend", label: "Spend & capacity", icon: "env", render: spend.capacity },
-  { section: "Build", id: "aibuilder", label: "AI Builder", agent: "Power Platform", icon: "flow", render: aibuilder.render },
-  { id: "flowrepair", label: "Fix a flow", agent: "Fix a flow", icon: "flow", render: flowrepair.render },
-  { id: "flowbrowser", label: "Edit in Power Automate", agent: "Flow editor", icon: "flow", render: flowbrowser.render },
-  { id: "builder", label: "CLI recipes", icon: "terminal", render: builder.render },
-
-  { product: "Power BI & Fabric", section: "Monitor", id: "pbiactivity", label: "Activity & capacities", icon: "chart", render: people.powerBi },
-  { section: "People", id: "pbipeople", label: "Usage", icon: "users", render: peoplePage("powerbi", "Power BI usage by person", "Who has used Power BI and when, from the Power BI activity log.", "powerbi-usage") },
-  { section: "Optimize", id: "fabric", label: "Fabric planner", icon: "chart", render: fabric.render },
-  { section: "Optimize", id: "fabrictopology", label: "Migration topology", icon: "env", render: fabrictopology.render },
-  { id: "fabricflow", label: "Workflows", icon: "flow", render: fabricflow.render },
-  { section: "Build", id: "pbibuilder", label: "AI Builder", agent: "Power BI & Fabric", icon: "flow", render: assistant.page("powerbi") },
-  { id: "pbirecipes", label: "CLI recipes", icon: "terminal", render: builder.page("powerbi") },
-
-  { product: "Dynamics 365", section: "People", id: "dynamics", label: "Usage", icon: "users", render: dynamics.render },
-  { section: "Build", id: "dynbuilder", label: "AI Builder", agent: "Dynamics 365", icon: "flow", render: assistant.page("dynamics") },
-  { id: "dynrecipes", label: "CLI recipes", icon: "terminal", render: builder.page("dynamics") },
-
-  { product: "SharePoint", section: "Monitor", id: "spactivity", label: "Activity", icon: "chart", render: products.sharepoint },
-  { section: "People", id: "sppeople", label: "Usage", icon: "users", render: peoplePage("sharepoint", "SharePoint usage by person", "Who has worked in SharePoint sites and OneDrive, and when. Licensed people with no activity show as No activity. Pick a person for the sites they used and their sharing changes.", "sharepoint-usage") },
-  { section: "Build", id: "spbuilder", label: "AI Builder", agent: "SharePoint", icon: "flow", render: assistant.page("sharepoint") },
-  { id: "sprecipes", label: "CLI recipes", icon: "terminal", render: builder.page("sharepoint") },
-
-  { product: "Microsoft Copilot", section: "Monitor", id: "copilotactivity", label: "Activity", icon: "chart", render: products.copilot },
-  { id: "copilotspend", label: "Spend", icon: "license", render: spend.copilot },
-  { section: "People", id: "copilotpeople", label: "Usage", icon: "users", render: peoplePage("copilot", "Microsoft Copilot usage by person", "Who holds a Copilot licence and who has used it. A licence with no activity next to it is a licence nobody is using.", "copilot-usage") },
-  { section: "Build", id: "copilotbuilder", label: "AI Builder", agent: "Microsoft Copilot", icon: "flow", render: assistant.page("copilot") },
-  { id: "copilotrecipes", label: "CLI recipes", icon: "terminal", render: builder.page("copilot") },
-
-  { product: "Azure AI Foundry", section: "Monitor", id: "foundryoverview", label: "Agent overview", icon: "home", render: foundry.overview },
-  { id: "foundryspend", label: "AI spend", icon: "license", render: foundryspend.spend },
-  { section: "Optimize", id: "foundrytopology", label: "AI topology", icon: "env", render: foundrytopo.render },
-  { section: "Govern", id: "foundryagents", label: "Agent administration", icon: "shield", render: foundryagents.render },
-  { id: "foundrymodels", label: "Models", icon: "database", render: foundry.models },
-
-  { product: "Microsoft Renewal Analyze", id: "imports", label: "Upload workbook", icon: "database", render: imports.imports },
-  { id: "triage", label: "Validate renewal decisions", icon: "shield", render: imports.triage },
-  { id: "search", label: "Search exports", icon: "search", render: imports.search },
-  { id: "renewalposition", label: "Renewal position", icon: "license", render: renewal.render },
-  { id: "contracts", label: "Contract review", icon: "copy", render: contracts.render },
-  { id: "advisor", label: "Renewal advisor", icon: "check", render: advisor.render },
-  { id: "contractagent", label: "Contract Renewal Agent", icon: "flow", render: assistant.page("contracts") },
-
-  { product: "Reference & setup", section: "Setup", id: "connect", label: "Connect your tenant", icon: "plug", render: connect.render },
-  { id: "sources", label: "Data sources", icon: "database", render: gov.sources },
-  { id: "access", label: "Users & roles", icon: "shield", render: access.render },
-  { id: "workspace", label: "Workspace & rate card", icon: "env", render: workspace.render },
-  { section: "Reference", id: "products", label: "Product catalogue", icon: "app", render: reference.products },
-  { id: "transitions", label: "Licensing changes", icon: "refresh", render: reference.transitions },
-  { id: "terms", label: "Contract terms", icon: "database", render: reference.terms },
-];
-
 const main = document.getElementById("main");
 const nav = document.getElementById("nav");
 const ctx = {
   status: null,
-  go: (route) => navigate(route),
+  go: (id) => { location.hash = id; },
   // Why the manual sync and deep-read buttons are disabled, or "" when they work.
   manualOff() {
     const s = this.status;
@@ -167,15 +46,17 @@ const store = {
 };
 
 // Which capability a page needs (the server enforces the same rules on every call; this only hides what a person cannot open).
-// A page not listed here is admin-only. "self" is the personal profile, "builder" the AI Builder agents, "contracts" the renewal and contracts area.
+// A page not listed here is admin-only. "self" is the personal profile, "builder" the AI Builder agents, "renewal" the Microsoft Renewal tool, "contracts" the renewal and contracts area.
 const NEED = {
-  me: "self", personuse: "self", privacy: "self", flowrepair: "builder", flowbrowser: "builder",
+  me: "self", start: "self", personuse: "self", privacy: "self", home: "self", flowrepair: "builder", flowbrowser: "builder",
   m365builder: "builder", aibuilder: "builder", pbibuilder: "builder", dynbuilder: "builder", spbuilder: "builder", copilotbuilder: "builder",
-  support: "self", fabricflow: "self", showcase: "self", imports: "contracts", triage: "contracts", search: "contracts", renewalposition: "contracts", contracts: "contracts", advisor: "contracts", contractagent: "contracts",
+  m365build: "builder", ppbuild: "builder", pbibuild: "builder", dynbuild: "builder", spbuild: "builder", copilotbuild: "builder",
+  imports: "contracts", triage: "contracts", search: "contracts", renewalposition: "contracts", contracts: "contracts", advisor: "contracts", contractagent: "contracts",
+  contractregister: "contracts", msrenewal: "renewal", capacityplanner: "capacity", capacityreport: "capacity",
   workspace: "contracts", products: "contracts", transitions: "contracts", terms: "contracts",
 };
 const needOf = (p) => NEED[p.id] || "admin";
-const CONTRACT_PAGES = new Set(["imports", "triage", "renewalposition", "contracts", "advisor", "contractagent"]);
+const CONTRACT_PAGES = new Set(["triage", "contracts", "contractagent", "contractregister"]);
 
 // Every page learns its product menu and section from where it sits in the list above, before any page is filtered out.
 let curGroup = "", curSection = "";
@@ -191,7 +72,7 @@ async function loadMe() {
   try {
     return await api.me();
   } catch (e) {
-    if (e.status === 404) return { role: "admin", roleLabel: "Platform Global Admin", caps: ["self", "builder", "contracts", "admin"], upn: "", name: "", sso: false, mode: null };
+    if (e.status === 404) return { role: "admin", roleLabel: "Admin", caps: ["self", "builder", "renewal", "capacity", "contracts", "admin"], upn: "", name: "", sso: false, mode: null };
     throw e;
   }
 }
@@ -207,23 +88,35 @@ const isAdmin = me.role === "admin";
 const mayOpen = (p) => me.caps.includes(needOf(p)) && !(p.id === "me" && !me.upn);
 PAGES.find((p) => p.id === "me").label = isAdmin ? "My profile" : "My overview";
 const LANDING = isAdmin ? "overview" : "me";
+ctx.landing = LANDING;
 // The administrator's data feeds and sync controls do not exist for anyone else.
 if (!isAdmin) ctx.status = { mode: me.mode, modules: [], pulls: {}, syncing: false, tenant: {}, manualSync: false };
 
 // Products (collapsible menus) with their labelled sections, in order. Standalone pages are kept apart.
-// Everyone sees the same product menus; a person only gets the pages their role allows (the AI Builder agents under each product for General Users).
+// People who are not administrators get one "AI Builder" menu holding the agents, instead of a Build section inside every product.
 const TOP = PAGES.filter((p) => p.top && mayOpen(p));
 const GROUPS = [];
 for (const p of PAGES.filter((x) => !x.top && !x.hidden && mayOpen(x))) {
-  let g = GROUPS.find((x) => x.name === p.grp);
-  if (!g) GROUPS.push(g = { name: p.grp, sections: [] });
-  let s = g.sections.find((x) => x.name === p.sec);
-  if (!s) g.sections.push(s = { name: p.sec, pages: [] });
-  s.pages.push(p);
+  const flat = !isAdmin && needOf(p) === "builder";
+  const gname = flat ? "AI Builder" : p.grp, sname = flat ? "" : p.sec;
+  let g = GROUPS.find((x) => x.name === gname);
+  if (!g) GROUPS.push(g = { name: gname, sections: [] });
+  let s = g.sections.find((x) => x.name === sname);
+  if (!s) g.sections.push(s = { name: sname, pages: [] });
+  s.pages.push(flat ? { ...p, label: p.agent || p.label } : p);
 }
 const groupOf = (id) => GROUPS.find((g) => g.sections.some((s) => s.pages.some((p) => p.id === id)))?.name;
 const PRODUCT_USAGE_PAGE = { powerplatform: "usage", powerbi: "pbipeople", dynamics: "dynamics", sharepoint: "sppeople", copilot: "copilotpeople", m365: "m365people" };
 const groupPages = (g) => g.sections.flatMap((s) => s.pages);
+
+// The Export button (an administrator's standalone HTML snapshot of one product menu) is offered on every page of a menu except the interactive ones.
+const NO_EXPORT = new Set(["connect", "sources", "access", "msrenewal", "capacityplanner"]);
+function exportTarget(id) {
+  if (!isAdmin) return null;
+  const g = GROUPS.find((x) => x.sections.some((s) => s.pages.some((p) => p.id === id)));
+  const pages = g ? groupPages(g).filter((p) => p.render && !p.href && needOf(p) !== "builder" && !NO_EXPORT.has(p.id)) : [];
+  return pages.some((p) => p.id === id) ? { name: g.name, pages, ctx, run: exportSection } : null;
+}
 
 // Pinned by default; the user unpins to get the full width and reopens the navigation from the menu button.
 let pinned = store.get("ppm-nav-pinned", true) !== false;
@@ -244,14 +137,6 @@ function toggleGroup(name) {
   store.set("ppm-nav-products", openGroups);
   buildNav(ctx.findings);
 }
-
-// The Platform Manager logo: a fresh start. My overview opens and every product menu is collapsed.
-document.getElementById("brand")?.addEventListener("click", (e) => {
-  e.preventDefault();
-  openGroups = [];
-  store.set("ppm-nav-products", openGroups);
-  navigate("me");
-});
 
 function applyPin() {
   document.body.classList.toggle("nav-unpinned", !pinned);
@@ -275,7 +160,7 @@ function closeFlyout() {
 
 function buildNav(findings = 0) {
   const focusKey = document.activeElement?.dataset?.navKey;
-  const link = (p) => h("a", p.external ? { href: p.external, target: "_blank", rel: "noopener", onclick: closeFlyout } : { href: urlFor(p.id), "aria-current": p.id === current ? "page" : null, onclick: closeFlyout }, icon(p.icon), p.label,
+  const link = (p) => h("a", { href: p.href || "#" + p.id, "aria-current": p.id === current ? "page" : null, onclick: closeFlyout }, icon(p.icon), p.label,
     p.badge && findings ? h("span", { class: "badge", text: findings }) : null);
   const pinLabel = pinned ? "Unpin navigation (use the full width)" : "Pin navigation open";
   nav.replaceChildren(
@@ -296,19 +181,23 @@ function buildNav(findings = 0) {
 }
 
 async function show() {
-  const id = (currentRoute() || LANDING).split("/")[0];
-  const found = PAGES.find((p) => p.id === id && !p.external);
+  const id = (location.hash.slice(1) || "home").split("/")[0]; // everyone starts on the home page; Launch Platform Manager goes on to their own landing page
+  if (id === "launch") { location.replace("#" + LANDING); return; }
+  const found = PAGES.find((p) => p.id === id);
   const refused = found && !mayOpen(found);
   const page = found && !refused ? found : PAGES.find((p) => p.id === LANDING);
+  if (page.redirect) { location.replace("#" + page.redirect); return; }
   // A person's product view sits under that product's own Usage page in the navigation; without that page it sits under the profile.
-  current = page.id === "personuse" ? (isAdmin ? PRODUCT_USAGE_PAGE[currentRoute().split("/")[1]] : "me") || page.id : page.id;
+  current = page.id === "personuse" ? (isAdmin ? PRODUCT_USAGE_PAGE[location.hash.split("/")[1]] : "me") || page.id : page.id;
   const g = groupOf(current);
   if (g && openGroups && !openGroups.includes(g)) {
     openGroups = [...openGroups, g];
     store.set("ppm-nav-products", openGroups);
   }
   const token = ++renderToken;
+  exporter.current = exportTarget(current);
   document.title = `${page.label} - Platform Manager`;
+  document.body.classList.toggle("home-mode", page.id === "home"); // the home page is a full-width landing page without the navigation
   buildNav(ctx.findings);
   main.replaceChildren(h("div", { class: "loading", text: "Loading..." }), siteFoot());
   try {
@@ -324,22 +213,13 @@ async function show() {
 }
 
 // The last thing on every screen: where people read how sign-in works and what is recorded.
-const ILLY_HOME = "https://www.illyrobotic-ai.com/";
-
 function siteFoot() {
-  // Shown at the foot of every page for every role: the privacy link and the maker's credit, then the Store listing.
-  return h("footer", { class: "sitefoot" },
-    h("div", {},
-      h("a", { href: urlFor("privacy"), text: "Privacy & security" }), " · ",
-      h("a", { class: "illy-powered", href: ILLY_HOME, title: "Illy Robotic Instruments" },
-        h("img", { src: ROOT + "assets/img/illy-shield.png", alt: "", width: 18, height: 18 }),
-        h("span", { text: "Powered by Illy Robotic Instruments" }))),
-    h("div", {}, h("a", { href: STORE_URL, target: "_blank", rel: "noopener", text: `${STORE_NAME} is featured on Microsoft Store` }), " · ", PARTNER_NOTE));
+  return h("footer", { class: "sitefoot" }, h("a", { href: "#privacy", text: "Privacy & security" }), h("span", { class: "muted", text: "How you sign in, what is recorded about you, and the controls around it" }));
 }
 
 function demoBanner() {
   return h("div", { class: "banner demo" }, icon("alert"), h("span", {}, h("b", { text: "DEMO DATA. " }),
-    "Not connected to a tenant. Copy config/powerplatform.example.json to config/powerplatform.json and restart to go live. "), h("a", { href: urlFor("connect"), text: "Connect your tenant" }));
+    "Not connected to a tenant. Copy config/powerplatform.example.json to config/powerplatform.json and restart to go live. "), h("a", { href: "#connect", text: "Connect your tenant" }));
 }
 
 const livechip = document.getElementById("livechip"), livetext = document.getElementById("livetext");
@@ -398,18 +278,7 @@ themebtn.addEventListener("click", () => {
 paintTheme();
 initSound(document.getElementById("soundbtn"), icon);
 
-onRoute(show);
-// A click on a link to one of the app's pages opens it in the app (no page load, Back works); other links behave as usual.
-document.addEventListener("click", (e) => {
-  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  const a = e.target.closest?.("a[href]");
-  if (!a || a.target) return;
-  const route = routeFromHref(a.getAttribute("href"));
-  if (!route || !PAGES.some((p) => p.id === route.split("/")[0] && !p.external)) return;
-  e.preventDefault();
-  closeFlyout();
-  navigate(route);
-});
+window.addEventListener("hashchange", show);
 menubtn.addEventListener("click", () => { flyoutOpen = !flyoutOpen; applyPin(); if (flyoutOpen) nav.querySelector(".grp-head, a")?.focus(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !pinned && flyoutOpen) { closeFlyout(); menubtn.focus(); } });
 document.addEventListener("click", (e) => {
@@ -433,15 +302,10 @@ if (me.upn) {
 try {
   const back = sessionStorage.getItem("ppm-return");
   sessionStorage.removeItem("ppm-return");
-  if (back && !currentRoute()) navigate(back, { replace: true, quiet: true });
+  if (back && !location.hash) location.hash = back;
 } catch { /* storage blocked */ }
-// An old "#page" address opens that page at its clean address; a clean address is written in its one canonical form.
-const legacy = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : "";
-if (legacy && !HASH_ROUTES) navigate(legacy, { replace: true, quiet: true });
-else if (!HASH_ROUTES) replaceRoute(currentRoute());
-// The logo in the header leads to My overview, from any address.
-document.getElementById("brand")?.setAttribute("href", urlFor("me"));
 await show();
+if (isAdmin) startBeacon(document.getElementById("fabricbeacon"), ctx.go);
 if (isAdmin) (async function poll() {
   await new Promise((r) => setTimeout(r, ctx.status?.syncing ? 3000 : 15000));
   await refreshStatus();

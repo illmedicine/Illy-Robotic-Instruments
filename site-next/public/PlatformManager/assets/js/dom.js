@@ -72,6 +72,12 @@ export function h(tag, props = {}, ...kids) {
 
 export const fmt = {
   n: (v) => (v == null ? "-" : Number(v).toLocaleString()),
+  // A money amount: always a dollar sign for US dollars, the currency code in front of anything else, and "-" when there is no figure.
+  usd: (v, cur = "USD", dp = 0) => {
+    if (v == null || v === "" || !Number.isFinite(Number(v))) return "-";
+    const x = Number(v), a = Math.abs(x).toLocaleString(undefined, { minimumFractionDigits: dp, maximumFractionDigits: dp });
+    return `${x < 0 ? "-" : ""}${!cur || cur === "USD" ? "$" : cur + " "}${a}`;
+  },
   date: (v) => {
     if (!v) return "-";
     const d = new Date(v);

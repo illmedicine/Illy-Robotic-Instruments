@@ -1,12 +1,12 @@
 import { h, svg } from "./dom.js";
 
-export function barList(items, { warm = false, link } = {}) {
+export function barList(items, { warm = false, link, format } = {}) {
   const max = Math.max(1, ...items.map((i) => i.value));
   return h("div", { class: "bars" }, items.length ? items.map((i) =>
     h("div", { class: "row" },
       h("div", { class: "name", title: i.label }, link ? h("a", { href: link(i), text: i.label }) : i.label),
       h("div", { class: "track" }, h("div", { class: "fill" + (warm ? " warm" : ""), style: { width: (i.value / max) * 100 + "%" } })),
-      h("div", { class: "val", text: i.value.toLocaleString() }))) : h("div", { class: "empty", text: "No data" }));
+      h("div", { class: "val", text: format ? format(i.value) : i.value.toLocaleString() }))) : h("div", { class: "empty", text: "No data" }));
 }
 
 const W = 560, H = 190, PAD = { l: 34, r: 8, t: 8, b: 22 };

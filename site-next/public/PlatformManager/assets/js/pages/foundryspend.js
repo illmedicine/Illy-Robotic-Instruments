@@ -70,6 +70,37 @@ export function pathCards(s) {
       p.unmeasured.length ? h("div", { class: "banner info" }, icon("alert"), `Not measured, so left out of both totals: ${[...new Set(p.unmeasured)].join(", ")}.`) : null));
 }
 
+// A plain scrolling table: this file is in the public home page's import closure, so it cannot use the sortable table in ui.js.
+const plain = (cols, rows) => h("div", { style: { maxHeight: "340px", overflow: "auto" } }, h("table", { class: "ftable" }, h("thead", {}, h("tr", {}, cols.map((c) => h("th", { class: c.num ? "num" : "", text: c.label })))),
+  h("tbody", {}, rows.map((r) => h("tr", {}, cols.map((c) => h("td", { class: c.num ? "num" : "", text: c.get(r) ?? "" })))))));
+
+// The Azure AI services and Copilot Studio billed in every subscription Platform Manager reads, and the AI resources found there.
+function azureSection(a) {
+  const sec = h("div", { class: "section" }, h("h2", { text: "Azure AI across subscriptions" }));
+  if (!a) return sec.append(h("div", { class: "banner info" }, icon("alert"), "Azure cost by subscription has not been read yet, so AI services and Copilot Studio in Azure are not measured. Run a sync of Azure to fill this in.")), sec;
+  const cur = a.currency, m = (v) => fmt.usd(v, cur), chg = (n, p) => (p > 0 ? `${n >= p ? "+" : ""}${Math.round(((n - p) / p) * 100)}% on the 30 days before` : "no cost the 30 days before");
+  const withRes = a.subscriptions.filter((x) => x.resources.length), idle = withRes.filter((x) => !x.ai90);
+  sec.append(h("p", { class: "muted", text: `Read from Azure Cost Management and Resource Graph in ${a.subscriptionsRead} of ${a.subscriptionsTotal} subscriptions, up to ${a.through || "the latest day read"}. Azure bills by service, not by resource, so a resource's own cost is not shown.` }));
+  if (a.unreadCost.length) sec.append(h("div", { class: "banner warn" }, icon("alert"), `Cost was not read for ${a.unreadCost.join(", ")}, so those subscriptions are left out of the figures.`));
+  sec.append(h("div", { class: "grid g-kpi" },
+    kpi("Azure AI services, last 30 days", m(a.ai.last30), `${chg(a.ai.last30, a.ai.prev30)}; ${m(a.ai.cost)} in ${a.days || 90} days`),
+    kpi("Copilot Studio, last 30 days", m(a.studio.last30), `${chg(a.studio.last30, a.studio.prev30)}; ${m(a.studio.cost)} in ${a.days || 90} days`),
+    kpi("AI resources found", a.inventoryRead ? fmt.n(a.resourceCount) : "-", a.inventoryRead ? `in ${withRes.length} subscription${withRes.length === 1 ? "" : "s"}: Azure OpenAI, AI services, AI Search, Machine Learning, bots` : "the resource list has not been read yet"),
+    kpi("With no billed AI use", a.inventoryRead ? fmt.n(idle.length) : "-", a.inventoryRead ? "subscriptions holding AI resources with no AI cost line in the period" : "needs the resource list")));
+  if (idle.length) sec.append(h("div", { class: "banner info" }, icon("alert"), `${idle.map((x) => `${x.subName} (${x.resources.length})`).join(", ")} hold AI resources but show no billed AI service cost in ${a.days || 90} days. They are either unused, still in a free tier or billed somewhere Platform Manager does not read: worth a check before the migration planning counts them.`));
+  const grid = h("div", { class: "grid g-2" });
+  grid.append(h("div", { class: "card" }, h("h3", {}, "Billed services", h("span", { class: "sub", text: "AI and Copilot Studio" })),
+    a.services.length ? plain([{ label: "Subscription", get: (r) => r.subName }, { label: "Service", get: (r) => r.service }, { label: "Last 30 days", num: true, get: (r) => m(r.last30) },
+      { label: "Before that", num: true, get: (r) => m(r.prev30) }, { label: `${a.days || 90} days`, num: true, get: (r) => m(r.cost) }], a.services)
+      : h("p", { class: "muted", text: "No AI or Copilot Studio service was billed in the subscriptions read." })));
+  const items = withRes.flatMap((x) => x.resources.map((r) => ({ ...r, subName: x.subName })));
+  grid.append(h("div", { class: "card" }, h("h3", {}, "AI resources", h("span", { class: "sub", text: "what is deployed" })),
+    items.length ? plain([{ label: "Subscription", get: (r) => r.subName }, { label: "Resource", get: (r) => r.name }, { label: "Kind", get: (r) => r.kind || r.label }, { label: "Tier", get: (r) => r.sku }, { label: "Resource group", get: (r) => r.rg }], items)
+      : h("p", { class: "muted", text: a.inventoryRead ? "No AI resources were found." : "The resource list has not been read yet." })));
+  sec.append(grid);
+  return sec;
+}
+
 export async function spend() {
   const land = await api.foundry.landscape();
   const s = land.spend;
@@ -88,6 +119,7 @@ export async function spend() {
     kpi("Of them, enough use to justify a seat", bs ? fmt.n(bs.wouldJustifyASeat) : "-", bs ? `${be.worthIt} or more prompts a month` : "needs audit data")));
 
   // ---- is a seat worth it
+  root.append(azureSection(s.azureAi));
   const hours = be.loadedHourly;
   root.append(h("div", { class: "section" }, h("h2", { text: "Is a " + cur + s.seat.price + " seat worth it?" }),
     h("div", { class: "grid g-2" },
@@ -121,6 +153,7 @@ export async function spend() {
           ["Prompts by person", s.measured ? `Copilot audit events over ${s.window.days} days, scaled to a month` : "not read yet", s.measured ? "measured" : "unmeasured"],
           ["Cowork and Claude, per prompt", `${cur}${st.pilotPerPrompt}`, s.statedKeys.includes("pilotPerPrompt") ? "stated" : "assumed"], ["E5 and E7 per person a month", `${cur}${st.e5Price} and ${cur}${st.e7Price}; E7 includes Copilot, Agent 365 and the Entra Suite`, "list"],
           ...(st.savingsTargetMonthly ? [["Target saving", `${usd(st.savingsTargetMonthly)} a month`, "stated"]] : []), ["Value of a person's time", `${cur}${st.loadedHourly} an hour, and 2, 5 or 10 minutes saved a prompt`, "assumed"],
+          ["Azure AI services and Copilot Studio", s.azureAi ? `Azure Cost Management, the last 30 days across ${s.azureAi.subscriptionsRead} subscriptions, and the AI resources listed by Resource Graph` : "not read yet: run a sync of Azure", s.azureAi ? "measured" : "unmeasured"],
           ["Foundry platform and models", `${usd(s.platform.monthly)} a month for ${fmt.n(s.platform.users)} people at ${s.platform.assumptions.requestsPerUser} requests each: list prices for tokens, search, gateway, monitoring and safety`, "assumed"]]
           .map((r) => h("tr", {}, h("td", { text: r[0] }), h("td", { text: r[1] }), h("td", {}, basis(r[2])))))),
       h("p", { class: "muted", text: "To change a price or set a target, add foundry.spend to config/powerplatform.json (pilotPerPrompt, e5Price, e7Price, loadedHourly, savingsTargetMonthly)." }))));

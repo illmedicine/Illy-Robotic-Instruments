@@ -50,7 +50,7 @@ export const PRODUCTS = [
     includesProducts: ["m365-e3", "o365-e3", "ems-e3", "ems-e5", "entra-p1", "entra-p2", "intune", "win-e3", "defender-endpoint-p2", "power-bi-pro", "teams-phone"],
     commonWaste: ["Whole-company E5 when only ~10–25% of users need the advanced features", "Paying for E5 security while a third-party EDR is still the active control", "Unused Power BI Pro / Teams Phone entitlements"],
     negotiation: ["Right-size: E3 baseline + E5 Security / E5 Compliance add-ons for users who need them", "Quantify displaced third-party tools and trade that spend for a better E5 price", "Step-up pricing over the term instead of day-one full deployment"],
-    healthcare: "Purview eDiscovery and Insider Risk have real value for a HIPAA/HITRUST-regulated organisation, but only for compliance, legal and privileged-access populations — not the entire workforce.",
+    healthcare: "Purview eDiscovery and Insider Risk have real value for a HIPAA/HITRUST payer, but only for compliance, legal and privileged-access populations — not the entire workforce.",
     source: "m365Plans",
   },
   {
@@ -257,8 +257,8 @@ export const PRODUCTS = [
     negotiation: ["Use Team Member/attach licences for occasional users"], healthcare: "",
     source: "licensingDocs",
   },
-  /* Products below are typically held in renewal exports. Their listPriceUsd is a planning price per
-     user per month (annual cost / 12); replace it with your contracted price in the Workspace rate card. */
+  /* Products below are held in your organization's renewal export (2026-11-10). Their listPriceUsd is the
+     per-user monthly price observed there (annual cost / 12); no separate published list price is used. */
   {
     id: "d365-cs-ent", name: "Dynamics 365 Customer Service Enterprise", family: "Dynamics 365", persona: "power",
     aliases: ["d365 customer service", "dynamics customer service", "dynamics 365 customer service"], skuPartNumbers: ["DYN365_ENTERPRISE_CUSTOMER_SERVICE"],

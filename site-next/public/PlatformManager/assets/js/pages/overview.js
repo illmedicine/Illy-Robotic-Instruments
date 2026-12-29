@@ -1,7 +1,6 @@
 import { h, icon, fmt, pill, stateKind } from "../dom.js";
 import { api } from "../api.js";
-import { barList, lineChart } from "../charts.js";
-import { dataTable } from "../ui.js";
+import { lineChart, barList } from "../charts.js";
 import { pageHead, noData } from "./common.js";
 import { latestPanel } from "./latest.js";
 import { personSearch } from "./person.js";
@@ -21,6 +20,7 @@ function productState(ctx, ids) {
 }
 
 function logo(p) {
+  if (!p.logo) return icon(p.icon);
   const img = h("img", { class: "plogo", src: `assets/img/products/${p.logo}`, alt: "", width: "28", height: "28" });
   img.addEventListener("error", () => img.replaceWith(icon(p.icon)), { once: true });
   return img;
@@ -49,10 +49,13 @@ function productCard(ctx, p) {
 // One page across every end-user Microsoft product this tool can see. Admin data feeds (Purview, Entra sign-in logs, Power BI admin API)
 // are the evidence behind the products, so they appear as data sources rather than as products.
 export async function render(ctx) {
-  const [p, lic, pur, pbi, dyn, ups, insights, access] = await Promise.all([
+  const [p, lic, pur, pbi, dyn, ups, insights, az, fab] = await Promise.all([
     api.data("platform"), api.data("licensing"), api.data("purview"), api.data("powerbi"), api.data("productusage"),
-    api.uploads().catch(() => ({ datasets: [] })), api.insights(), api.access().catch(() => null)]);
-  const root = h("div", {}, pageHead("Overview", "Every Microsoft product your users have, and what this tool can see about each one."), personSearch());
+    api.uploads().catch(() => ({ datasets: [] })), api.insights(), api.data("azure"), api.azureFabric().catch(() => null)]);
+  const root = h("div", {}, pageHead("Overview", "Every Microsoft product your users have, and what this tool can see about each one."), personSearch(),
+    h("div", { class: "card" }, h("h3", { text: "What would you like to do?" }),
+      h("div", { class: "fp-chips" }, [["Find people and licences", "findpeople"], ["Check renewal decisions", "triage"], ["Review a contract", "contractregister/review"], ["Triage a user's issue", "issuetriage"],
+        ["Build or fix a flow", "ppbuild"], ["See every use case", "start"]].map(([l, go]) => h("a", { class: "chip", href: `#${go}`, text: l })))));
 
   const flows = p?.flows ?? [], conns = p?.connections ?? [];
   const susp = flows.filter((f) => f.state === "Suspended").length;
@@ -75,6 +78,10 @@ export async function render(ctx) {
     { id: "powerbi", name: "Power BI & Fabric", icon: "chart", logo: "power-bi.svg", page: "pbiactivity", state: productState(ctx, ["powerbi"]),
       stats: [["Capacities", fmt.n(pbi?.capacities?.length)], ["Workspaces", fmt.n(pbi?.workspaces)], ["Activity events", fmt.n(pbi?.activities)]],
       foot: "Capacity planning for Premium to Fabric." },
+    { id: "azure", name: "Azure", icon: "env", page: "azuresummary", state: productState(ctx, ["azure"]),
+      stats: [["Subscriptions read", az ? `${fmt.n(az.counts.subscriptions)} of ${fmt.n(az.totals.subscriptions)}` : "-"], ["Resources", fmt.n(az?.totals?.resources)],
+        ["Fabric capacities running", fab?.capacities?.length ? `${fab.capacities.filter((c) => c.phase === "on").length} of ${fab.capacities.length}` : "-"]],
+      foot: az ? `${fmt.n(az.totals.resourceGroups)} resource groups and ${fmt.n(az.advisor.total)} Advisor findings. Resources and Fabric capacity state are read from Azure Resource Manager; capacity state is live.` : "Subscriptions, resource groups, resources, cost and Advisor, from Azure Resource Manager." },
     { id: "dynamics", name: "Dynamics 365", icon: "license", logo: "dynamics-365.svg", page: "dynamics", state: productState(ctx, ["productusage"]),
       stats: [["Users signed in", fmt.n(dynUsers)], ["Sign-ins", fmt.n(dyn?.counts?.signIns)], ["Days covered", fmt.n(dyn?.days)]],
       foot: "Per-user sign-ins to the Dataverse resource." },
@@ -84,15 +91,15 @@ export async function render(ctx) {
     { id: "copilot", name: "Microsoft Copilot", icon: "app", logo: "microsoft-copilot.svg", page: "copilotactivity", state: productState(ctx, ["purview", "licensing"]),
       stats: [["Interactions", fmt.n(wsum(["Copilot"], "events"))], ["People", fmt.n(wsum(["Copilot"], "users"))]],
       foot: "Who holds a Copilot licence and who has used it." },
-    { name: "Microsoft Renewal Analyze", icon: "database", logo: "microsoft.svg", page: "imports",
-      state: datasets.length ? { text: "Ready", kind: "ok" } : { text: "No exports yet", kind: "" },
+    { name: "Contracts Management", icon: "database", logo: "microsoft.svg", page: "contractregister",
+      state: datasets.length ? { text: "Ready", kind: "ok" } : { text: "No artifacts yet", kind: "" },
       stats: [["Exports loaded", fmt.n(datasets.length)], ["Rows", fmt.n(datasets.reduce((n, d) => n + (d.rowCount || 0), 0))], ["Sheets", fmt.n(datasets.reduce((n, d) => n + (d.sheetNames?.length || 0), 0))]],
-      foot: "Renewal workbooks checked against live usage." },
+      foot: "Vendors, contracts and renewal workbooks checked against live usage." },
   ];
   root.append(h("div", { class: "section" }, h("h2", { text: "Products" }), legend(), h("div", { class: "grid g-prod" }, products.map((x) => productCard(ctx, x)))));
 
-  root.append(h("div", { class: "section" }, h("h2", { text: "Data sources" }),
-    h("p", { class: "muted", text: "What each source helps identify, and which products it reaches. Click one to zoom in on its connections." }),
+  root.append(h("details", { class: "section" }, h("summary", { class: "sectionsum" }, h("b", { text: "Data sources" }), h("span", { class: "muted", text: " what each one helps identify and which products it reaches" })),
+    h("p", { class: "muted", text: "Click one to zoom in on its connections." }),
     h("div", { class: "grid g-src" }, SOURCES.map((s) => sourceCard(ctx, s, () => openZoom(ctx, "source", s.id))))));
 
   const top = insights.slice(0, 6);
@@ -102,24 +109,6 @@ export async function render(ctx) {
         pill(i.severity, SEV[i.severity]), h("div", {}, h("div", { class: "t", text: i.title }), h("div", { class: "d", text: i.detail })),
         h("b", { text: fmt.n(i.count) }))) : h("div", { class: "empty", text: "No findings." }))));
 
-  if (access) {
-    const isLocal = (ip) => ip === "127.0.0.1" || ip === "::1";
-    root.append(h("div", { class: "section" }, h("h2", { text: "Who has opened Platform Manager" }),
-      h("p", { class: "muted", text: `${access.clients.length} client${access.clients.length === 1 ? "" : "s"} since ${fmt.dt(access.since)}. The machine name comes from reverse DNS, so it is blank when DNS has no record for that address.` }),
-      access.clients.length ? dataTable({
-        rows: access.clients, csvName: "platform-manager-access",
-        searchText: (c) => `${c.ip} ${c.host}`,
-        columns: [
-          { key: "host", label: "Machine name", sort: (c) => c.short || "", csv: (c) => c.host,
-            render: (c) => h("span", { title: c.host || "" }, c.short || h("span", { class: "muted", text: "(no DNS name)" }), isLocal(c.ip) ? h("span", { class: "muted", text: " this server" }) : "") },
-          { key: "ip", label: "IP address" },
-          { key: "firstSeen", label: "First seen", render: (c) => fmt.dt(c.firstSeen) },
-          { key: "lastSeen", label: "Last seen", sort: (c) => c.lastSeen, render: (c) => h("span", { title: fmt.dt(c.lastSeen), text: fmt.ago(c.lastSeen) }) },
-          { key: "visits", label: "Page loads", num: true },
-          { key: "requests", label: "Requests", num: true },
-        ],
-      }) : h("div", { class: "empty", text: "Nobody has connected yet." })));
-  }
   return root;
 }
 

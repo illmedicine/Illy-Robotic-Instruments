@@ -12,7 +12,7 @@ import { ORG, ORG_CONSTRAINTS } from "./orgdefaults.js";
 
 /* -----------------------------------------------------------------------------
  * Constraint catalogue — the environmental nuances that change a
- * recommendation. Switch on the ones that apply to your organisation in the Workspace.
+ * recommendation for a Blues plan / healthcare payer.
  * -------------------------------------------------------------------------- */
 export const CONSTRAINTS = [
   {
@@ -47,7 +47,7 @@ export const CONSTRAINTS = [
     id: "frontline",
     label: "Significant non-desk / frontline population",
     detail:
-      "Operations, mailroom, print/fulfilment and facilities staff who may not need a full E3/E5 seat.",
+      "Claims processing, mailroom, print/fulfilment and facilities staff who may not need a full E3/E5 seat.",
     defaultOn: true,
   },
   {
@@ -59,9 +59,9 @@ export const CONSTRAINTS = [
   },
   {
     id: "change-freeze",
-    label: "Seasonal change freeze (for example Q4 or year end)",
+    label: "Open-enrolment change freeze (Q4)",
     detail:
-      "Migrations and capacity changes are restricted during peak business periods such as open enrolment or year end.",
+      "Migrations and capacity changes are restricted during open enrolment and year-end claims processing.",
     defaultOn: true,
   },
   {
@@ -90,7 +90,7 @@ export const PRIORITIES = [
   "Improve Azure commitment accuracy (MACC)",
   "Reduce Unified Support cost",
   "Simplify the SKU estate",
-  "Maintain regulatory compliance posture (for example HIPAA / HITRUST)",
+  "Maintain HIPAA / HITRUST compliance posture",
 ];
 
 export const AGREEMENT_TYPES = ["EA", "MCA-E", "CSP", "MPSA", "Unknown"];
@@ -298,10 +298,23 @@ export const guestTenants = (list = getTenants()) => list.filter((t) => t.kind =
  * -------------------------------------------------------------------------- */
 export const DEFAULT_RATES = {
   currency: "USD",
-  source: "planning-default",
-  effectiveDate: "",
-  // USD / user / month your organisation actually pays, keyed by product id. Empty until loaded from a renewal export or typed in the Workspace.
-  unitPrices: {},
+  source: "renewal-export",
+  effectiveDate: "2026-11-10",
+  // USD / user / month actually charged in the 2026-11-10 renewal export (annual cost / 12, commercial licences only).
+  unitPrices: {
+    "m365-e5": 60,
+    "d365-cs-ent": 105,
+    "d365-sales-attach": 20,
+    "copilot-m365": 30,
+    "visio-plan-2": 15,
+    "project-plan-3": 30,
+    "power-apps-premium": 20,
+    "power-automate-premium": 15,
+    "power-bi-pro": 14,
+    "teams-premium": 10,
+    "teams-rooms-pro": 40,
+    "entra-id-governance": 14.95,
+  },
   fabricDiscountPct: 0,
   supportPctOfSpend: 0,
   updatedAt: null,
@@ -394,9 +407,9 @@ export function orgContext() {
     has,
     daysToRenewal: days,
     totalAnnualSpend: totalSpend,
-    /** Regulated-data posture (health data, audit evidence) — drives governance-weighted advice. */
+    /** Regulated healthcare payer posture — drives governance-weighted advice. */
     regulated: has("phi") || has("hipaa-baa") || has("hitrust"),
-    federal: has("gov-contracts"),
+    federal: has("fep"),
     usOnly: has("us-residency"),
     frontlineHeavy: has("frontline") || has("clinical"),
     changeFreeze: has("change-freeze"),
@@ -466,7 +479,7 @@ export function activeConstraints(p = getProfile()) {
 }
 
 /* -----------------------------------------------------------------------------
- * Change-freeze calendar — peak business periods such as open enrolment or year end.
+ * Change-freeze calendar — open enrolment and year-end claims processing.
  * Used to warn before scheduling a migration or capacity change.
  * -------------------------------------------------------------------------- */
 export function inChangeFreeze(date = new Date()) {

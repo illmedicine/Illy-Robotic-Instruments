@@ -2,6 +2,7 @@ import { h, icon, pill, fmt } from "../dom.js";
 import { api } from "../api.js";
 import { pageHead } from "./common.js";
 import { patch, meter } from "./foundrykit.js";
+import { learnSection } from "./foundrylearn.js";
 
 // Azure AI Foundry > Agent overview and Models.
 
@@ -35,6 +36,7 @@ export async function overview() {
       kpi("Requests in 30 days", fmt.n(t.requests30), "across every agent"), kpi("Files and workbooks held", fmt.n(t.files), "uploaded for agents, plus workbooks already in Platform Manager"), kpi("Agents on a free model", `${fmt.n(t.free)} of ${t.agents}`, "run on this server at no per-use cost")),
     h("div", { class: "banner info" }, icon("shield"), "The knowledge meter counts what an agent holds: documents with readable text, workbooks, live data sources, requests answered, answers people rated useful and people who have used it. It rises as admins teach the agent and people use it; it is not a quality score."),
     h("div", { class: "section" }, h("h2", { text: "AI Builders" }), h("div", { class: "fagents" }, builders.map(agentCard))),
+    await learnSection(),
     h("div", { class: "section" }, h("h2", { text: "Ask" }), h("div", { class: "fagents" }, asks.map(agentCard))),
     ov.recent.length ? h("div", { class: "section" }, h("h2", { text: "Latest use" }), h("div", { class: "card" }, h("ul", { class: "flist" }, ov.recent.map((r) => h("li", {}, h("b", { text: name[r.agent] || r.agent }), h("span", { class: "muted", text: `${r.kind === "open" ? "opened" : "answered a request"}, ${fmt.ago(r.t)}` })))))) : null);
 }
@@ -53,7 +55,7 @@ export async function models() {
     h("div", { class: "card" }, h("table", { class: "ftable" }, h("thead", {}, h("tr", {}, ["Model", "Where it runs", "Cost per million tokens", "Status", "Used by"].map((c) => h("th", { text: c })))),
       h("tbody", {}, m.models.map((x) => h("tr", {},
         h("td", {}, h("b", { text: x.label }), x.current ? pill("default", "info") : null, h("div", { class: "muted", text: x.note })),
-        h("td", { text: x.kind === "ollama" ? "On this server (Ollama)" : x.kind === "azure" ? "Azure, in your tenant" : x.kind === "copilot" ? "Microsoft Copilot app" : "Not connected" }),
+        h("td", { text: x.kind === "ollama" ? "On this server (Ollama)" : x.kind === "ensemble" ? "On this server: several models together (Ollama)" : x.kind === "azure" ? "Azure, in your tenant" : x.kind === "copilot" ? "Microsoft Copilot app" : x.kind === "workspace" ? "The person's own Microsoft 365 Copilot" : "Not connected" }),
         h("td", { class: "num", text: x.free ? "Free" : `$${x.inPer1M} in, $${x.outPer1M} out` }),
         h("td", {}, pill(x.statusText, tone[x.status] || "")),
         h("td", { class: "muted", text: (using[x.id] || []).join(", ") || "-" })))))),

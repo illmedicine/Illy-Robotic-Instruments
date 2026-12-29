@@ -5,8 +5,9 @@ import { buildCase, briefHtml, priceRowsForExport, tenantRowsForExport, termRows
 import { TENANT_KINDS, channelOf, usd } from "../analyze/engines/pricing.js";
 import { CLAUSES, REDLINE_NOTE } from "../analyze/data/redlines.js";
 import { PEER_EVIDENCE, PEER_SOURCES, PEER_CLAIMS_CHECKED } from "../analyze/data/peers.js";
-import { empty, finding, kpi, levelPill, note, tabs } from "./widgets.js";
+import { empty, finding, kpi, levelPill, menuButton, note, tabs } from "./widgets.js";
 import { e7Tab } from "./e7model.js";
+import { gantt, renewalRows } from "./gantt.js";
 
 const KIND = { replace: "Replace this language", insert: "Add this clause", exception: "Request this exception" };
 const STATUS_KIND = { "In the documents": "ok", Missing: "risk", "Not yet seen": "warn", "Not found": "" };
@@ -40,7 +41,7 @@ function findingList(findings) {
   return h("div", {}, bar, list);
 }
 
-let lastTab = "Position";
+let lastTab = "What to raise";
 const SCOPE_KEY = "tenantscope", KINDS_KEY = "tenantkinds";
 
 /** Everything uploaded for one renewal, read together. `repaint` redraws the page after the tenant scope changes. */
@@ -78,17 +79,17 @@ export function packageView(docs, repaint = () => {}) {
     : "No prices have been read yet. Upload a price sheet or quote, or add lines by hand on its Price review tab.";
 
   const positionTab = () => h("div", {},
-    h("div", { class: "grid g-kpi" },
-      kpi("Best price quoted", money0(pos.quotedBest), `${pos.offers} offer${pos.offers === 1 ? "" : "s"} compared, per year`),
-      kpi("Target", money0(pos.atTarget), "per year"),
-      kpi("Opening position", money0(pos.atStretch), "per year"),
-      kpi("Gap to target", money0(pos.gap), "per year", pos.gap > 0 ? "warn" : ""),
-      kpi("Terms secured", `${c.termsSecured} of ${c.termsExpected}`, "expected terms found"),
-      kpi("To raise", `${c.counts.high} high, ${c.counts.med} medium`, "across all documents", c.counts.high ? "warn" : "")),
-    h("div", { class: "card" }, h("h3", { text: "Recommended position" }), h("p", { text: stance }),
-      h("p", { class: "muted", text: "Target is list less the size-band discount, or what your organization pays now if that is lower. Band discounts are assumptions until replaced in Workspace, Rate card." })),
     h("h3", { text: "What to raise first" }),
     ...(c.priorities.length ? c.priorities.map((f) => h("div", {}, finding(f), f.source ? h("small", { class: "muted", style: { display: "block", margin: "-6px 0 10px 4px" }, text: `From: ${f.source}` }) : null)) : [h("p", { class: "muted", text: "Nothing needing attention." })]));
+
+  const tiles = h("div", { class: "grid g-kpi" },
+    kpi("Best price quoted", money0(pos.quotedBest), `${pos.offers} offer${pos.offers === 1 ? "" : "s"} compared, per year`),
+    kpi("Target", money0(pos.atTarget), `open at ${money0(pos.atStretch)}, per year`),
+    kpi("Gap to target", money0(pos.gap), "per year", pos.gap > 0 ? "warn" : ""),
+    kpi("Terms secured", `${c.termsSecured} of ${c.termsExpected}`, "expected terms found"),
+    kpi("To raise", `${c.counts.high} high`, `${c.counts.med} medium, across all documents`, c.counts.high ? "warn" : ""));
+  const stanceCard = h("div", { class: "card stance" }, h("h3", { text: "Recommended position" }), h("p", { text: stance }),
+    h("p", { class: "muted", text: "Target is list less the size-band discount, or what your organization pays now if that is lower. Band discounts are assumptions until replaced in Workspace, Rate card." }));
 
   const pricesTab = () => {
     if (!c.refRows.length && !c.tenantRows.length) return empty("No price lines were read from these documents.", "Open a pricing document and add lines on its Price review tab.");
@@ -187,11 +188,14 @@ export function packageView(docs, repaint = () => {}) {
       ...PEER_CLAIMS_CHECKED.map((x) => h("div", { class: "card", style: { marginBottom: "10px" } }, h("p", {}, h("b", { text: "Claim: " }), x.claim), h("p", {}, h("b", { text: "What the documents say: " }), x.result))));
   };
 
-  const caseFindings = c.findings.filter((f) => f.scope === "case" || f.scope === "pricing" || f.scope === "price" || f.scope === "terms");  const timelineTab = () => (c.timeline.length ? dataTable({
-    rows: c.timeline, csvName: "renewal-timeline", pageSize: 50,
-    columns: [{ key: "text", label: "When", sort: (r) => r.date.getTime() }, { key: "label", label: "What", render: (r) => h("span", {}, r.label, r.lever ? pill("leverage", "info") : null) },
-      { key: "days", label: "Days", num: true, render: (r) => (r.days < 0 ? `${-r.days} ago` : String(r.days)) }],
-  }) : empty("No dates were found.", "Set the renewal date and response deadline in the Workspace, or upload the agreement."));
+  const caseFindings = c.findings.filter((f) => f.scope === "case" || f.scope === "pricing" || f.scope === "price" || f.scope === "terms");  const timelineTab = () => (c.timeline.length ? h("div", {},
+    gantt(renewalRows(c.timeline, { effective: c.facts?.effectiveDate?.value ?? null }), { label: "Renewal timeline" }),
+    h("p", { class: "muted", text: "Bars are periods and diamonds are dates. The negotiation runway is counted back from the end date; Microsoft's quarter ends are when pricing leverage is best." }),
+    dataTable({
+      rows: c.timeline, csvName: "renewal-timeline", pageSize: 50,
+      columns: [{ key: "text", label: "When", sort: (r) => r.date.getTime() }, { key: "label", label: "What", render: (r) => h("span", {}, r.label, r.lever ? pill("leverage", "info") : null) },
+        { key: "days", label: "Days", num: true, render: (r) => (r.days < 0 ? `${-r.days} ago` : String(r.days)) }],
+    })) : empty("No dates were found.", "Set the renewal date and response deadline in the Workspace, or upload the agreement."));
 
   const e7Panel = () => {
     const home = scope === "home" ? c : buildCase(docs, { scope: "home", kinds });
@@ -206,16 +210,16 @@ export function packageView(docs, repaint = () => {}) {
   const scopeNote = scope === "all" ? null : note(`Prices, targets and findings below cover ${TENANT_SCOPES.find((s) => s[0] === scope)[1].toLowerCase()}. Spend by tenant on the Prices tab always lists every tenant.`, "demo");
 
   return h("div", {},
+    tiles,
+    stanceCard,
     h("div", { class: "toolbar" },
       h("label", { class: "muted" }, "Tenants included ", scopeSelect),
-      h("button", { class: "btn primary", type: "button", onclick: () => downloadBlob(`renewal-negotiation-brief-${stamp()}.html`, briefHtml(c), "text/html;charset=utf-8") }, icon("download"), "Negotiation brief (Word-ready HTML)"),
-      h("button", { class: "btn", type: "button", onclick: exportAll }, icon("download"), "All asks (CSV)"),
-      h("button", { class: "btn", type: "button", onclick: exportPrices }, icon("download"), "Price positions (CSV)"),
-      h("button", { class: "btn", type: "button", onclick: exportTenants }, icon("download"), "Spend by tenant (CSV)"),
-      h("button", { class: "btn", type: "button", onclick: exportTerms }, icon("download"), "Term positions (CSV)")),
+      h("span", { class: "spacer" }),
+      h("button", { class: "btn primary", type: "button", onclick: () => downloadBlob(`renewal-negotiation-brief-${stamp()}.html`, briefHtml(c), "text/html;charset=utf-8") }, icon("download"), "Negotiation brief"),
+      menuButton("More exports", [{ label: "All asks (CSV)", run: exportAll }, { label: "Price positions (CSV)", run: exportPrices }, { label: "Spend by tenant (CSV)", run: exportTenants }, { label: "Term positions (CSV)", run: exportTerms }])),
     scopeNote,
     tabs({
-      Position: positionTab,
+      "What to raise": positionTab,
       Prices: pricesTab,
       "E5 vs E7": e7Panel,
       Peers: peersTab,

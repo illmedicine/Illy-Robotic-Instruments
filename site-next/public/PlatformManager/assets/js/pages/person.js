@@ -1,7 +1,6 @@
 import { h, icon, fmt, pill } from "../dom.js";
 import { api } from "../api.js";
 import { pageHead } from "./common.js";
-import { currentRoute, go as navigate } from "../route.js";
 import { appName, skuName } from "./names.js";
 import { caret, summaryBlock } from "./productview.js";
 
@@ -93,6 +92,7 @@ function groupsCard(g) {
     h("h3", {}, `Groups (${fmt.n(g.total)}, ${fmt.n(g.adSynced)} from Active Directory)`, h("span", { class: "sub chips-inline" }, summary)),
     h("p", { class: "muted", text: `Default groups are held by ${g.thresholds?.defaultPct ?? 50}% or more of all ${g.totalUsers ? fmt.n(g.totalUsers) + " " : ""}users. Outlying and access-granting groups are the ones that set a person apart.` }),
     g.total > 8 ? h("input", { class: "input", type: "search", placeholder: "Filter groups...", "aria-label": "Filter groups", style: { marginBottom: "10px" }, oninput: (e) => draw(e.target.value.trim().toLowerCase()) }) : null,
+    g.pending ? h("div", { class: "loading", text: g.pending === "peers" ? "Finding people with the same access..." : "Working out how widely each group is held..." }) : null,
     body, g.truncated ? h("p", { class: "muted", text: "Only the first 500 groups are shown." }) : null,
     (g.notes || []).map((n) => h("p", { class: "muted", text: n })),
     h("p", { class: "muted", text: "Nested means the person belongs through another group." }));
@@ -129,7 +129,7 @@ function peersCard(g) {
 function identity(p) {
   const si = p.signIn || {};
   const rows = [
-    ["User", p.upn], ["Email", p.mail && p.mail.toLowerCase() !== p.upn.toLowerCase() ? p.mail : ""], ["Department", p.dept], ["Title", p.title],
+    ["User", p.upn], ["Email", p.mail && p.mail.toLowerCase() !== p.upn.toLowerCase() ? p.mail : ""], ["Department", p.dept], ["Title", p.title], ["Reports to", p.manager],
     ["Account", pill(p.enabled ? "Enabled" : "Disabled", p.enabled ? "ok" : "risk")], ["Type", p.guest ? "Guest" : ""],
     ["Last sign-in (any app)", when(si.last)], ["Interactive", si.interactive ? when(si.interactive) : ""], ["Non-interactive", si.nonInteractive ? when(si.nonInteractive) : ""],
     ["Power Platform licence", p.powerPlatform ? `${p.powerPlatform.tier}: ${p.powerPlatform.plans.join(", ")}` : ""],
@@ -143,11 +143,59 @@ function licences(p) {
 }
 
 // The cards that make up one person's profile. People who are not administrators see only their own, with other people counted and never named.
+function devicesCard(p) {
+  const d = p.devices;
+  if (!d) return null;
+  const parts = [];
+  if (!d.available) {
+    parts.push(h("p", { class: "muted", text: d.reason || "Workstations are not available." }));
+  } else {
+    parts.push(d.primary ? h("p", {}, h("b", { text: d.primary }), h("span", { class: "muted", text: " is the most likely assigned workstation: the desktop or laptop this account was seen on most recently." })) : h("p", { class: "muted", text: "No Windows or Mac workstation is registered to this person in Entra." }));
+    if (d.items.length) {
+      parts.push(h("table", { class: "dt wrap" }, h("thead", {}, h("tr", {}, ["Name", "Kind", "System", "Joined", "Last seen", "Known as"].map((c) => h("th", { text: c })))),
+        h("tbody", {}, d.items.map((x) => h("tr", {}, h("td", {}, h("b", { text: x.name }), x.model ? h("div", { class: "muted", text: x.model }) : null),
+          h("td", { text: x.workstation ? "Workstation" : "Phone or tablet" }), h("td", { text: [x.os, x.osVersion].filter(Boolean).join(" ") }), h("td", { text: x.trust }),
+          h("td", {}, when(x.last)), h("td", { class: "muted", text: x.via.join(", ") }))))));
+    }
+    parts.push(h("p", { class: "muted", text: `Source: ${d.source}.` }));
+  }
+  (d.notes || []).forEach((n) => parts.push(h("p", { class: "muted", text: n })));
+  const seen = d.signedInFrom || [];
+  if (seen.length) {
+    parts.push(h("h4", { text: "PCs this person has opened Platform Manager from" }),
+      h("table", { class: "dt wrap" }, h("thead", {}, h("tr", {}, ["PC", "Last time", "Times"].map((c) => h("th", { class: c === "Times" ? "num" : "", text: c })))),
+        h("tbody", {}, seen.map((x) => h("tr", {}, h("td", { text: x.name }), h("td", {}, when(x.last)), h("td", { class: "num", text: fmt.n(x.count) }))))));
+  }
+  return h("div", { class: "card" }, h("h3", { text: "Workstations" }), ...parts);
+}
+
+// Workstations and groups call Microsoft and can take many seconds, so the page opens without them: each fills in when it arrives. Groups come in two steps,
+// the list first and then how widely each is held and who has the same access.
+function deferredCards(p) {
+  const waiting = (title, text) => h("div", { class: "card" }, h("h3", { text: title }), h("div", { class: "loading", text }));
+  const devices = h("div", {}, waiting("Workstations", "Reading workstations..."));
+  const groups = h("div", {}, waiting("Groups", "Reading group membership..."));
+  const failed = (host, title) => (e) => host.replaceChildren(h("div", { class: "card" }, h("h3", { text: title }), h("p", { class: "muted", text: e.message })));
+  const drawGroups = (g) => groups.replaceChildren(...[insightsCard(g), groupsCard(g), peersCard(g)].filter(Boolean));
+  api.personPart(p.upn, "devices").then((r) => devices.replaceChildren(...[devicesCard({ devices: r.devices })].filter(Boolean))).catch(failed(devices, "Workstations"));
+  api.personPart(p.upn, "groups-quick").then((r) => {
+    drawGroups(r.groups);
+    if (r.groups?.available === false) return null;
+    const keep = (e) => groups.append(h("p", { class: "muted", text: `The group analysis could not finish (${e.message}).` }));
+    return api.personPart(p.upn, "groups-sizes").then((s) => {
+      drawGroups(s.groups);
+      return api.personPart(p.upn, "groups").then((full) => drawGroups(full.groups));
+    }).catch(keep);
+  }).catch(failed(groups, "Groups"));
+  return { devices, groups };
+}
+
 export function personBody(p, { renewal = true } = {}) {
   const gaps = missingSources(p);
+  const later = p.deferred ? deferredCards(p) : null;
   return [
     h("div", { class: "grid g-2" }, identity(p), licences(p)),
-    insightsCard(p.groups), groupsCard(p.groups), peersCard(p.groups),
+    ...(later ? [later.devices, later.groups] : [devicesCard(p), insightsCard(p.groups), groupsCard(p.groups), peersCard(p.groups)]),
     h("div", { class: "card" }, h("h3", { text: "Last usage per application" }), usageTable(p),
       gaps.length ? h("p", { class: "muted", text: `Not collected yet: ${gaps.join("; ")}. A missing trace there is not proof of no use.` }) : null,
       h("p", { class: "muted", text: "Traces only cover the period each source was collected for (see Data sources)." })),
@@ -157,12 +205,12 @@ export function personBody(p, { renewal = true } = {}) {
 
 // The person page: licences, groups sorted by how widely they are held, people with the same access, and the last trace per application.
 export async function page() {
-  const upn = decodeURIComponent(currentRoute().split("/")[1] || "");
+  const upn = decodeURIComponent(location.hash.split("/")[1] || "");
   const root = h("div", { class: "person-page" }, personSearch());
   if (!upn) return root;
   let p;
   try {
-    p = await api.personProfile(upn);
+    p = await api.personProfile(upn, { fast: true });
   } catch (e) {
     root.append(h("div", { class: "banner error" }, e.status === 404 && /not found/i.test(e.message) ? RESTART : e.message));
     return root;
@@ -173,7 +221,7 @@ export async function page() {
 }
 
 export function openPerson(upn) {
-  navigate(personHref(upn).slice(1));
+  location.hash = personHref(upn).slice(1);
 }
 
 // A search box: type a name or address, pick a person, and onPick opens the view that fits where the box sits.

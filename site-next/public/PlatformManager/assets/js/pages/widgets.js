@@ -95,3 +95,16 @@ export function tabs(panels, initial, onShow) {
   show(initial && names.includes(initial) ? initial : names[0]);
   return h("div", {}, bar, body);
 }
+
+/** A button that opens a short list of actions, for exports that would otherwise be a row of buttons. items: [{ label, run }]. */
+export function menuButton(label, items, { ic = "download" } = {}) {
+  const box = h("details", { class: "dd" });
+  const list = h("div", { class: "dd-list" }, items.map((it) => h("button", { class: "btn", type: "button", onclick: () => { box.open = false; it.run(); } }, it.label)));
+  box.append(h("summary", { class: "btn" }, icon(ic), label), list);
+  const away = (e) => {
+    if (!box.isConnected) return document.removeEventListener("click", away);
+    if (box.open && !box.contains(e.target)) box.open = false;
+  };
+  document.addEventListener("click", away);
+  return box;
+}

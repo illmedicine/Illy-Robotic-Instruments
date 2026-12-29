@@ -2,9 +2,13 @@ import { h, icon, fmt, pill } from "../dom.js";
 import { api } from "../api.js";
 
 const TONE = { admin: "risk", contracts: "warn", user: "info" };
-const LABEL = { user: "General User", contracts: "Contract Admin", admin: "Platform Global Admin" };
+const LABEL = { user: "User", contracts: "Contracts user", admin: "Admin" };
 const CHANGE = { "role-added": ["Added", "ok"], "role-removed": ["Removed", "warn"], "role-change-refused": ["Refused", "risk"], blocked: ["Address blocked", "risk"], unblocked: ["Unblocked", "ok"] };
-const SOURCE = { config: "Named in the configuration file", added: "Added on this page", domain: "Account-domain rule" };
+const ACCESS = {
+  started: "The server is being told to allow their Windows sign-in; it takes under a minute.",
+  "not-set-up": "Windows may still refuse them: the access sync task is not set up on the server (run scripts\\Register-RdpSyncTask.ps1 once, as an administrator).",
+};
+let flash = null; // the confirmation of the last person added, shown after the page reloads
 
 // Who holds each role, a search of the company directory to add people, and the audit trail of every change.
 // An administrator can be added here but never removed: the server refuses it, and the page does not offer it.
@@ -14,8 +18,12 @@ export async function rosterSection(recent, reload) {
   try { view = await api.roster(); } catch (e) { return sec.append(h("div", { class: "banner error", text: e.message })), sec; }
   const note = h("div", {});
   const fail = (e) => note.replaceChildren(h("div", { class: "banner error" }, icon("alert"), e.message));
+  if (flash) {
+    note.replaceChildren(h("div", { class: "banner info" }, icon("shield"), `${flash.name || "They"} now has the ${LABEL[flash.role]} role. It is saved on the server (data/roles.json) and applies at their next sign-in, so the configuration file does not need to change. They can sign in with their Windows account (${flash.signInNames.join(", ")}). Their first sign-in will show under "Last signed in" below. ${ACCESS[flash.access] || ""}`));
+    flash = null;
+  }
 
-  sec.append(h("p", { class: "muted", text: `Everyone who signs in and is on no list gets ${view.defaultRole ? `the ${LABEL[view.defaultRole]} role` : "no access"}. You can add people to any role below. You can remove people you added to General User or Contract Admin, but never a Platform Global Admin: removing one means changing the configuration file on the server. Every change is recorded in the audit trail.` }), note);
+  sec.append(h("p", { class: "muted", text: `Everyone who signs in and is on no list gets ${view.defaultRole ? `the ${LABEL[view.defaultRole]} role` : "no access"}. You can add people to any role below. You can remove people you added to User or Contracts user, but never an administrator: removing one means changing the configuration file on the server. Every change is recorded in the audit trail.` }), note);
 
   const cards = h("div", { class: "grid g-3" }, view.roles.map((r) => {
     const rows = r.members.map((m) => {
@@ -26,7 +34,7 @@ export async function rosterSection(recent, reload) {
         try { await api.rosterPost("remove", { role: r.role, upn: m.upn }); reload(); } catch (e) { fail(e); rm.disabled = false; }
       });
       return h("tr", {}, h("td", {}, h("b", { text: m.name || m.upn }), m.name ? h("div", { class: "muted", text: m.upn }) : null),
-        h("td", { class: "muted", text: m.source === "added" ? `${SOURCE.added}${m.addedBy ? ` by ${m.addedBy}` : ""}${m.addedAt ? `, ${fmt.ago(m.addedAt)}` : ""}` : SOURCE[m.source] }),
+        h("td", {}, m.lastSignIn ? h("span", { title: fmt.dt(m.lastSignIn), text: `Signed in ${fmt.ago(m.lastSignIn)}` }) : pill("Not signed in yet", "warn")),
         h("td", {}, m.removable ? rm : null));
     });
     return h("div", { class: "card" }, h("h3", {}, pill(r.label, TONE[r.role]), ` ${r.members.length} listed`),
@@ -97,7 +105,7 @@ export async function rosterSection(recent, reload) {
     });
     async function submit(btn) {
       btn.disabled = true;
-      try { await api.rosterPost("add", { role: pick.value, upn: p.upn }); reload(); } catch (e) { fail(e); btn.disabled = false; }
+      try { flash = await api.rosterPost("add", { role: pick.value, upn: p.upn }); reload(); } catch (e) { fail(e); btn.disabled = false; }
     }
     return h("tr", {}, h("td", {}, h("b", { text: p.name }), h("div", { class: "muted", text: p.upn }), p.title || p.dept ? h("div", { class: "muted", text: [p.title, p.dept].filter(Boolean).join(", ") }) : null), h("td", {}, has), cell);
   }

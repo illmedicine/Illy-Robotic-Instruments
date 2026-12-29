@@ -93,7 +93,7 @@ export async function render(ctx) {
   const me = ctx.me;
   const [ins, profile] = await Promise.all([
     api.meInsights().catch((e) => ({ error: e })),
-    api.personProfile(me.upn).catch((e) => ({ error: e })),
+    api.personProfile(me.upn, { fast: true }).catch((e) => ({ error: e })),
   ]);
   const root = h("div", { class: "person-page mine" });
   if (ins.error) {

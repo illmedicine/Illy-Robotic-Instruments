@@ -63,10 +63,10 @@ export const copilot = (ctx) => auditProduct(ctx, {
     if (!t.available) return [];
     const licensed = t.rows.filter((r) => r.licences.some((l) => /copilot/i.test(l)));
     const idle = licensed.filter((r) => !r.last);
-    const s = t.spend, a = t.artifacts, money = (v) => `${s.currency} ${fmt.n(v)}`;
+    const s = t.spend, a = t.artifacts, money = (v) => fmt.usd(v, s?.currency);
     const meters = Object.entries(a?.meters || {});
     return [kpi("Licensed", fmt.n(licensed.length), "hold a Copilot licence"), kpi("Licensed, no activity", fmt.n(idle.length), idle.length ? "licences nobody is using in the period" : "every licence shows use"),
-      ...(s ? [kpi("Licence spend", `${money(s.monthly)} a month`, `${money(s.annual)} a year at ${s.currency} ${s.pricePerLicence} each (${s.priceSource})`),
+      ...(s ? [kpi("Licence spend", `${money(s.monthly)} a month`, `${money(s.annual)} a year at ${fmt.usd(s.pricePerLicence, s.currency, 2)} each (${s.priceSource})`),
         kpi("Spend on idle licences", `${money(s.idleAnnual)} a year`, `${money(s.idleMonthly)} a month for ${fmt.n(s.idle)} licences with no use`)] : []),
       ...(a ? [kpi("Artifacts generated", a.recorded ? fmt.n(a.artifacts) : "-", a.recorded ? `${fmt.n(a.makers)} of ${fmt.n(a.people)} people; ${Object.entries(a.kinds).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${n} ${k}`).join(", ") || "none"}` : "appears after the next Copilot read")] : []),
       meters.length ? kpi("Tokens and credits reported", meters.map(([k, v]) => `${fmt.n(Math.round(v))} ${k}`).join(", "), "summed from audit event fields that mention tokens, credits or cost")

@@ -63,10 +63,10 @@ export const CLAUSES = {
     clause: "Liability. Neither party's liability is limited for breach of confidentiality, data-protection or security obligations, or for Microsoft's indemnification obligations. For all other claims, each party's liability is limited to [the greater of the fees paid or payable in the twelve months before the claim and $[amount]].",
     fallback: "A separate, higher cap of [amount] for data-protection and security breaches.",
   },
-  "gov-contracts": {
-    kind: "insert", topic: "Government or regulated-programme workloads",
-    clause: "Regulated-programme data. Customer Data that relates to a government or regulated programme is hosted only in [the agreed Microsoft 365 environment], and Microsoft will meet the flow-down obligations Customer identifies in writing for that data.",
-    fallback: "Written confirmation of which services meet the programme's hosting requirements, with a commitment to notify Customer if that changes.",
+  "fep": {
+    kind: "insert", topic: "Federal Employee Program workloads",
+    clause: "Federal Employee Program data. Customer Data that relates to the Federal Employee Program is hosted only in [the agreed Microsoft 365 environment], and Microsoft will meet the flow-down obligations Customer identifies in writing for that data.",
+    fallback: "Written confirmation of which services meet FEP hosting requirements, with a commitment to notify Customer if that changes.",
   },
   "notice-exception": {
     kind: "exception", topic: "Renewal notice already late or at risk",
@@ -112,7 +112,7 @@ export const REDLINES = {
   "missing-audit-rights": "audit-evidence",
   "env-audit": "audit-evidence",
   "missing-liability": "liability",
-  "env-gov-contracts": "gov-contracts",
+  "env-fep": "fep",
   "env-notice-passed": "notice-exception",
   "env-autorenew-nonotice": "no-autorenew",
   "env-ede-under": "ede-convert",

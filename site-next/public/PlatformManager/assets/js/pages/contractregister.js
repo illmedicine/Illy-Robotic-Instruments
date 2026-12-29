@@ -1,131 +1,274 @@
-import { h, fmt, pill } from "../dom.js";
-import { dataTable } from "../ui.js";
-import { store, daysUntil, parseLocalDate } from "../analyze/core.js";
-import { go } from "../route.js";
-import { empty, select } from "./widgets.js";
+import { h, icon, fmt, pill } from "../dom.js";
+import { api } from "../api.js";
+import { dataTable, openDrawer } from "../ui.js";
+import { barList } from "../charts.js";
+import { pageHead } from "./common.js";
+import { gantt } from "./gantt.js";
+import { render as reviewPage } from "./contracts.js";
+import { buildForm, VENDOR_FIELDS, CONTRACT_FIELDS, money } from "./contractforms.js";
 
-// The contract register: one row per review run on this device, with the dates the review found, the notice deadline,
-// auto-renewal, an owner and a status. Alerts put anything due within the window at the top of the Contract review page.
-// Only summaries are kept in this browser (no document text). Dates come from the text, so they are shown as found, to be checked.
+const STATE = {
+  "locked-in": ["Locked in", "risk"], "notice-due": ["Notice due", "risk"], "past-end": ["Past end date", "risk"], "renewing-soon": ["Renewing soon", "warn"],
+  watch: ["Watch", "info"], ok: ["OK", "ok"], "no-date": ["No date", "warn"], terminated: ["Terminated", ""], draft: ["Draft", ""],
+};
+const RISK = { high: "risk", medium: "warn", low: "ok" };
+const closeDrawer = () => document.querySelector(".scrim")?.click();
+const when = (days) => (days == null ? "" : days < 0 ? `${-days} d ago` : days === 0 ? "today" : `in ${days} d`);
 
-export const REGISTER_KEY = "contracts.history";
-const WINDOW_DAYS = 120;
-const DAY = 86400000;
-const CLOSED = new Set(["renewed", "ended"]);
-const STATUS = [["active", "Active"], ["renewing", "Renewing (in talks)"], ["renewed", "Renewed"], ["ended", "Ended"]];
-const POSTURE_TONE = { "needs-attention": "risk", caution: "warn", reasonable: "ok", "price-sheet": "info" };
-const POSTURE_LABEL = { "needs-attention": "needs attention", caution: "caution", reasonable: "reasonable", "price-sheet": "price sheet" };
-
-const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
-/** One register row from a finished review. Dates are stored as local YYYY-MM-DD strings. */
-export function registerEntry(a) {
-  const f = a.facts || {};
-  const day = (x) => (x && x.value ? iso(parseLocalDate(x.value)) : null);
-  const notices = f.notices || [];
-  const notice = notices.find((n) => n.renewalRelated) || notices[0] || null;
-  return {
-    name: a.name, hash: a.hash ?? null, at: a.analyzedAt, counts: a.counts, coverage: a.coverage, posture: a.posture,
-    dates: { effective: day(f.effectiveDate), expiration: day(f.expirationDate), renewal: day(f.renewalDate) },
-    noticeDays: notice ? notice.days : null,
-    autoRenew: Boolean(f.autoRenew),
-    termMonths: f.termMonths ? f.termMonths.value : null,
-    commitment: f.commitment ? f.commitment.value : null,
-    owner: "", status: "active",
-  };
+function stat(label, value, sub, kind) {
+  return h("div", { class: "statbox" + (kind ? " " + kind : "") }, h("div", { class: "l", text: label }), h("div", { class: "v", text: value }), h("div", { class: "n", text: sub || "" }));
 }
 
-// The date a decision falls on: the renewal date, or the expiry when no renewal date was read.
-const renewPoint = (e) => (e.dates && (e.dates.renewal || e.dates.expiration) ? parseLocalDate(e.dates.renewal || e.dates.expiration) : null);
-
-// The last day notice can be given: the renewal point less the notice period, when a notice period was read.
-function noticeDeadline(e) {
-  const p = renewPoint(e);
-  if (!p || !e.noticeDays) return null;
-  const d = new Date(p);
-  d.setDate(d.getDate() - e.noticeDays);
-  return d;
+function timeline(months) {
+  const max = Math.max(1, ...months.map((m) => m.value));
+  return h("div", { class: "cm-tl", role: "img", "aria-label": "Yearly value of contracts ending or renewing in each of the next twelve months" }, months.map((m) =>
+    h("div", { class: "cm-col", title: `${m.month}: ${m.count} contract${m.count === 1 ? "" : "s"}, ${money(m.value)} a year` },
+      h("div", { class: "cm-count", text: m.count ? String(m.count) : "" }),
+      h("div", { class: "cm-bar" }, h("div", { class: "cm-fill", style: { height: (m.value / max) * 100 + "%" } })),
+      h("div", { class: "cm-mon", text: m.month.slice(5) + "/" + m.month.slice(2, 4) }))));
 }
 
-function daysLeft(e) {
-  const target = noticeDeadline(e) || renewPoint(e);
-  return target ? daysUntil(iso(target)) : null;
-}
-
-// Rows saved before the register existed have no dates, owner or status: they are read with blanks, so nothing breaks.
-const load = () => store.get(REGISTER_KEY, []).map((e) => ({
-  owner: "", status: "active", noticeDays: null, autoRenew: false, ...e,
-  dates: { effective: null, expiration: null, renewal: null, ...(e.dates || {}) },
-}));
-
-function update(e, patch) {
-  const list = load();
-  const i = list.findIndex((x) => x.at === e.at && x.name === e.name);
-  if (i >= 0) {
-    Object.assign(list[i], patch);
-    store.set(REGISTER_KEY, list);
+// Vendors & contracts and Contract review share one page: the register, and the review of documents for a renewal. #contractregister/review opens the second.
+export async function render(ctx) {
+  const tabs = [["register", "Vendors & contracts", () => registerPage(ctx)], ["review", "Contract review", () => reviewPage(ctx)]];
+  const body = h("div", {});
+  const built = {};
+  const bar = h("div", { class: "seg", role: "tablist", style: { marginBottom: "12px" } });
+  async function open(key) {
+    [...bar.children].forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === key)));
+    history.replaceState(null, "", key === "review" ? "#contractregister/review" : "#contractregister");
+    try { built[key] ||= await tabs.find((t) => t[0] === key)[2](); } catch (e) { body.replaceChildren(h("div", { class: "banner error" }, icon("alert"), e.message)); return; }
+    body.replaceChildren(built[key]);
   }
+  tabs.forEach(([k, label]) => bar.append(h("button", { type: "button", role: "tab", "data-k": k, text: label, onclick: () => open(k) })));
+  await open(location.hash.split("/")[1] === "review" ? "review" : "register");
+  return h("div", {}, bar, body);
 }
 
-/** Agreements that are open and reach their notice deadline or renewal within the window, soonest first. Null when there are none. */
-export function alertsCard(onChange) {
-  const due = load()
-    .filter((e) => !CLOSED.has(e.status))
-    .map((e) => ({ e, left: daysLeft(e), point: renewPoint(e), by: noticeDeadline(e) }))
-    .filter((x) => x.left !== null && x.left <= WINDOW_DAYS)
-    .sort((a, b) => a.left - b.left);
-  if (!due.length) return null;
-  return h("div", { class: "card", "aria-label": "Renewal alerts" },
-    h("div", { class: "toolbar" }, h("h3", { style: { margin: 0 }, text: "Renewal alerts" }),
-      h("button", { class: "btn sm", type: "button", onclick: () => go("licencewaste") }, "Check licence use")),
-    h("p", { class: "muted", text: `${due.length} agreement${due.length === 1 ? "" : "s"} reach a notice deadline or renewal within ${WINDOW_DAYS} days. Check the dates against the document before you act.` }),
-    ...due.map(({ e, left, point, by }) => {
-      const label = left < 0 ? "deadline passed" : left === 0 ? "due today" : `${left} day${left === 1 ? "" : "s"}`;
-      const tone = left <= 30 ? "risk" : "warn";
-      const when = e.autoRenew
-        ? `Renews automatically on ${fmt.date(point)} unless notice is given by ${fmt.date(by ?? point)}.`
-        : `Renews or ends on ${fmt.date(point)}; a decision is needed before then.`;
-      return h("div", { class: "alert-row", style: { display: "flex", gap: "10px", alignItems: "baseline", flexWrap: "wrap", padding: "8px 0", borderTop: "1px solid var(--line)" } },
-        h("b", { text: e.name }), pill(label, tone),
-        h("span", { class: "muted", text: when + (by || !e.noticeDays ? "" : " No notice period was read, so the renewal date is shown.") }),
-        e.status === "renewing" ? null : h("button", { class: "btn sm", type: "button", onclick: () => { update(e, { status: "renewing" }); onChange?.(); } }, "Mark renewing"));
-    }));
-}
+async function registerPage(ctx) {
+  const wrap = h("div", {});
+  let st = null, data = null, snow = null;
+  let gMonths = 24, gAll = false;
 
-/** The register table. Owner and status are kept on the row; Remove deletes only this browser's copy of the summary. */
-export function registerTab(onChange) {
-  const rows = load();
-  if (!rows.length) return empty("No contracts in the register yet. Each review you run is added here, with its dates, notice deadline and owner.", "");
-  const change = (e, patch) => { update(e, patch); onChange?.(); };
-  const fmtOrDash = (s) => (s ? fmt.date(parseLocalDate(s)) : "-");
-  return h("div", {},
-    h("p", { class: "muted", text: "Summaries of each review on this device: no document text is kept. Dates are read from the text; verify each one against the document before you act on it." }),
-    dataTable({
-      rows, csvName: "contract-register", pageSize: 50,
-      searchText: (e) => `${e.name} ${e.owner} ${e.status}`,
+  async function load() {
+    [st, data, snow] = await Promise.all([api.contracts.status(), api.contracts.insights(), api.contracts.snow().catch(() => null)]);
+    paint();
+  }
+  const reload = () => load().catch((e) => wrap.replaceChildren(h("div", { class: "banner error" }, icon("alert"), e.message)));
+  const vendorOf = (id) => data.vendors.find((v) => v.id === id);
+
+  // ------------------------------------------------------------- forms in drawers
+  function vendorDrawer(v) {
+    const form = buildForm(VENDOR_FIELDS, v || { status: "Active", criticality: "Medium", dataSensitivity: "None", category: "Other" }, st);
+    const msg = h("div", {});
+    openDrawer(v ? `Edit ${v.name}` : "Add a vendor", [], [
+      h("button", { class: "btn primary", type: "button", onclick: async () => {
+        try { await api.contracts.saveVendor({ ...(v ? { id: v.id } : {}), ...form.value() }); closeDrawer(); await reload(); } catch (e) { msg.replaceChildren(h("div", { class: "banner error" }, icon("alert"), e.message)); }
+      } }, icon("check"), "Save"),
+    ], h("div", {}, form.el, msg));
+  }
+
+  function contractDrawer(c, vendorId) {
+    const form = buildForm(CONTRACT_FIELDS, c || { status: "Active", currency: "USD" }, st);
+    const pick = h("select", { class: "select", "aria-label": "Vendor" }, data.vendors.map((v) => h("option", { value: v.id, text: v.name, selected: (c ? c.vendorId : vendorId) === v.id ? true : null })));
+    const msg = h("div", {});
+    openDrawer(c ? `Edit ${c.title}` : "Add a contract", [], [
+      h("button", { class: "btn primary", type: "button", onclick: async () => {
+        try { await api.contracts.saveContract({ ...(c ? { id: c.id } : {}), vendorId: pick.value, ...form.value() }); closeDrawer(); await reload(); } catch (e) { msg.replaceChildren(h("div", { class: "banner error" }, icon("alert"), e.message)); }
+      } }, icon("check"), "Save"),
+    ], h("div", {}, h("label", { class: "field" }, h("span", { text: "Vendor" }), pick), form.el, msg));
+  }
+
+  async function assessDrawer(v) {
+    const d = await api.contracts.assessDraft(v.id);
+    const rows = d.items.map((it) => {
+      const sel = h("select", { class: "select", "aria-label": it.text }, ["met", "gap", "unknown"].map((s) => h("option", { value: s, text: { met: "Met", gap: "Not met or not recorded", unknown: "Unknown" }[s], selected: it.status === s ? true : null })));
+      const nt = h("input", { class: "input", type: "text", maxlength: "300", placeholder: "Note (optional)" });
+      return { it, sel, nt, el: h("div", { class: "cm-check" }, h("div", { text: it.text }), sel, nt) };
+    });
+    const rating = h("select", { class: "select", "aria-label": "Overall rating" }, ["low", "medium", "high"].map((r) => h("option", { value: r, text: `${r[0].toUpperCase()}${r.slice(1)} risk`, selected: d.rating === r ? true : null })));
+    const msg = h("div", {});
+    openDrawer(`Assess ${v.name}`, [["Contracts read", String(d.contracts)], ["Result", d.summary]], [
+      h("button", { class: "btn primary", type: "button", onclick: async () => {
+        try {
+          await api.contracts.saveAssessment({ vendorId: v.id, rating: rating.value, items: rows.map((r) => ({ key: r.it.key, status: r.sel.value, note: r.nt.value })) });
+          closeDrawer(); await reload();
+        } catch (e) { msg.replaceChildren(h("div", { class: "banner error" }, icon("alert"), e.message)); }
+      } }, icon("check"), "Save assessment"),
+    ], h("div", {}, h("p", { class: "muted", text: d.basis }), rows.map((r) => r.el), h("label", { class: "field" }, h("span", { text: "Overall rating" }), rating), msg));
+  }
+
+  // ------------------------------------------------------------- details
+  function contractDetail(c) {
+    const v = vendorOf(c.vendorId);
+    openDrawer(c.title || "Contract", [
+      ["Vendor", v?.name], ["State", STATE[c.state]?.[0]], ["Starts", c.effectiveDate], ["Ends", c.endDate], ["Next renewal", c.renewalDate],
+      ["Last day to give notice", c.noticeBy ? `${c.noticeBy} (${when(c.daysToNotice)})` : ""], ["Renews automatically", c.autoRenew == null ? "" : c.autoRenew ? "Yes" : "No"],
+      ["Yearly value", c.annualValue != null ? money(c.annualValue) : ""], ["Total value", c.totalValue != null ? money(c.totalValue) : ""], ["Price rise", c.priceEscalatorPct != null ? `${c.priceEscalatorPct}% a year` : ""],
+      ["Can end it early", c.terminationForConvenience == null ? "" : c.terminationForConvenience ? "Yes" : "No"], ["Liability cap", c.liabilityCap], ["HIPAA business associate agreement", c.hasBaa == null ? "" : c.hasBaa ? "Yes" : "No"],
+      ["Service level", c.slaSummary], ["Payment terms", c.paymentTerms], ["Governing law", c.governingLaw], ["Owner", c.owner], ["Documents", c.artifactIds?.length ? `${c.artifactIds.length} attached` : "None attached"], ["Source", c.source],
+    ].map(([k, x]) => [k, x == null ? "" : String(x)]), [
+      h("button", { class: "btn", type: "button", onclick: () => { closeDrawer(); contractDrawer(c); } }, icon("copy"), "Edit"),
+      h("button", { class: "btn", type: "button", onclick: async () => { if (!confirm(`Remove "${c.title}" from the register?`)) return; await api.contracts.deleteContract(c.id).catch((e) => alert(e.message)); closeDrawer(); await reload(); } }, icon("close"), "Remove"),
+    ], h("div", {},
+      c.flags.length ? h("div", {}, h("h4", { text: "Why it needs a look" }), h("ul", { class: "cm-list" }, c.flags.map((f) => h("li", {}, pill(f.level, RISK[f.level]), " ", f.text)))) : h("p", { class: "muted", text: "Nothing in the recorded terms stands out." }),
+      c.artifactIds?.length ? h("p", {}, c.artifactIds.map((id) => h("a", { class: "btn sm", href: api.contracts.fileUrl(id), download: "" }, icon("download"), "Document"))) : null));
+  }
+
+  function vendorDetail(v) {
+    const cs = data.contracts.filter((c) => c.vendorId === v.id);
+    const ms = /microsoft/i.test(v.name);
+    openDrawer(v.name, [
+      ["Category", v.category], ["Criticality", v.criticality], ["Data it handles", v.dataSensitivity], ["Owner", v.owner], ["Status", v.status], ["Website", v.website],
+      ["Active contracts", String(v.contracts)], ["Yearly value", money(v.annualValue)], ["Next date", v.nextDueDays == null ? "" : when(v.nextDueDays)], ["Assessment", v.assessed ? `${v.assessmentRating} risk` : "Not assessed"],
+      ["Came from", (v.sources || []).join(", ")], ["Notes", v.notes],
+    ], [
+      h("button", { class: "btn", type: "button", onclick: () => { closeDrawer(); vendorDrawer(v); } }, icon("copy"), "Edit"),
+      h("button", { class: "btn", type: "button", onclick: () => { closeDrawer(); contractDrawer(null, v.id); } }, icon("license"), "Add contract"),
+      h("button", { class: "btn", type: "button", onclick: () => { closeDrawer(); assessDrawer(v); } }, icon("shield"), "Assess"),
+      ms ? h("a", { class: "btn", href: "/renewal/" }, icon("external"), "Open Microsoft Renewal") : null,
+      h("button", { class: "btn", type: "button", onclick: async () => { if (!confirm(`Remove ${v.name} and its ${cs.length} contract(s) from the register?`)) return; await api.contracts.deleteVendor(v.id).catch((e) => alert(e.message)); closeDrawer(); await reload(); } }, icon("close"), "Remove"),
+    ].filter(Boolean), h("div", {}, h("h4", { text: "Contracts" }), cs.length ? h("ul", { class: "cm-list" }, cs.map((c) => h("li", {}, h("a", { href: "#contractregister", onclick: (e) => { e.preventDefault(); closeDrawer(); contractDetail(c); }, text: c.title || "Untitled" }),
+      " ", pill(STATE[c.state]?.[0] || c.state, STATE[c.state]?.[1] || ""), " ", c.endDate ? `ends ${c.endDate}` : "", c.annualValue != null ? `, ${money(c.annualValue)} a year` : ""))) : h("p", { class: "muted", text: "No contracts recorded." })));
+  }
+
+  // ------------------------------------------------------------- the page
+  // Each contract's term and notice window against the calendar: the contracts that end or renew soonest first.
+  function termsCard() {
+    const body = h("div", {});
+    const months = h("select", { class: "select", "aria-label": "How far ahead" }, [12, 24, 36].map((m) => h("option", { value: String(m), text: `Next ${m} months`, selected: m === gMonths ? true : null })));
+    const all = h("input", { type: "checkbox", checked: gAll ? true : null, "aria-label": "Show every contract" });
+    const draw = () => {
+      const today = new Date(), lo = new Date(today.getTime() - 45 * 86400000), hi = new Date(today.getFullYear(), today.getMonth() + gMonths, today.getDate());
+      const dated = data.contracts.filter((c) => !(["terminated", "draft"].includes(c.state)));
+      const due = (c) => new Date(c.renewalDate || c.endDate);
+      const inside = dated.filter((c) => (c.renewalDate || c.endDate) && due(c) >= lo && due(c) <= hi).sort((a, b) => due(a) - due(b));
+      const shown = gAll ? inside : inside.slice(0, 20);
+      const undated = dated.filter((c) => !(c.renewalDate || c.endDate)).length;
+      const risky = (c) => ["locked-in", "notice-due", "past-end"].includes(c.state);
+      const rows = shown.map((c) => ({
+        label: c.vendorName || "Vendor", sub: c.title || "", data: c,
+        bars: [{ from: c.effectiveDate ? new Date(c.effectiveDate) : lo, to: due(c), kind: risky(c) ? "term-risk" : "term", label: STATE[c.state]?.[0] || "", text: c.title || "Contract" },
+          ...(c.noticeBy && new Date(c.noticeBy) < due(c) ? [{ from: new Date(c.noticeBy), to: due(c), kind: "notice", text: "Notice window" }] : [])],
+        marks: [...(c.noticeBy ? [{ date: new Date(c.noticeBy), kind: "deadline", label: "Notice by" }] : []), { date: due(c), kind: c.renewalDate ? "renewal" : "expiry", label: c.renewalDate ? "Renews" : "Ends" }],
+      }));
+      body.replaceChildren(rows.length ? gantt(rows, { from: lo, to: hi, label: "Contract terms and notice windows", onRow: (r) => contractDetail(r.data) })
+        : h("p", { class: "muted", text: "No contract with an end or renewal date falls in this period." }),
+      h("p", { class: "muted", text: `${shown.length} of ${inside.length} contract${inside.length === 1 ? "" : "s"} in this period${inside.length > shown.length ? " (the 20 soonest)" : ""}.${undated ? ` ${undated} active contract${undated === 1 ? " has" : "s have"} no end date and ${undated === 1 ? "is" : "are"} not shown.` : ""} Click a row to open the contract.` }));
+    };
+    months.addEventListener("change", () => { gMonths = Number(months.value); draw(); });
+    all.addEventListener("change", () => { gAll = all.checked; draw(); });
+    draw();
+    return h("div", { class: "card" }, h("h3", {}, icon("chart"), "Contract timeline", h("span", { class: "sub", text: "term, notice window, renewal and end dates" })),
+      h("div", { class: "gt-ctl" }, months, h("label", {}, all, " Show every contract")), body);
+  }
+
+  // ------------------------------------------------------------- the page
+  function snowCard() {
+    const cs = (snow?.contracts || []).filter((c) => !c.inRegister), vs = (snow?.vendors || []).filter((v) => !v.inRegister);
+    if (!snow?.connected || (!cs.length && !vs.length)) return null;
+    const boxes = [];
+    const row = (kind, item, label) => {
+      const b = h("input", { type: "checkbox", checked: true, "aria-label": label });
+      boxes.push({ kind, id: item.snowId, b });
+      return h("li", {}, h("label", {}, b, " ", label));
+    };
+    const out = h("div", {});
+    return h("div", { class: "card" }, h("h3", {}, icon("database"), "Found in ServiceNow", h("span", { class: "sub", text: snow.instance })),
+      h("p", { class: "muted", text: "Records this ServiceNow account can read that are not in the register yet. Nothing is added until you choose." }),
+      h("ul", { class: "cm-list" }, cs.map((c) => row("contracts", c, `${c.contract.title || c.contract.number} (${c.vendor || "no vendor"}${c.contract.endDate ? ", ends " + c.contract.endDate : ""})`)), vs.map((v) => row("vendors", v, `Vendor: ${v.name}`))),
+      h("div", { class: "toolbar" }, h("button", { class: "btn primary", type: "button", onclick: async () => {
+        const pick = (k) => boxes.filter((x) => x.kind === k && x.b.checked).map((x) => x.id);
+        try { const r = await api.contracts.snowImport({ contracts: pick("contracts"), vendors: pick("vendors") }); out.replaceChildren(h("span", { class: "muted", text: `Added ${r.vendors} vendor(s) and ${r.contracts} contract(s).` })); await reload(); } catch (e) { out.replaceChildren(h("div", { class: "banner error" }, icon("alert"), e.message)); }
+      } }, icon("check"), "Add the selected to the register"), out));
+  }
+
+  function paint() {
+    const t = data.totals;
+    const empty = !data.vendors.length;
+    const actions = [
+      h("button", { class: "btn", type: "button", onclick: () => vendorDrawer(null) }, icon("users"), "Add vendor"),
+      h("button", { class: "btn", type: "button", disabled: empty ? "" : null, onclick: () => contractDrawer(null, data.vendors[0]?.id) }, icon("license"), "Add contract"),
+      h("a", { class: "btn primary", href: "#triage/documents" }, icon("download"), "Renewal documents"),
+    ];
+    const kids = [
+      pageHead("Vendors & contracts", "Every vendor and contract in one place, with the renewal and notice dates that need action, what is spent, and what is not yet recorded.", ...actions),
+      st.demo ? h("div", { class: "banner demo" }, icon("alert"), h("span", {}, h("b", { text: "DEMO DATA. " }), "These vendors and contracts are made up.")) : null,
+    ];
+    if (empty) {
+      kids.push(h("div", { class: "card" }, h("h3", {}, icon("database"), "Nothing in the register yet"),
+        h("p", { text: "Drop a contract, order form, quote or invoice on the Renewal documents tab of Validate renewal decisions and the vendor and contract are filled in for you to check. Or add a vendor by hand." }),
+        h("div", { class: "toolbar" }, h("a", { class: "btn primary", href: "#triage/documents" }, icon("download"), "Renewal documents"), h("button", { class: "btn", type: "button", onclick: () => vendorDrawer(null) }, "Add a vendor"))));
+      kids.push(snowCard());
+      wrap.replaceChildren(...kids.filter(Boolean));
+      return;
+    }
+    kids.push(h("div", { class: "stats-row" },
+      stat("Vendors", fmt.n(t.vendors)), stat("Active contracts", fmt.n(t.contracts)), stat("Recorded yearly spend", money(t.annualValue), t.otherCurrency ? `${t.otherCurrency} in another currency not counted` : ""),
+      stat("Renewing in 90 days", money(t.due90), `${money(t.due180)} within 180 days`), stat("High-risk contracts", fmt.n(t.highRisk), "", t.highRisk ? "bad" : ""), stat("Actions", fmt.n(t.actions), "deadlines and lapses", t.actions ? "bad" : "")));
+
+    const notes = data.notes.length ? h("ul", { class: "cm-list" }, data.notes.map((n) => h("li", {}, pill(n.level, RISK[n.level] || ""), " ", n.vendorId
+      ? h("a", { href: "#contractregister", onclick: (e) => { e.preventDefault(); const v = data.vendors.find((x) => x.id === n.vendorId); if (v) vendorDetail(v); }, text: n.text }) : n.text)))
+      : h("p", { class: "muted", text: "Nothing needs attention from what is recorded." });
+    const acts = data.actions.length ? h("ul", { class: "cm-list" }, data.actions.slice(0, 8).map((a) => h("li", {}, pill(a.level, RISK[a.level]), " ", h("b", { text: a.vendor }), ": ", a.text,
+      " ", h("button", { class: "btn sm", type: "button", onclick: () => contractDetail(data.contracts.find((c) => c.id === a.contractId)) }, "Open")))) : h("p", { class: "muted", text: "No notice deadlines or lapses in the next three months." });
+    kids.push(h("div", { class: "grid g-2" },
+      h("div", { class: "card" }, h("h3", {}, icon("alert"), "Needs attention", h("span", { class: "sub", text: `as of ${data.asOf}` })), notes),
+      h("div", { class: "card" }, h("h3", {}, icon("refresh"), "Deadlines", h("span", { class: "sub", text: "notice dates, lapses and renewals" })), acts)));
+
+    kids.push(termsCard());
+
+    const g = data.gaps;
+    kids.push(h("div", { class: "grid g-2" },
+      h("div", { class: "card" }, h("h3", {}, icon("chart"), "Renewals and end dates, next 12 months", h("span", { class: "sub", text: "bar = yearly value, number = contracts" })), timeline(data.timeline)),
+      h("div", { class: "card" }, h("h3", {}, icon("shield"), "What is not recorded yet"),
+        h("ul", { class: "cm-list" },
+          h("li", {}, `${g.noOwner} active vendor(s) have no business owner.`), h("li", {}, `${g.noDocument} active contract(s) have no document attached.`),
+          h("li", {}, `${g.noAssessment} vendor(s) with contracts have not been assessed.`), h("li", {}, `${g.phiNoBaa} contract(s) with a PHI vendor have no business associate agreement recorded.`)))));
+
+    const cats = data.categories.filter((c) => c.annualValue > 0).slice(0, 8);
+    const top = [...data.vendors].filter((v) => v.annualValue > 0).sort((a, b) => b.annualValue - a.annualValue).slice(0, 8);
+    kids.push(h("div", { class: "grid g-2" },
+      h("div", { class: "card" }, h("h3", {}, icon("env"), "Yearly spend by category", h("span", { class: "sub", text: "USD" })), barList(cats.map((c) => ({ label: `${c.category} (${c.vendors})`, value: Math.round(c.annualValue) })))),
+      h("div", { class: "card" }, h("h3", {}, icon("chart"), "Largest vendors", h("span", { class: "sub", text: data.concentration.top ? `top vendor ${data.concentration.topShare}%, top five ${data.concentration.top5Share}%` : "" })),
+        barList(top.map((v) => ({ label: v.name, value: Math.round(v.annualValue) })), { warm: true }))));
+
+    if (data.overlaps.length) {
+      kids.push(h("div", { class: "card" }, h("h3", {}, icon("copy"), "Possible overlap"), h("ul", { class: "cm-list" }, data.overlaps.map((o) => h("li", {}, h("b", { text: o.category }), `: ${o.vendors.join(", ")}`)))));
+    }
+    kids.push(snowCard());
+
+    kids.push(h("div", { class: "section" }, h("h2", { text: "Contracts" }), dataTable({
+      rows: data.contracts, csvName: "contracts", initialSort: "daysToDue",
+      searchText: (r) => `${r.vendorName} ${r.title} ${r.number || ""} ${r.category}`,
+      filters: [{ key: "risk", label: "Risk" }, { key: "state", label: "State", get: (r) => r.state }, { key: "category", label: "Category" }],
       columns: [
-        { key: "name", label: "Document", render: (e) => h("span", {}, e.name, h("small", { class: "muted", style: { display: "block" }, text: STATUS.find((s) => s[0] === e.status)?.[1] ?? e.status })) },
-        { key: "renewal", label: "Renewal or expiry", sort: (e) => renewPoint(e)?.getTime() ?? 0,
-          render: (e) => fmtOrDash(e.dates.renewal || e.dates.expiration), csv: (e) => e.dates.renewal || e.dates.expiration || "" },
-        { key: "notice", label: "Notice deadline", sort: (e) => noticeDeadline(e)?.getTime() ?? 0,
-          render: (e) => (noticeDeadline(e) ? fmt.date(noticeDeadline(e)) : e.noticeDays ? "-" : "no notice found"),
-          csv: (e) => (noticeDeadline(e) ? iso(noticeDeadline(e)) : "") },
-        { key: "left", label: "Days left", num: true, sort: (e) => daysLeft(e) ?? 1e9,
-          render: (e) => {
-            const d = CLOSED.has(e.status) ? null : daysLeft(e);
-            return d === null ? "-" : pill(d < 0 ? "passed" : `${d}`, d < 0 || d <= 30 ? "risk" : d <= WINDOW_DAYS ? "warn" : "");
-          }, csv: (e) => daysLeft(e) ?? "" },
-        { key: "autoRenew", label: "Auto-renews", sort: (e) => (e.autoRenew ? 1 : 0), render: (e) => (e.autoRenew ? "Yes" : "No"), csv: (e) => (e.autoRenew ? "Yes" : "No") },
-        { key: "owner", label: "Owner", render: (e) => h("input", { class: "input", value: e.owner || "", placeholder: "Owner", "aria-label": `Owner of ${e.name}`,
-          onchange: (ev) => change(e, { owner: ev.target.value.trim() }) }), csv: (e) => e.owner || "" },
-        { key: "status", label: "Status", sort: (e) => e.status, render: (e) => select(STATUS, e.status, { "aria-label": `Status of ${e.name}`,
-          onchange: (ev) => change(e, { status: ev.target.value }) }), csv: (e) => STATUS.find((s) => s[0] === e.status)?.[1] ?? e.status },
-        { key: "posture", label: "Posture", render: (e) => pill(POSTURE_LABEL[e.posture] ?? e.posture, POSTURE_TONE[e.posture]), csv: (e) => POSTURE_LABEL[e.posture] ?? e.posture },
-        { key: "remove", label: "", render: (e) => h("button", { class: "btn sm", type: "button", "aria-label": `Remove ${e.name} from the register`, onclick: () => {
-          if (!window.confirm(`Remove ${e.name} from the register on this device? Its review is not affected.`)) return;
-          store.set(REGISTER_KEY, load().filter((x) => !(x.at === e.at && x.name === e.name)));
-          onChange?.();
-        } }, "Remove"), csv: () => "" },
+        { key: "vendorName", label: "Vendor" }, { key: "title", label: "Contract" },
+        { key: "state", label: "State", render: (r) => pill(STATE[r.state]?.[0] || r.state, STATE[r.state]?.[1] || "") },
+        { key: "daysToDue", label: "Ends / renews", num: true, sort: (r) => (r.daysToDue == null ? null : r.daysToDue), render: (r) => (r.renewalDate || r.endDate ? `${r.renewalDate || r.endDate} (${when(r.daysToDue)})` : "") },
+        { key: "noticeBy", label: "Notice by", render: (r) => r.noticeBy || "" },
+        { key: "annualValue", label: "Yearly value", num: true, render: (r) => (r.annualValue != null ? money(r.annualValue) : "") },
+        { key: "risk", label: "Risk", render: (r) => pill(r.risk, RISK[r.risk]) }, { key: "flagCount", label: "Flags", num: true, sort: (r) => r.flags.length, render: (r) => String(r.flags.length) },
       ],
-    }));
+      onRow: contractDetail,
+    })));
+    kids.push(h("div", { class: "section" }, h("h2", { text: "Vendors" }), dataTable({
+      rows: data.vendors, csvName: "vendors", initialSort: "annualValue",
+      searchText: (r) => `${r.name} ${r.category} ${r.owner || ""}`,
+      filters: [{ key: "category", label: "Category" }, { key: "criticality", label: "Criticality" }, { key: "risk", label: "Risk" }],
+      columns: [
+        { key: "name", label: "Vendor" }, { key: "category", label: "Category" }, { key: "criticality", label: "Criticality" }, { key: "dataSensitivity", label: "Data" },
+        { key: "contracts", label: "Contracts", num: true, render: (r) => fmt.n(r.contracts) },
+        { key: "annualValue", label: "Yearly value", num: true, render: (r) => money(r.annualValue) },
+        { key: "nextDueDays", label: "Next date", num: true, sort: (r) => r.nextDueDays, render: (r) => (r.nextDueDays == null ? "" : when(r.nextDueDays)) },
+        { key: "risk", label: "Risk", render: (r) => pill(r.risk, RISK[r.risk]) },
+        { key: "assessed", label: "Assessed", render: (r) => (r.assessed ? pill(`${r.assessmentRating} risk`, RISK[r.assessmentRating] || "") : "") },
+      ],
+      onRow: vendorDetail,
+    })));
+    wrap.replaceChildren(...kids.filter(Boolean));
+  }
+
+  await load();
+  return wrap;
 }

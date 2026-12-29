@@ -26,7 +26,7 @@ export function e7Tab(c) {
     person = { upn, loading: true };
     draw();
     try {
-      const profile = await api.personProfile(upn);
+      const profile = await api.personProfile(upn, { fast: true });
       let copilot = null;
       try { copilot = await api.personProduct("copilot", profile.upn); } catch { /* usage is optional */ }
       person = { upn, profile, copilot };

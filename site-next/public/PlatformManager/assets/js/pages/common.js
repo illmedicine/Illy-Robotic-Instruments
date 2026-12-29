@@ -1,8 +1,9 @@
 import { h } from "../dom.js";
+import { exportButton } from "../exportui.js";
 
 export function pageHead(title, sub, ...actions) {
   return h("div", { class: "page-head" }, h("div", {}, h("h1", { text: title }), sub ? h("p", { text: sub }) : null),
-    h("div", { class: "spacer" }), ...actions);
+    h("div", { class: "spacer" }), ...actions, exportButton());
 }
 
 export function moduleOf(ctx, id) {

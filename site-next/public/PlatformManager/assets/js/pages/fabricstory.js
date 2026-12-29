@@ -260,7 +260,7 @@ function barRow(label, value, max, tone) {
 
 function timelinePanel(plan, ov) {
   const d = plan && plan.deadline;
-  const source = ov.premiumEnd ? ov.premiumEnd.source : "renewal date in Renewal Analyze > Organisation";
+  const source = ov.premiumEnd ? ov.premiumEnd.source : "renewal date in Workspace & rate card";
   const lane = h("div", { class: "fx-lane" },
     h("div", { class: "fx-seg ok", style: { flexGrow: 30 } }, h("b", { text: "Days 1 to 30" }), h("span", { text: "grace: full access" })),
     h("div", { class: "fx-seg warn", style: { flexGrow: 60 } }, h("b", { text: "Days 31 to 90" }), h("span", { text: "interactive use throttled" })),
@@ -268,7 +268,7 @@ function timelinePanel(plan, ov) {
   const steps = h("ol", { class: "fx-steps" }, PATH.map((s, i) => h("li", { style: { animationDelay: `${i * 260}ms` } },
     h("span", { class: "fx-step-n", text: String(i + 1) }), h("div", {}, h("b", { text: s.t }), h("div", { class: "muted", text: s.d })))));
   return h("div", { class: "fx-panel" },
-    d ? deadlineCard(d, source) : h("div", { class: "banner" }, icon("alert"), "No Premium end date yet. Set fabric.premiumEndDate in the config (or the renewal date in Renewal Analyze > Organisation) to see the countdown and the cost of buying Fabric early."),
+    d ? deadlineCard(d, source) : h("div", { class: "banner" }, icon("alert"), "No Premium end date yet. Set fabric.premiumEndDate in the config (or the renewal date in Workspace & rate card) to see the countdown and the cost of buying Fabric early."),
     h("h4", { text: "The safe order" }), steps,
     d && d.overlapIncluded ? null : h("h4", { text: "If the P capacity ends before Fabric is ready" }),
     d && d.overlapIncluded ? null : lane,

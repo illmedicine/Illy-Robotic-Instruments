@@ -269,7 +269,7 @@ function environmentChecks(facts, detected, ctx) {
   const out = [];
   const add = (f) => out.push({ scope: "environment", ...f });
 
-  // Regulated organisation: BAA and residency are threshold requirements.
+  // Regulated payer: BAA and residency are threshold requirements.
   if (ctx.regulated && !present("baa")) {
     add({
       id: "env-baa", level: "high", termId: "baa",
@@ -296,10 +296,10 @@ function environmentChecks(facts, detected, ctx) {
   }
   if (ctx.federal) {
     add({
-      id: "env-gov-contracts", level: "med", termId: "data-residency",
+      id: "env-fep", level: "med", termId: "data-residency",
       title: "Federal Employee Program workloads",
-      text: "Government or regulated-programme data can carry additional contractual and hosting obligations that a commercial-cloud agreement may not satisfy.",
-      ask: "Confirm which tenants hold that data, which environment they must be hosted in, and that this agreement's terms are the correct vehicle for them.",
+      text: "FEP data can carry additional contractual and hosting obligations that a commercial-cloud agreement may not satisfy.",
+      ask: "Confirm which tenants hold FEP data, which environment they must be hosted in, and that this agreement's terms are the correct vehicle for them.",
     });
   }
 
@@ -497,7 +497,7 @@ export function attachPrecedent(findings) {
     if (f.why || f.level === "ok" || PRICING_SCOPES.has(f.scope)) continue;
     const w = [];
     if (f.scope === "gap") w.push(why("document", "No sentence in the document matched the wording used to detect this term."));
-    else if (f.scope === "environment") w.push(why("calculation", "This comes from your own requirements in the Workspace profile (regulated data, US-only residency, HITRUST and similar), checked against the document text, where no matching wording was found."));
+    else if (f.scope === "environment") w.push(why("calculation", "This comes from your own requirements in the Workspace profile (regulated payer, US-only residency, HITRUST and similar), checked against the document text, where no matching wording was found."));
     else if (f.evidence?.length) w.push(why("document", "The document says:", { quote: f.evidence[0] }));
     if (f.termId) for (const e of evidenceFor(f.termId).slice(0, 2)) w.push(precedentWhy(e.id));
     const filled = w.filter(Boolean);
@@ -506,7 +506,7 @@ export function attachPrecedent(findings) {
 }
 
 const ORDER = { high: 0, med: 1, low: 2, ok: 3 };
-const COMPLIANCE_IDS = new Set(["env-baa", "env-residency", "env-audit", "env-gov-contracts", "env-frontline-reduction"]);
+const COMPLIANCE_IDS = new Set(["env-baa", "env-residency", "env-audit", "env-fep", "env-frontline-reduction"]);
 const PRICE_LINKED = new Set(["price-protection", "true-down", "true-up"]);
 
 /** A price sheet is not an agreement: its missing clauses are things to secure, not defects in the document. */
@@ -521,7 +521,7 @@ function reshapeForPriceSheet(a) {
   a.findings.push({
     id: "compliance-in-agreement", scope: "gap", level: "low",
     title: "Compliance terms belong in the agreement, not the quote",
-    text: "This document holds prices, not contract terms, so HIPAA / BAA, US data residency, audit evidence and programme hosting terms are not on it.",
+    text: "This document holds prices, not contract terms, so HIPAA / BAA, US data residency, audit evidence and FEP hosting are not on it.",
     ask: "Confirm the agreement these prices will be bought under carries those terms. Review that agreement here as well.",
   });
   a.posture = "price-sheet";

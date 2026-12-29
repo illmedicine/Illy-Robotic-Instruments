@@ -9,9 +9,10 @@ export const PRODUCTS = [
   { id: "dynamics", name: "Dynamics 365", note: "Dataverse sign-ins and records" },
   { id: "sharepoint", name: "SharePoint", note: "sites and OneDrive" },
   { id: "copilot", name: "Microsoft Copilot", note: "licences and interactions" },
+  { id: "azure", name: "Azure", note: "subscriptions, resource groups, cost and Advisor" },
   { id: "visio", name: "Visio", note: "and other licensed desktop apps" },
   { id: "project", name: "Project", note: "Project plans and Planner" },
-  { id: "renewal", name: "Renewal Analyze", note: "uploaded renewal workbooks" },
+  { id: "renewal", name: "Contracts Management", note: "vendors, contracts and uploaded renewal workbooks" },
 ];
 
 const NO_USAGE = "It cannot show use: no source in this tool records use of the desktop app.";
@@ -92,6 +93,41 @@ export const SOURCES = [
     links: {
       copilot: p("Copilot Studio pay-as-you-go cost and the credits it implies. Microsoft 365 Copilot licences and tokens are not billed here."),
       powerplatform: f("Pay-as-you-go cost of Power Apps, Power Automate, Power Pages and Dataverse overage."),
+      azure: p("Only the Power Platform and Copilot lines. The Azure cost view reads every service."),
+    } },
+  { id: "tableau", name: "Tableau: users, workbooks and data sources", via: "Tableau REST API",
+    does: "Who holds a Tableau licence and when they last signed in, how many workbooks and data sources exist, how big they are and how much they are viewed.",
+    links: {
+      powerbi: f("Fabric planner: the Tableau people, storage and migration effort added to the plan."),
+    } },
+  { id: "labels", name: "Purview sensitivity labels: definitions and labelled groups", via: "Microsoft Graph",
+    does: "Which sensitivity labels the organisation publishes, and which Microsoft 365 groups and Teams carry one. Label events come from the audit log and Power BI rows.",
+    links: {
+      powerbi: p("Power BI & Fabric, Govern: the label catalogue and where labels sit. Labels on files and items are shown from audit events, not read from the items."),
+      m365: p("Which Teams and Microsoft 365 groups are labelled. A container label does not label the files inside."),
+      sharepoint: p("Group-connected sites show their label; other sites appear only through audit events."),
+    } },
+  { id: "azuretags", name: "Azure resource tags: classification of Azure data resources", via: "Azure Resource Manager",
+    does: "The tags on every subscription, resource group and resource the app can read, and which Azure SQL, storage and data lake resources carry the classification tag.",
+    links: {
+      powerbi: p("Power BI & Fabric, Govern: classification of the Azure data resources behind the estate. A tag is not a sensitivity label: it does not label rows or files, encrypt or restrict anything."),
+      azure: p("Resource group and resource tags also show on the Azure pages, and the Azure resource visualizer."),
+    } },
+  { id: "pbisources", name: "Power BI data sources: what each model reads from", via: "Power BI admin API",
+    does: "For every model in a shared workspace: the data sources it connects to (SQL Server, DB2, Oracle, files, SharePoint, web), where each lives, and whether it goes through a gateway. It does not know how large a source is.",
+    links: {
+      powerbi: f("The list of data sources to migrate for Fabric, with a size column filled in by an administrator."),
+    } },
+  { id: "pbigateways", name: "Power BI gateways and connections", via: "Fabric REST API",
+    does: "Each gateway, how many of its places (people and groups, limit 100) are used and who holds them, and every connection on it with its owners, last use and what stands out: idle, duplicated, one owner or no group.",
+    links: {
+      powerbi: f("Govern: Gateways (how full each one is, who holds access) and Gateway connections (owners, last use, duplicates)."),
+    } },
+  { id: "azure", name: "Azure overview: resource groups, Advisor and cost by resource group", via: "Azure Resource Manager",
+    does: "For each subscription: the resource groups and their tags, every resource and what it points to, Azure Advisor recommendations, and daily cost by resource group and service.",
+    links: {
+      azure: f("Subscriptions, resource groups, every resource and the links between them (the resource visualizer), cost and Advisor, and the state of each Azure Fabric capacity."),
+      powerbi: p("Azure Fabric capacities (size, running or paused, and the resource group they sit in) come from here; the Power BI admin API supplies what runs on them."),
     } },
   { id: "datalake", name: "Data Lake history", via: "Azure Data Lake Storage",
     does: "Keeps trend history in your own storage so charts can go back further than the last sync.",

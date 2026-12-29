@@ -1,41 +1,30 @@
-import { currentRoute } from "./route.js";
-
 const cache = new Map();
+
+// The session ended (or never began): sign in again in the background (Windows sign-in needs no page), and only leave the page when that fails.
+let quiet = null;
+function silentSignIn() {
+  quiet ||= fetch("/auth/login", { cache: "no-store", credentials: "same-origin" })
+    .then((r) => r.ok && new URL(r.url).origin === location.origin).catch(() => false)
+    .finally(() => setTimeout(() => { quiet = null; }, 5000));
+  return quiet;
+}
 
 // The session ended (or never began): remember where the person was, go through the company sign-in, and come back to the same page.
 let leaving = false;
 function toSignIn() {
   if (!leaving) {
     leaving = true;
-    try { sessionStorage.setItem("ppm-return", currentRoute()); } catch { /* storage blocked */ }
+    try { sessionStorage.setItem("ppm-return", location.hash); } catch { /* storage blocked */ }
     location.assign("/auth/login");
   }
   return new Promise(() => {}); // the page is leaving: nothing downstream should run or show an error
 }
 
-// Static demo (GitHub Pages): index.html sets window.PPM_STATIC to a snapshot of the synthetic demo data. Reads are answered from it; anything that would change something is refused.
-let snapshot = null;
-async function staticReq(path, opts) {
-  if (!snapshot) snapshot = await (await fetch(window.PPM_STATIC, { cache: "force-cache" })).json();
-  const fail = (status, msg) => { const e = new Error(msg); e.status = status; e.body = { error: msg }; throw e; };
-  if ((opts.method || "GET") !== "GET") fail(405, "This is a read-only online demo. Run Platform Manager yourself to use this feature.");
-  if (path in snapshot.snap) return structuredClone(snapshot.snap[path]);
-  // The demo has no Store and no data folder: show the free plan and a sample storage estimate, so the pages still read well.
-  if (path === "/api/subscription") return { tier: "free", reason: "Demo: no Microsoft Store subscription on this device.", checkedAt: null, expires: null, features: { updates: false, support: false, "feature-requests": false }, paidFeatures: ["feature-requests", "support", "updates"], version: "1.0.0", storeUrl: "" };
-  if (path === "/api/storage") return { settings: { users: 100, retentionDays: 365, sources: 6, kbPerUserSourceDay: 1.5, baseGB: 1, uploadsGB: 2, headroom: 0.3 }, estimateGB: 4.31, usedGB: 0, freeGB: 51.5, verdict: "ok", message: "The disk has enough free space for the estimate.", note: "Demo values. A planning estimate from the storage settings." };
-  const known = snapshot.errors[path];
-  if (known) fail(known.status, known.body?.error || "Not available in the online demo.");
-  if (path.startsWith("/api/people?") || path.startsWith("/api/roster/search")) return { results: [] };
-  if (path.startsWith("/api/groups/search")) return [];
-  return fail(404, "Not available in the online demo.");
-}
-
-async function req(path, opts = {}) {
-  if (window.PPM_STATIC) return staticReq(path, opts);
+async function req(path, opts = {}, retried = false) {
   const r = await fetch(path, { cache: "no-store", ...opts, headers: { "X-PPM": "1", "Content-Type": "application/json" } });
   let body = null;
   try { body = await r.json(); } catch { /* empty body */ }
-  if (r.status === 401 && body?.login) return toSignIn();
+  if (r.status === 401 && body?.login) return !retried && await silentSignIn() ? req(path, opts, true) : toSignIn();
   if (!r.ok) {
     const e = new Error((body && body.error) || `HTTP ${r.status}`);
     e.status = r.status;
@@ -45,15 +34,14 @@ async function req(path, opts = {}) {
   return body;
 }
 
-async function postFile(path, file) {
-  if (window.PPM_STATIC) return staticReq(path, { method: "POST" });
+async function postFile(path, file, retried = false) {
   const r = await fetch(path, {
     method: "POST", cache: "no-store", body: file,
     headers: { "X-PPM": "1", "X-PPM-Filename": encodeURIComponent(file.name), "Content-Type": "application/octet-stream" },
   });
   let body = null;
   try { body = await r.json(); } catch { /* empty body */ }
-  if (r.status === 401 && body?.login) return toSignIn();
+  if (r.status === 401 && body?.login) return !retried && await silentSignIn() ? postFile(path, file, true) : toSignIn();
   if (!r.ok) {
     const e = new Error((body && body.error) || `HTTP ${r.status}`);
     e.status = r.status;
@@ -65,11 +53,28 @@ async function postFile(path, file) {
 
 export const api = {
   browser: {
+    studio: (agent) => req("/api/browser/studio?agent=" + encodeURIComponent(agent)).catch((e) => (e.status === 404 ? { workspace: false } : Promise.reject(e))),
     status: () => req("/api/browser/status").catch((e) => (e.status === 404 ? { available: false, why: "The running server does not have this feature yet: restart it to turn it on." } : Promise.reject(e))),
     state: (id) => req(`/api/browser/state?id=${encodeURIComponent(id)}`),
+    edgeStatus: () => req("/api/browser/edge/status"),
     post: (route, body) => req(`/api/browser/${route}`, { method: "POST", body: JSON.stringify(body) }),
   },
   me: () => req("/api/me"),
+  exportAudit: (body) => req("/api/export/audit", { method: "POST", body: JSON.stringify(body) }),
+  triage: {
+    run: (body) => req("/api/triage/run", { method: "POST", body: JSON.stringify(body) }),
+    investigate: (id) => req(`/api/triage/${encodeURIComponent(id)}/investigate`, { method: "POST", body: "{}" }),
+    investigation: (id) => req(`/api/triage/${encodeURIComponent(id)}/investigation`),
+    history: () => req("/api/triage/history"),
+    get: (id) => req(`/api/triage/${encodeURIComponent(id)}`),
+    update: (id, body) => req(`/api/triage/${encodeURIComponent(id)}/update`, { method: "POST", body: JSON.stringify(body) }),
+    remove: (id) => req(`/api/triage/${encodeURIComponent(id)}/delete`, { method: "POST", body: "{}" }),
+  },
+  maker: {
+    status: () => req("/api/maker/status").catch((e) => (e.status === 404 ? { available: false, environments: [], why: "The running server does not have this feature yet: restart it to turn it on." } : Promise.reject(e))),
+    get: (route, params) => req(`/api/maker/${route}` + (params ? "?" + new URLSearchParams(params) : "")),
+    post: (route, body) => req(`/api/maker/${route}`, { method: "POST", body: JSON.stringify(body) }),
+  },
   latest: (product) => req("/api/latest?product=" + encodeURIComponent(product)),
   meInsights: () => req("/api/me/insights"),
   builderEnvironments: () => req("/api/builder/environments"),
@@ -79,15 +84,10 @@ export const api = {
   rosterSearch: (q) => req("/api/roster/search?q=" + encodeURIComponent(q)),
   rosterPost: (route, body) => req(`/api/roster/${route}`, { method: "POST", body: JSON.stringify(body) }),
   privacy: () => req("/api/privacy"),
-  subscription: () => req("/api/subscription"),
-  updates: () => req("/api/updates"),
-  support: (body) => req("/api/support", { method: "POST", body: JSON.stringify(body) }),
-  featureRequest: (body) => req("/api/feature-requests", { method: "POST", body: JSON.stringify(body) }),
-  storage: () => req("/api/storage"),
   groupSearch: (q) => req("/api/groups/search?q=" + encodeURIComponent(q)),
   groupDetail: (id, nested) => req("/api/groups/detail?id=" + encodeURIComponent(id) + (nested ? "&nested=1" : "")),
   groupInsights: (ids) => req("/api/groups/insights", { method: "POST", body: JSON.stringify({ ids }) }),
-  signOut: () => window.PPM_STATIC ? Promise.resolve() : fetch("/auth/logout", { method: "POST", headers: { "X-PPM": "1" } }),
+  signOut: () => fetch("/auth/logout", { method: "POST", headers: { "X-PPM": "1" } }),
   status: () => req("/api/status"),
   insights: () => req("/api/insights"),
   access: () => req("/api/access"),
@@ -107,15 +107,23 @@ export const api = {
   flowRepair: {
     status: () => req("/api/flowrepair/status").catch((e) => (e.status === 404 ? { available: false, why: "The running server does not have this feature yet: restart it to turn it on." } : Promise.reject(e))),
     flows: (scan) => req("/api/flowrepair/flows" + (scan ? "?scan=1" : "")),
+    // Reads the list, hands it to `on`, and asks again every few seconds while the server is still reading who can edit each flow, for as long as `alive()` is true.
+    watch: async (on, alive = () => true, scan = false) => {
+      const r = await req("/api/flowrepair/flows" + (scan ? "?scan=1" : ""));
+      on(r);
+      if (r.indexing?.building && alive()) setTimeout(() => api.flowRepair.watch(on, alive).catch(() => {}), 4000);
+      return r;
+    },
     post: (route, body) => req(`/api/flowrepair/${route}`, { method: "POST", body: JSON.stringify(body) }),
   },
   setup: {
     guide: () => req("/api/setup/guide"),
     requests: (p) => req("/api/setup/requests?" + new URLSearchParams(p).toString()),
     config: (body) => req("/api/setup/config", { method: "POST", body: JSON.stringify(body) }),
-  check: () => req("/api/setup/check", { method: "POST", body: "{}" }),
   },
   foundry: {
+    learn: () => req("/api/foundry/learn"),
+    learnPost: (route, body) => req(`/api/foundry/learn/${route}`, { method: "POST", body: JSON.stringify(body) }),
     overview: () => req("/api/foundry/overview"),
     models: () => req("/api/foundry/models"),
     landscape: () => req("/api/foundry/landscape"),
@@ -130,6 +138,34 @@ export const api = {
     feedback: (id, useful) => req("/api/foundry/feedback", { method: "POST", body: JSON.stringify({ id, useful }) }),
   },
   authState: () => req("/api/auth/state"),
+  // Resource capacity planner (Microsoft 365 > Plan): the server checks the person's access to each group on every call.
+  capacity: {
+    status: () => req("/api/capacity/status"),
+    group: (id) => req(`/api/capacity/groups/${encodeURIComponent(id)}`),
+    people: (q) => req(`/api/capacity/people?q=${encodeURIComponent(q)}`),
+    report: (group, start, end, manager) => req(`/api/capacity/report?group=${encodeURIComponent(group || "all")}&start=${encodeURIComponent(start || "")}&end=${encodeURIComponent(end || "")}&manager=${encodeURIComponent(manager || "")}`),
+    post: (path, body = {}) => req(`/api/capacity/${path}`, { method: "POST", body: JSON.stringify(body) }),
+  },
+  // Contracts Management: vendors, contracts and the documents behind them (the contracts role and above).
+  contracts: {
+    status: () => req("/api/contractmgmt/status"),
+    artifacts: () => req("/api/contractmgmt/artifacts"),
+    artifact: (id) => req(`/api/contractmgmt/artifacts/${encodeURIComponent(id)}`),
+    addArtifact: (file) => postFile("/api/contractmgmt/artifacts", file),
+    ocr: (file) => postFile("/api/contractmgmt/ocr", file),
+    artifactAction: (id, action, body = {}) => req(`/api/contractmgmt/artifacts/${encodeURIComponent(id)}/${action}`, { method: "POST", body: JSON.stringify(body) }),
+    fileUrl: (id) => `/api/contractmgmt/artifacts/${encodeURIComponent(id)}/file`,
+    registry: () => req("/api/contractmgmt/registry"),
+    insights: () => req("/api/contractmgmt/insights"),
+    saveVendor: (v) => req("/api/contractmgmt/vendors", { method: "POST", body: JSON.stringify(v) }),
+    deleteVendor: (id) => req(`/api/contractmgmt/vendors/${encodeURIComponent(id)}/delete`, { method: "POST", body: "{}" }),
+    saveContract: (c) => req("/api/contractmgmt/contracts", { method: "POST", body: JSON.stringify(c) }),
+    deleteContract: (id) => req(`/api/contractmgmt/contracts/${encodeURIComponent(id)}/delete`, { method: "POST", body: "{}" }),
+    assessDraft: (vendorId) => req(`/api/contractmgmt/vendors/${encodeURIComponent(vendorId)}/assess`),
+    saveAssessment: (a) => req("/api/contractmgmt/assessments", { method: "POST", body: JSON.stringify(a) }),
+    snow: () => req("/api/contractmgmt/snow"),
+    snowImport: (body) => req("/api/contractmgmt/snow-import", { method: "POST", body: JSON.stringify(body) }),
+  },
   authStart: () => req("/api/auth/start", { method: "POST", body: "{}" }),
   sync: (module) => req("/api/sync", { method: "POST", body: JSON.stringify(module ? { module } : {}) }),
   pull: (source) => req("/api/pull", { method: "POST", body: JSON.stringify({ source }) }),
@@ -140,7 +176,9 @@ export const api = {
   search: (q, limit = 200) => req(`/api/search?q=${encodeURIComponent(q)}&limit=${limit}`),
   person: (q) => req(`/api/person?q=${encodeURIComponent(q)}`),
   peopleSearch: (q) => req(`/api/people?q=${encodeURIComponent(q)}`),
-  personProfile: (upn) => req(`/api/people/profile?upn=${encodeURIComponent(upn)}`),
+  personProfile: (upn, { fast = false } = {}) => req(`/api/people/profile?upn=${encodeURIComponent(upn)}${fast ? "&fast=1" : ""}`),
+  personPart: (upn, part) => req(`/api/people/profile?upn=${encodeURIComponent(upn)}&part=${encodeURIComponent(part)}`),
+  findPeople: (body) => req("/api/people/find", { method: "POST", body: JSON.stringify(body) }),
   personProduct: (product, upn) => req(`/api/people/product?product=${encodeURIComponent(product)}&upn=${encodeURIComponent(upn)}`),
   personProducts: (upn) => req(`/api/people/products?upn=${encodeURIComponent(upn)}`),
   e7Evidence: () => req("/api/e7/evidence").catch((e) => (e.status === 404 || e.status === 409 ? null : Promise.reject(e))),
@@ -148,6 +186,20 @@ export const api = {
   fabric: () => req("/api/fabric"),
   fabricPlan: (body) => req("/api/fabric/plan", { method: "POST", body: JSON.stringify(body) }),
   fabricTopology: () => req("/api/fabric/topology"),
+  fabricSources: () => req("/api/fabric/sources"),
+  fabricGateways: () => req("/api/fabric/gateways"),
+  azureFabric: () => req("/api/azure/fabric"),
+  azureFabricAction: (body) => req("/api/azure/fabric/action", { method: "POST", body: JSON.stringify(body) }),
+  azureSubscription: (id) => req(`/api/azure/subscription/${encodeURIComponent(id)}`),
+  fabricSourceSize: (body) => req("/api/fabric/sources/size", { method: "POST", body: JSON.stringify(body) }),
+  // The Tableau team's data source export, assessed for the move to Fabric. Upload sends the raw file; a 404 means none is imported yet.
+  tableau: {
+    inventory: () => req("/api/tableau/inventory"),
+    upload: (file) => postFile("/api/tableau/inventory", file),
+    remove: () => req("/api/tableau/inventory/delete", { method: "POST", body: "{}" }),
+  },
+  govern: { labels: () => req("/api/govern/labels"), tags: () => req("/api/govern/tags") },
+  home: { topology: () => req("/api/home/topology"), landscape: () => req("/api/home/landscape") },
   docs: () => req("/api/docs"),
   doc: (id) => req(`/api/docs/${encodeURIComponent(id)}`),
   decisions: (dataset, sheet, insight, days) =>

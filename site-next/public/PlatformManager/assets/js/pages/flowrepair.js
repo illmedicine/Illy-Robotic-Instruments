@@ -9,7 +9,8 @@ const fail = (e) => banner("error", e.message);
 const mins = (s) => `${Math.max(1, Math.round(s / 60))} min`;
 
 // Fix a failing flow: owner or co-owner only. The server enforces every rule; this page only walks the person through them.
-export async function render(ctx) {
+// `preset` ({env, flow}) comes from the Build page, which has already asked which flow.
+export async function render(ctx, preset) {
   const root = h("div", {}, pageHead("Fix a flow", "Assess a failing cloud flow you own or co-own, review a proposed fix, and have Platform Manager apply it while it is a temporary co-owner."));
   const st = await api.flowRepair.status();
   if (!st.available) {
@@ -22,23 +23,24 @@ export async function render(ctx) {
   let target = null;
   const stage = h("div", {});
   const pick = h("div", {});
-  root.append(card("1. Choose the flow", pick), stage);
+  root.append(...(preset?.env ? [stage] : [card("1. Choose the flow", pick), stage]));
 
-  const flows = await api.flowRepair.flows().catch((e) => ({ flows: [], error: e.message, note: "" }));
+  const flows = preset?.env ? { flows: [], note: "" } : await api.flowRepair.flows().catch((e) => ({ flows: [], error: e.message, note: "" }));
   const sel = h("select", { class: "input", "aria-label": "Your flows" });
   const fillList = (list) => sel.replaceChildren(h("option", { value: "", text: list.length ? "Choose one of your flows" : "No flows found for you" }),
-    ...list.map((f) => h("option", { value: `${f.env}|${f.id}`, text: `${f.name} (${f.envName}, ${f.state}${f.failed28 ? `, ${f.failed28} failed` : ""}${f.via === "co-owner" ? ", you co-own" : ""})` })));
+    ...list.map((f) => h("option", { value: `${f.env}|${f.id}`, text: `${f.name} (${f.envName}, ${f.state}${f.failed28 ? `, ${f.failed28} failed` : ""}${f.via && f.via !== "creator" ? `, you can edit it: ${f.via}` : ""})` })));
   fillList(flows.flows);
   const note = h("div", { class: "muted", text: flows.note });
-  const find = h("button", { class: "btn", type: "button" }, "Find flows I co-own");
+  const find = h("button", { class: "btn", type: "button" }, "Refresh my flows");
+  const watch = async (r) => {  // the server reads every flow's owner list in the background the first time; keep asking until it is done
+    fillList(r.flows);
+    note.textContent = r.indexing?.building ? `${r.note} (${(r.indexing.done || 0).toLocaleString()} of ${(r.indexing.total || 0).toLocaleString()} read)` : (r.indexing?.error || r.note);
+    if (r.indexing?.building && note.isConnected) setTimeout(async () => { try { await watch(await api.flowRepair.flows()); } catch (e) { note.textContent = e.message; } }, 4000);
+  };
+  watch(flows);
   find.addEventListener("click", async () => {
     find.disabled = true;
-    note.textContent = "Looking through the failing flows for ones you co-own. This can take a minute...";
-    try {
-      const r = await api.flowRepair.flows(true);
-      fillList(r.flows);
-      note.textContent = `${r.flows.length} flow(s) found. Read the owner list of ${r.scanned} failing or suspended flow(s)${r.skipped ? `; ${r.skipped} more were not read, so paste the link of a flow that is missing` : ""}.`;
-    } catch (e) { note.textContent = e.message; }
+    try { await watch(await api.flowRepair.flows(true)); } catch (e) { note.textContent = e.message; }
     find.disabled = false;
   });
   const link = h("input", { class: "input", type: "text", placeholder: "or paste the flow's link from Power Automate", "aria-label": "Flow link" });
@@ -68,6 +70,21 @@ export async function render(ctx) {
       row(c.app.ok, st.appName, c.app.ok ? "is a co-owner of this flow, so it can change it." : "is not a co-owner yet, so it can assess but not change this flow."),
       open ? h("div", { class: "actions" }, open) : null,
       c.steps.length ? h("ol", {}, c.steps.map((s) => h("li", { text: s }))) : null, ...extra, h("div", { class: "actions" }, aiBtn, sess, again)));
+    stage.append(wording(c));
+  }
+
+  // A change to the flow's own text (an email sentence, a heading): the exact text is typed, nothing is guessed, and it goes through the same review, session, backup and read-back as a fix.
+  function wording(c) {
+    const f1 = h("input", { class: "input", type: "text", placeholder: "Text to find, exactly as it is written in the flow", "aria-label": "Text to find", maxlength: 400 });
+    const f2 = h("input", { class: "input", type: "text", placeholder: "Replace it with", "aria-label": "Replacement text", maxlength: 2000 });
+    const which = h("select", { class: "input", "aria-label": "Which matches" }, h("option", { value: "first", text: "First match only" }), h("option", { value: "all", text: "Every match" }));
+    const prev = h("button", { class: "btn primary", type: "button", disabled: !c.canAssess }, "Preview the change");
+    const out = h("div", {});
+    prev.addEventListener("click", async () => {
+      out.replaceChildren(h("div", { class: "empty", text: "Reading the flow..." }));
+      try { out.replaceChildren(...result(await api.flowRepair.post("assess", { ...target, replace: { find: f1.value, with: f2.value, which: which.value } }))); } catch (e) { out.replaceChildren(fail(e)); }
+    });
+    return card("Change some wording instead", h("p", { class: "muted", text: "For a sentence or heading in the flow (for example in an email). Only the text you type is swapped; nothing else in the flow changes, and you review it before it is applied." }), f1, f2, which, h("div", { class: "actions" }, prev), out);
   }
 
   async function assess() {
@@ -81,14 +98,14 @@ export async function render(ctx) {
   }
 
   function result(a) {
-    const nodes = [card(`3. What is wrong with "${a.flow.name}"`, h("div", { class: "muted", text: `State: ${a.flow.state}` }),
+    const nodes = a.mode === "replace" ? [] : [card(`3. What is wrong with "${a.flow.name}"`, h("div", { class: "muted", text: `State: ${a.flow.state}` }),
       a.issues.length ? a.issues.map((i) => h("div", { class: "banner " + (i.severity === "risk" ? "error" : "info") }, pill(i.severity, TONE[i.severity]), " ", h("b", { text: i.title }), " ", i.detail, i.needsPerson ? " A person has to fix this." : ""))
         : banner("info", "No problems found in the definition or the recent runs."),
       a.failedRuns.length ? h("details", {}, h("summary", { text: `${a.failedRuns.length} failed run(s)` }), a.failedRuns.map((r) => h("div", { class: "muted", text: `${r.time}  ${r.error}` }))) : null)];
     if (!a.proposal) { nodes.push(card("4. Proposed fix", banner("info", a.proposalNote || "There is no change to propose."))); return nodes; }
     const p = a.proposal, d = p.diff;
     const confirm = h("input", { class: "input", type: "text", placeholder: `Type "${a.flow.name}" to confirm`, "aria-label": "Confirm the flow name" });
-    const apply = h("button", { class: "btn primary", type: "button", disabled: true }, "Apply this fix");
+    const apply = h("button", { class: "btn primary", type: "button", disabled: true }, a.mode === "replace" ? "Apply this change" : "Apply this fix");
     confirm.addEventListener("input", () => { apply.disabled = confirm.value.trim() !== a.flow.name.trim(); });
     const done = h("div", {});
     apply.addEventListener("click", async () => {
@@ -102,7 +119,7 @@ export async function render(ctx) {
         done.replaceChildren(banner("info", icon("shield"), h("b", { text: "Applied and checked. " }), `The flow was read back and matches the proposal. The original is saved as ${r.backup}.`), h("ol", {}, r.next.map((s) => h("li", { text: s }))), undo);
       } catch (e) { done.replaceChildren(fail(e)); apply.disabled = false; }
     });
-    nodes.push(card(`4. Proposed fix (${p.source})`, p.summary ? h("p", { text: p.summary }) : null, p.rootCause ? h("p", { class: "muted", text: `Cause: ${p.rootCause}` }) : null,
+    nodes.push(card(`${a.mode === "replace" ? "Review" : "4. Proposed fix"} (${p.source})`, p.summary ? h("p", { text: p.summary }) : null, p.rootCause ? h("p", { class: "muted", text: `Cause: ${p.rootCause}` }) : null,
       h("ul", {}, p.changes.map((c) => h("li", {}, h("b", { text: c.title }), c.why ? ` - ${c.why}` : ""))),
       h("div", { class: "muted", text: `Changes: ${d.changed.length} action(s) changed, ${d.added.length} added, ${d.removed.length} removed${d.trigger ? ", trigger changed" : ""}. Proposal ${p.hash}, valid for ${p.minutes} minutes.` }),
       p.needsPerson.length ? banner("info", "A person still has to: " + p.needsPerson.join("; ")) : null, p.risks.map((r) => banner("demo", r)), p.warnings.map((w) => banner("demo", w)),
@@ -110,6 +127,11 @@ export async function render(ctx) {
       h("p", { class: "muted", text: "Applying needs the repair session to be open and the app to be a co-owner. Only the definition is changed; connections, owners and sharing are not touched." }),
       confirm, h("div", { class: "actions" }, apply), done));
     return nodes;
+  }
+  if (preset?.env) {
+    target = { env: preset.env, flow: preset.flow };
+    stage.replaceChildren(h("div", { class: "empty", text: "Checking..." }));
+    await check().catch((e) => stage.replaceChildren(fail(e)));
   }
   return root;
 }

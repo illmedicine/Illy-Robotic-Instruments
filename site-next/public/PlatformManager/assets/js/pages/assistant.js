@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { pageHead } from "./common.js";
 import { rate } from "./foundrykit.js";
 import { openHowItWorks } from "./howitworks.js";
+import { studioFor } from "./studio.js";
 
 // One AI Builder agent per product. Each is a specialist: the server gives it that product's tools, languages and good practice.
 const AGENTS = {
@@ -47,7 +48,9 @@ const EXT = { powershell: "ps1", dax: "dax", m: "pq", odata: "txt", fetchxml: "x
 
 export function page(product) {
   const a = AGENTS[product];
-  return async () => {
+  return async (ctx, opts = {}) => {
+    const studio = await studioFor(product, a.title);
+    if (studio) return studio;
     const ai = await api.aiStatus();
     const root = h("div", {}, pageHead(a.title, `The ${a.name} drafts for you to review. Nothing is run or deployed from this page.`,
       h("button", { class: "btn how", type: "button", onclick: (e) => openHowItWorks(product, e.currentTarget) }, icon("flow"), "See how it works")));
@@ -56,6 +59,7 @@ export function page(product) {
     root.append(h("div", { class: "banner info" }, icon("shield"), "Drafts only. You copy the result and run it yourself, with your own rights. Scripts that change things are flagged, and nothing here connects to your tenant."));
 
     const text = h("textarea", { class: "input", maxlength: "2000", placeholder: a.ask, "aria-label": "Describe what you need" });
+    if (opts.about) text.value = `About ${opts.about}: `;
     const out = h("div", { class: "section" });
     const go = h("button", { class: "btn primary", type: "button", disabled: !ai.enabled }, h("span", { class: "spark" }), "Draft");
     go.onclick = async () => {

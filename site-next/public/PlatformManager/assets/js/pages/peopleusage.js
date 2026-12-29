@@ -28,6 +28,7 @@ export async function peopleTable(product, csvName) {
     { key: "name", label: "Name", render: (r) => r.name || r.upn },
     { key: "upn", label: "User" },
     { key: "dept", label: "Department" },
+    { key: "manager", label: "Reports to" },
     { key: "licences", label: "Licences", sort: (r) => r.licences.length, csv: (r) => r.licences.map(skuName).join("; "),
       render: (r) => (r.licences.length ? h("span", { title: r.licences.map(skuName).join(", "), text: r.licences.slice(0, 2).map(skuName).join(", ") + (r.licences.length > 2 ? ` +${r.licences.length - 2}` : "") }) : h("span", { class: "muted", text: "-" })) },
     { key: "lastSignIn", label: "Last sign-in", sort: (r) => r.lastSignIn || "", render: (r) => seen({ last: r.lastSignIn }), csv: (r) => r.lastSignIn || "" },
@@ -36,7 +37,7 @@ export async function peopleTable(product, csvName) {
   ];
   parts.push(h("div", { class: "section" }, dataTable({
     rows: d.rows, columns: cols, csvName, pageSize: 100,
-    searchText: (r) => [r.name, r.upn, r.dept, r.licences.map(skuName).join(" ")].join(" "),
+    searchText: (r) => [r.name, r.upn, r.dept, r.manager, r.licences.map(skuName).join(" ")].join(" "),
     filters: [{ key: "act", label: "Activity", get: (r) => (r.last ? "Has activity" : "No activity"), values: ["Has activity", "No activity"] },
       { key: "acct", label: "Account", get: (r) => (r.enabled ? "Enabled" : "Disabled"), values: ["Enabled", "Disabled"] }],
     onRow: (r) => openProduct(product, r.upn),

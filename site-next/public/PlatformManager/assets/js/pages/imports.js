@@ -2,8 +2,8 @@ import { h, icon, fmt } from "../dom.js";
 import { api } from "../api.js";
 import { dataTable, openDrawer } from "../ui.js";
 import { pageHead } from "./common.js";
-import { currentRoute, go as navigate } from "../route.js";
 import { insightsPanel } from "./insights.js";
+import { documentsPanel } from "./artifacts.js";
 
 const VERDICT = {
   agree: { label: "Agrees", cls: "ok", note: "Live data supports the recorded decision." },
@@ -11,7 +11,7 @@ const VERDICT = {
   unverified: { label: "Can't verify", cls: "warn", note: "No live evidence for this account." },
 };
 
-const money = (v) => (typeof v === "number" ? fmt.n(Math.round(v)) : "");
+const money = (v) => (typeof v === "number" ? "$" + fmt.n(Math.round(v)) : "");
 const ENTRA = { Disabled: "risk", "Not in Entra": "risk", Active: "ok", "Not visible": "" };
 
 function card(label, value, note) {
@@ -23,11 +23,12 @@ function empty(message, hint) {
   return h("div", { class: "banner" }, icon("alert"), h("span", {}, h("b", { text: message + " " }), hint || ""));
 }
 
-// ---------------------------------------------------------------- imports
+// ---------------------------------------------------------------- imported workbooks and exports
 
-export async function imports(ctx) {
-  const wrap = h("div", {});
-  const status = h("div", {});
+// The list of imported spreadsheets and the insights read from them, under the renewal documents upload. `onChange` runs after a workbook is removed.
+export function workbooksPanel(onChange = () => {}) {
+  const list = h("div", {});
+  const insightBox = h("div", {});
 
   async function paint() {
     const { datasets } = await api.uploads();
@@ -58,7 +59,7 @@ export async function imports(ctx) {
         ["Columns", r.columns.join(", ")],
       ], [
         r.profile === "renewal-decisions"
-          ? h("button", { class: "btn primary", type: "button", onclick: () => navigate(`triage/${r.dsId}/${encodeURIComponent(r.name)}`) }, icon("shield"), "Check decisions")
+          ? h("button", { class: "btn primary", type: "button", onclick: () => { location.hash = `triage/${r.dsId}/${encodeURIComponent(r.name)}`; } }, icon("shield"), "Check decisions")
           : null,
         r.profile === "signin-log"
           ? h("p", { class: "muted", text: "Entra sign-in log. Successful sign-ins to the Dataverse resource, interactive or not, are used as Dynamics usage evidence when checking decisions." })
@@ -70,131 +71,80 @@ export async function imports(ctx) {
             await api.deleteUpload(r.dsId).catch((e) => alert(e.message));
             document.querySelector(".scrim")?.click();
             paint();
+            onChange();
           },
         }, icon("close"), "Remove file"),
       ].filter(Boolean)),
     }));
   }
 
-  const file = h("input", {
-    type: "file", class: "input", accept: ".xlsx,.xlsm,.csv,.tsv,.txt",
-    onchange: async (e) => {
-      const f = e.target.files && e.target.files[0];
-      if (!f) return;
-      status.replaceChildren(h("div", { class: "banner" }, icon("refresh"), `Reading ${f.name}...`));
-      try {
-        const ds = await api.upload(f);
-        status.replaceChildren(h("div", { class: "banner ok" }, icon("check"),
-          `Imported ${ds.name}: ${fmt.n(ds.rowCount)} rows across ${ds.sheetNames.length} sheet(s).`));
-        await paint();
-      } catch (err) {
-        status.replaceChildren(h("div", { class: "banner error" }, icon("alert"), err.message));
-      } finally {
-        e.target.value = "";
-      }
-    },
-  });
-
-  const list = h("div", {});
-  const insightBox = h("div", {});
-  wrap.replaceChildren(
-    pageHead("Upload workbook",
-      "Bring a Microsoft 365 or renewal export in once. Then validate its decisions against live tenant data, search it, or use it as Fabric utilisation evidence, instead of downloading it again."),
-    h("div", { class: "toolbar" }, file),
-    status, insightBox, list);
-  await paint();
-  return wrap;
-}
-
-// ---------------------------------------------------------------- search
-
-const EXAMPLES = [
-  "finalized keeps for Visio costing more than 100",
-  "remove decisions not used in 200 days",
-  "copilot awaiting approval",
-  "disagreements over 500",
-];
-
-export async function search(ctx) {
-  const results = h("div", {});
-  const summary = h("div", {});
-  const box = h("input", {
-    class: "input", type: "search", placeholder: "Ask in plain English, or type a name...",
-    "aria-label": "Search imported exports",
-    onkeydown: (e) => { if (e.key === "Enter") run(e.target.value); },
-  });
-
-  async function run(q) {
-    if (!q || !q.trim()) return;
-    results.replaceChildren(h("div", { class: "loading", text: "Searching..." }));
-    let r;
-    try {
-      r = await api.search(q);
-    } catch (e) {
-      summary.replaceChildren();
-      results.replaceChildren(h("div", { class: "banner error" }, icon("alert"), e.message));
-      return;
-    }
-    const f = r.parsed.filters;
-    const chips = Object.entries(f).map(([k, v]) => h("span", { class: "chip", text: `${k}: ${v}` }))
-      .concat(r.parsed.terms.map((t) => h("span", { class: "chip", text: `text: ${t}` })));
-    summary.replaceChildren(h("div", { class: "toolbar" },
-      h("span", { class: "count", text: `${fmt.n(r.total)} match${r.total === 1 ? "" : "es"}` }),
-      ...(chips.length ? chips : [h("span", { class: "chip", text: "no filters recognised" })])));
-    if (!r.total) {
-      results.replaceChildren(empty("Nothing matched.", r.note || "Try a name, a licence, or a phrase such as 'unused for 90 days'."));
-      return;
-    }
-    const cols = Object.keys(r.results[0].values).slice(0, 8);
-    results.replaceChildren(dataTable({
-      rows: r.results,
-      csvName: "search-results",
-      searchText: (row) => Object.values(row.values).join(" "),
-      columns: [{ key: "sheet", label: "Sheet" }].concat(cols.map((c) => ({
-        key: c, label: c, render: (row) => String(row.values[c] ?? ""),
-        sort: (row) => row.values[c],
-      }))),
-      onRow: (row) => openDrawer(row.values.Employee || row.values.UPN || "Row",
-        Object.entries(row.values).map(([k, v]) => [k, String(v ?? "")])),
-    }));
-  }
-
-  const view = h("div", {},
-    pageHead("Search exports",
-      "Find the handful of rows you need without downloading the whole export again. Plain English is understood, so is a name or a UPN."),
-    h("div", { class: "toolbar" }, box,
-      h("button", { class: "btn primary", type: "button", onclick: () => run(box.value) }, icon("search"), "Search")),
-    h("div", { class: "toolbar" }, h("span", { class: "count", text: "Try:" }),
-      ...EXAMPLES.map((x) => h("button", { class: "btn sm", type: "button", onclick: () => { box.value = x; run(x); } }, x))),
-    summary, results);
-  return view;
+  return { el: h("div", {}, insightBox, list), paint };
 }
 
 // ---------------------------------------------------------------- triage
 
+const sheetsOf = (datasets) => datasets.flatMap((d) => d.sheets.filter((s) => s.profile === "renewal-decisions")
+  .map((s) => ({ id: d.id, name: d.name, sheet: s.name, rowCount: s.rowCount })));
+
+// Validate renewal decisions: the dropdown of uploaded decision sheets, the check against live data, and the renewal documents that feed it (#triage/documents opens that tab).
 export async function triage(ctx) {
-  const { datasets } = await api.uploads();
-  const checkable = datasets.flatMap((d) => d.sheets.filter((s) => s.profile === "renewal-decisions")
-    .map((s) => ({ id: d.id, name: d.name, sheet: s.name, rowCount: s.rowCount })));
-  if (!checkable.length) {
-    return h("div", {}, pageHead("Validate renewal decisions", "Re-check recorded licence decisions against live tenant data."),
-      empty("No decision data imported yet.",
-        "Import an export that has a UPN column and a decision column, then come back to check it against live data."));
-  }
-  const parts = currentRoute().split("/");
-  const wanted = parts[1] ? { id: parts[1], sheet: decodeURIComponent(parts[2] || "") } : null;
-  let pick = (wanted && checkable.find((c) => c.id === wanted.id && (!wanted.sheet || c.sheet === wanted.sheet))) || checkable[0];
+  let checkable = sheetsOf((await api.uploads()).datasets);
+  const parts = location.hash.split("/");
+  const docsFirst = parts[1] === "documents";
+  const wanted = parts[1] && !docsFirst ? { id: parts[1], sheet: decodeURIComponent(parts[2] || "") } : null;
+  let pick = (wanted && checkable.find((c) => c.id === wanted.id && (!wanted.sheet || c.sheet === wanted.sheet))) || checkable[0] || null;
   // A link from an insight tile carries the insight id and the no-use threshold.
-  let insight = wanted && pick.id === wanted.id && parts[3] ? parts[3] : null;
+  let insight = wanted && pick && pick.id === wanted.id && parts[3] ? parts[3] : null;
   const idleDays = Number(parts[4]) || 365;
 
   const body = h("div", {});
+  const docs = h("div", {});
+  let docsBuilt = false;
   const select = h("select", {
-    class: "select", "aria-label": "Imported decision sheet",
+    class: "select", "aria-label": "Uploaded renewal decision sheet",
     onchange: (e) => { pick = checkable[Number(e.target.value)]; insight = null; load(); },
-  }, checkable.map((c, i) => h("option", { value: String(i), selected: c === pick ? "" : null, text: `${c.name} - ${c.sheet} (${fmt.n(c.rowCount)} rows)` })));
+  });
+  const recheck = h("button", { class: "btn", type: "button", onclick: () => load() }, icon("refresh"), "Re-check");
+  function fillSelect() {
+    select.replaceChildren(...(checkable.length
+      ? checkable.map((c, i) => h("option", { value: String(i), selected: c === pick ? "" : null, text: `${c.name} - ${c.sheet} (${fmt.n(c.rowCount)} rows)` }))
+      : [h("option", { value: "", text: "No decisions export uploaded yet" })]));
+    select.disabled = recheck.disabled = !checkable.length;
+  }
+  fillSelect();
+
+  // A workbook was added or removed on the documents tab: the dropdown follows, and a new decisions sheet is selected and checked.
+  async function onSheets(ds) {
+    const before = pick;
+    checkable = sheetsOf((await api.uploads()).datasets);
+    const fresh = ds && checkable.find((c) => c.id === ds.id);
+    pick = fresh || (before && checkable.find((c) => c.id === before.id && c.sheet === before.sheet)) || checkable[0] || null;
+    fillSelect();
+    const same = before && pick && pick.id === before.id && pick.sheet === before.sheet;
+    if (!same) { insight = null; load(); }
+    return fresh ? `${fresh.name} (${fresh.sheet}) is now selected at the top of the page and is being checked against live data. Open the Decisions tab to see the result.` : null;
+  }
+
+  const tabBar = h("div", { class: "seg", role: "tablist", style: { marginBottom: "12px" } });
+  async function showTab(key, first = false) {
+    [...tabBar.children].forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === key)));
+    body.hidden = key !== "decisions";
+    docs.hidden = key !== "documents";
+    if (!first) history.replaceState(null, "", key === "documents" ? "#triage/documents" : pick ? `#triage/${pick.id}/${encodeURIComponent(pick.sheet)}` : "#triage");
+    if (key === "documents" && !docsBuilt) {
+      docsBuilt = true;
+      docs.replaceChildren(h("div", { class: "loading", text: "Loading..." }));
+      try { docs.replaceChildren(await documentsPanel(onSheets)); } catch (e) { docsBuilt = false; docs.replaceChildren(h("div", { class: "banner error" }, icon("alert"), e.message)); }
+    }
+  }
+  [["decisions", "Decisions"], ["documents", "Renewal documents"]].forEach(([k, l]) => tabBar.append(h("button", { type: "button", role: "tab", "data-k": k, text: l, onclick: () => showTab(k) })));
 
   async function load() {
+    if (!pick) {
+      body.replaceChildren(empty("No decision data imported yet.", "Add the renewal decisions export (it needs a UPN column and a decision column) on the Renewal documents tab. It is then selected here and checked against live data."),
+        h("div", { class: "toolbar" }, h("button", { class: "btn primary", type: "button", onclick: () => showTab("documents") }, icon("download"), "Add renewal documents")));
+      return;
+    }
     body.replaceChildren(h("div", { class: "loading", text: "Checking decisions against live data..." }));
     let r;
     try {
@@ -210,15 +160,15 @@ export async function triage(ctx) {
       h("span", {}, h("b", { text: `${r.insight.title}: ` }),
         `${fmt.n(r.checked)} rows, no-use threshold ${r.insight.idleDays} days. `,
         hasLive ? "" : "No live data has been synced, so the live verdict is unavailable; the workbook's own usage figure is shown. "),
-      h("button", { class: "btn sm", type: "button", onclick: () => navigate(`triage/${pick.id}/${encodeURIComponent(pick.sheet)}`) }, "Show all decisions"),
-      h("button", { class: "btn sm", type: "button", onclick: () => navigate("imports") }, "Back to insights")) : null;
+      h("button", { class: "btn sm", type: "button", onclick: () => { location.hash = `triage/${pick.id}/${encodeURIComponent(pick.sheet)}`; } }, "Show all decisions"),
+      h("button", { class: "btn sm", type: "button", onclick: () => { location.hash = "triage/documents"; } }, "Back to insights")) : null;
     const sources = r.usageSources || [];
     const sourceBar = h("div", { class: "banner info" }, icon("shield"), h("span", {}, sources.length
       ? sources.map((u) => `${u.label} usage evidence: ${fmt.n(u.users)} people, ${u.from} to ${u.to} (${u.windowDays} days). Source: ${u.source}.`).join(" ")
-      : "No Dynamics / Dataverse usage source is loaded, so Dynamics rows cannot be checked and show Can't verify. A sign-in to any Microsoft 365 service does not show Dynamics use. Upload the Entra sign-in log export for the Dataverse resource on the Upload workbook page, or turn on the productusage module."));
+      : "No Dynamics / Dataverse usage source is loaded, so Dynamics rows cannot be checked and show Can't verify. A sign-in to any Microsoft 365 service does not show Dynamics use. Upload the Entra sign-in log export for the Dataverse resource on the Renewal documents tab, or turn on the productusage module."));
     const gone = s.noEntra || { count: 0, keepCount: 0, keepCost: 0 };
     const goneBar = gone.keepCount ? h("div", { class: "banner error" }, icon("alert"),
-      h("span", {}, h("b", { text: `${fmt.n(gone.keepCount)} licences ($${money(gone.keepCost)} a year) are marked Keep on accounts that are disabled or gone from Entra. ` }),
+      h("span", {}, h("b", { text: `${fmt.n(gone.keepCount)} licences (${money(gone.keepCost)} a year) are marked Keep on accounts that are disabled or gone from Entra. ` }),
         "Entra marks these people as no longer with the company, so the recommendation is Remove whatever the usage shows. Use the Entra account filter to review them.")) : null;
     const total = s.agreedCost + s.unverifiedCost + s.potentialSaving + s.riskExposure;
     const sourceTable = (r.sources || []).length ? h("details", { class: "card" },
@@ -236,7 +186,7 @@ export async function triage(ctx) {
     // Inside an insight the workbook's own evidence is the point; live verdicts only add to it.
     const cards = r.insight
       ? h("div", { class: "grid g-kpi" },
-        card("Rows", fmt.n(s.total), `$${money(total)} a year`),
+        card("Rows", fmt.n(s.total), `${money(total)} a year`),
         card("Not finalized", fmt.n(r.rows.filter((x) => !String(x.stage || "").toLowerCase().startsWith("finalized")).length), "can still be changed"),
         card("Live data agrees", fmt.n(s.agree), "the decision holds"),
         card("Live data disagrees", fmt.n(s.disagree), h("b", { text: `${fmt.n(s.highConfidenceDisagreements)} at 60%+ confidence` })),
@@ -247,8 +197,8 @@ export async function triage(ctx) {
         card("Live data agrees", fmt.n(s.agree), money(s.agreedCost) + " a year"),
         card("Live data disagrees", fmt.n(s.disagree), h("b", { text: `${fmt.n(s.highConfidenceDisagreements)} at 60%+ confidence` })),
         card("Could not verify", fmt.n(s.unverified), money(s.unverifiedCost) + " a year"),
-        card("Possible saving", money(s.potentialSaving), `${fmt.n(s.keepButUnused.count)} kept but unused`),
-        card("Risk if removed", money(s.riskExposure), h("b", { text: `${fmt.n(s.removeButActive.count)} removed but in use` })));
+        card("Possible saving", `${money(s.potentialSaving)} a year`, `${fmt.n(s.keepButUnused.count)} kept but unused`),
+        card("Risk if removed", `${money(s.riskExposure)} a year`, h("b", { text: `${fmt.n(s.removeButActive.count)} removed but in use` })));
 
     const table = dataTable({
       rows: r.rows,
@@ -266,7 +216,7 @@ export async function triage(ctx) {
         { key: "decision", label: "Recorded" },
         { key: "usage", label: "Usage", sort: (x) => x.usage?.days ?? -1, render: (x) => h("span", { title: x.usage?.source ? `Source: ${x.usage.source}` : null, text: x.usage?.label || "" }), csv: (x) => x.usage?.label || "" },
         { key: "expected", label: "Live says" },
-        { key: "annualCost", label: "Annual cost", num: true, render: (x) => money(x.annualCost) },
+        { key: "annualCost", label: "Annual cost (USD)", num: true, render: (x) => money(x.annualCost) },
         { key: "stage", label: "Stage" },
         { key: "decidedBy", label: "Decided by" },
       ],
@@ -297,10 +247,11 @@ export async function triage(ctx) {
 
   const view = h("div", {},
     pageHead("Validate renewal decisions",
-      "Every recorded keep or remove, re-checked against what the tenant shows now, with a confidence-rated vote and the evidence behind it."),
-    h("div", { class: "toolbar" }, select,
-      h("button", { class: "btn", type: "button", onclick: load }, icon("refresh"), "Re-check")),
-    body);
-  await load();
+      "Every recorded keep or remove, re-checked against what the tenant shows now, with a confidence-rated vote and the evidence behind it. Upload the renewal documents it rests on in the second tab."),
+    h("div", { class: "toolbar" }, select, recheck),
+    tabBar, body, docs);
+  const firstLoad = load();
+  if (!docsFirst && pick) await firstLoad;
+  await showTab(docsFirst || !pick ? "documents" : "decisions", true);
   return view;
 }
