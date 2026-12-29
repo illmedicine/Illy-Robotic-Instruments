@@ -4,13 +4,14 @@ import { parsePath } from "./route.js";
 
 const onSite = /(^|\.)illyrobotic-ai\.com$/i.test(location.hostname);
 const demoHost = location.hostname.endsWith("github.io") || onSite;
-const cleanAddress = /^\/PlatformManager\/[^/]+$/.test(location.pathname) && !location.pathname.endsWith("/app.html");
 
-if (onSite && cleanAddress && !location.hash) {
-  // Earlier clean addresses on the website (for example /PlatformManager/overview) open the same screen as app.html#overview.
+if (onSite && !location.hash && /^\/PlatformManager\/[^/]+$/.test(location.pathname) && !/\/app(\.html)?$/.test(location.pathname)) {
+  // A clean address on the website (for example /PlatformManager/overview) shows its screen as the app's "#" route, without a reload.
   const route = parsePath(location.pathname);
-  location.replace("/PlatformManager/app.html" + (route ? "#" + route : ""));
-} else if (demoHost) {
+  if (route) history.replaceState(null, "", "#" + route);
+}
+
+if (demoHost) {
   await import("./github-demo.js");
 } else {
   const hash = location.hash.slice(1).split("/")[0];
