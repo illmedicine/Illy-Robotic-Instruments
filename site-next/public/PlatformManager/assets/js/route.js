@@ -102,8 +102,22 @@ export function replaceRoute(route) {
   if (url !== location.pathname + location.hash) history.replaceState(null, "", url);
 }
 
+// Every "#page" link the screens draw (nav, buttons, tables, text built as HTML) gets its clean address as its href,
+// so no link in the app points at a "#" address: hovering, middle-click and "open in new tab" all reach the screen.
+// The route keeps the encoding the old "#" held, so each screen gets the same id and parameters as before.
+export function cleanLinks(root = document) {
+  if (HASH_ROUTES) return;
+  root.querySelectorAll('a[href^="#"]').forEach((a) => {
+    const route = a.getAttribute("href").slice(1);
+    if (route) a.setAttribute("href", urlFor(route));
+  });
+}
+
 // Links inside the app ("#page" links, and links to another screen) open the screen at its clean address, with no "#" in it.
 if (!HASH_ROUTES) {
+  cleanLinks();
+  // Screens redraw all the time; rewrite the new links as they appear (the rewrite is idempotent, so it cannot loop).
+  new MutationObserver(() => cleanLinks()).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["href"] });
   document.addEventListener("click", (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
