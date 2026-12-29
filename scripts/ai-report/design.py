@@ -187,14 +187,14 @@ CARD = [  # area, points, out of, basis
 ]
 build = sum(c[1] for c in CARD)
 assert sum(c[2] for c in CARD) == 100
-EXPERIENCE = 16  # out of 20
+EXPERIENCE = 17  # out of 20
 total = round(build * 0.8 + EXPERIENCE)
-CARD.append(('Experience and delivery leadership', EXPERIENCE, 20, 'LinkedIn lists senior cloud and architecture roles since 2006, including regulated finance, Azure DevOps ownership and delivery across 20+ release trains. Self-reported. The expired SAFe certifications listed below add no points.'))
+CARD.append(('Experience and delivery leadership', EXPERIENCE, 20, 'LinkedIn lists senior cloud and architecture roles since 2006, including regulated finance, Azure DevOps ownership and delivery across 20+ release trains. Self-reported. Includes 1 point for SAFe training records from 2018 to 2022 (team, product and portfolio courses); the certifications have lapsed.'))
 rows = ''.join(f'<div class="score-row"><b>{a}</b><span>{n} / {m}</span><div class="t"><i style="width:{n / m:.0%}"></i></div><p>{why}</p></div>'
                for a, n, m, why in CARD)
 card = (f'<section class="reportcard"><div class="dial" style="--p:{total}" role="img" aria-label="Score {total} out of 100"><div><b>{total}</b><span>out of 100</span></div></div>'
         f'<div><h2>AI Engineer Report Card</h2><p><strong>Fast, inventive builder who ships to real stores; testing, prompt precision and user traction are the main gaps.</strong></p>'
-        '<p>Assessed by Claude (AI) on Dec 26, 2026 from usage records, repository contents, store listings and live sites. This replaces the Dec 25 score of 73, which used a narrower rubric. It is a judgement on the rubric below, '
+        '<p>Assessed by Claude (AI) on Dec 26, 2026 from usage records, repository contents, store listings and live sites. Updated Dec 29, 2026 for SAFe training records: experience rose from 16 to 17 and the overall score from 78 to 79. It is a judgement on the rubric below, '
         'not a test, a ranking or an Anthropic certification. Code was not reviewed line by line. '
         f'Overall score = 80% of the ten building-with-AI areas ({build} out of 100) plus up to 20 points for experience. '
         f'Usage figures and releases below sync automatically (last {datetime.datetime.now():%b %d, %Y %H:%M}); the score keeps its assessment date.</p>'
@@ -206,7 +206,7 @@ play = ', '.join(ext(PLAY + i, n) for n, i in (('CoinDrop', 'in.coindrop'), ('Wo
     ('Mycana', 'com.mycana.app'), ('ShiftDrop', 'in.shiftdrop.app'), ('DisCryptoBank Event Manager', 'com.discryptobank.app')))
 creds = ('<section><h2>Experience and delivery leadership</h2><ul><li><b>Founder and Principal Cloud AI Architect</b><br>Illy Robotic Instruments · 2025 to now</li><li><b>Lead Cloud Security Architect (contract)</b><br>M&amp;T Bank · 2025</li><li><b>Senior Cloud Infrastructure Architect (contract)</b><br>Royal Caribbean Group · 2024</li><li><b>Principal Cloud Architect and AI Solutions Engineer</b><br>Navy Federal Credit Union · 2022 to 2024</li><li><b>Cloud Services and Delivery Architect</b><br>Assurant · 2019 to 2022</li><li><b>AI Data Engineer and Cloud Migration Lead</b><br>Moog Inc. · 2018 to 2019</li><li><b>Solutions Architect and Technical Lead</b><br>Williams Lea · 2006 to 2018</li></ul>'
          '<p>From <a href="https://www.linkedin.com/in/demarkus-wilson-7701a818/" target="_blank" rel="noopener">DeMarkus’s LinkedIn profile</a>, read Dec 26, 2026. Self-reported and not independently verified.</p>'
-         '<p><b>SAFe certifications:</b> Certified SAFe 4 Product Owner/Product Manager (POPM) and Certified SAFe 4 Scrum Master (SSM). SAFe member since June 2018; membership expired April 29, 2020 and has not been renewed. From screenshots of the Scaled Agile account supplied by DeMarkus; a reader cannot check them here.</p></section>\\n'
+         '<p><b>SAFe certifications (lapsed):</b> SAFe Product Owner/Product Manager (POPM) and SAFe Scrum Master (SSM). Membership expired December 15, 2022 and has not been renewed.</p><p><b>SAFe courses completed, each marked certificate earned:</b> Lean Portfolio Management (Apr 2022), Product Owner/Product Manager (Jun 2018, Mar 2022), SAFe for Teams (May 2019, Dec 2021), Leading SAFe (Jun 2021) and Scrum Master (Apr 2019).</p><p>From screenshots of the Scaled Agile account supplied by DeMarkus; a reader cannot check them here.</p></section>\\n'
          '<section><h2>Cloud and other AI platforms</h2><p><b>Firebase:</b> 26 projects, 34 registered apps (28 web, 6 Android), 31 hosting sites and at least 113 Cloud Functions in 12 projects.</p>'
          '<p><b>Google Gemini API:</b> light use, 18 requests and 1,736 input tokens in the 90 days to Dec 26, 2026 (free tier). Gemini app chats are not counted.</p>'
          '<p>Read from the account consoles on Dec 26, 2026. These are private, so a reader cannot check them.</p></section>\n')

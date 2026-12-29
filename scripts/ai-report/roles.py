@@ -1,4 +1,4 @@
-"""Role-fit estimates shown on the report card. Claude's judgement, assessed Dec 26, 2026.
+"""Role-fit estimates shown on the report card. Claude's judgement, assessed Dec 26, 2026; SAFe rows updated Dec 29, 2026.
 
 Each row: title, family, score out of 100, one-sentence insight. Sources describe what employers
 typically ask for a family of roles; they do not score anyone.
@@ -66,16 +66,16 @@ ROLES = [
     ('Technical Product Manager', 'lead', 72, 'Ships many products; user research and adoption results are thin.'),
     ('SAFe Release Train Engineer (RTE)', 'safe', 60, 'Release train history is self-reported; no RTE certification or job title is shown.'),
     ('SAFe Solution Train Engineer', 'safe', 64, 'Large solution train experience is not shown in the history.'),
-    ('SAFe Scrum Master / Team Coach', 'safe', 70, 'Held SAFe 4 Scrum Master (lapsed 2020); renewal would be needed.'),
+    ('SAFe Scrum Master / Team Coach', 'safe', 72, 'Held SAFe Scrum Master (lapsed 2022); renewal would be needed.'),
     ('SAFe Practice Consultant (SPC)', 'safe', 50, 'SPC is listed as a LinkedIn skill, but no SPC certification is shown.'),
-    ('SAFe Product Owner', 'safe', 70, 'Held SAFe 4 POPM (lapsed 2020); large team backlog ownership is not shown.'),
-    ('SAFe Product Manager', 'safe', 71, 'Good product range and a lapsed SAFe 4 POPM; market outcome data is thin.'),
+    ('SAFe Product Owner', 'safe', 72, 'Held SAFe POPM (lapsed 2022); large team backlog ownership is not shown.'),
+    ('SAFe Product Manager', 'safe', 73, 'Good product range and a lapsed SAFe POPM; market outcome data is thin.'),
     ('SAFe System Architect', 'safe', 85, 'Architecture depth plus release train exposure is a natural match.'),
     ('SAFe Solution Architect', 'safe', 82, 'Multi-system architecture across regulated enterprises.'),
     ('SAFe Enterprise Architect', 'safe', 74, 'Strategy and breadth fit; portfolio-level evidence is limited.'),
-    ('SAFe Epic Owner', 'safe', 66, 'Can shape initiatives; business case history is not detailed.'),
-    ('SAFe Lean Portfolio Manager', 'safe', 52, 'Portfolio finance is not the visible career direction.'),
-    ('Scaled Agile Coach', 'safe', 66, 'Coaching is part of the story but current work is mainly hands-on building.'),
+    ('SAFe Epic Owner', 'safe', 68, 'Portfolio training helps shape initiatives; business case history is not detailed.'),
+    ('SAFe Lean Portfolio Manager', 'safe', 58, 'Completed the Lean Portfolio Management course in 2022; portfolio finance is not the visible direction.'),
+    ('Scaled Agile Coach', 'safe', 68, 'Leading SAFe training and coaching experience; current work is mainly hands-on building.'),
     ('Enterprise Agile Coach', 'safe', 60, 'Likely a shift in direction; ask for transformation results.'),
     ('Agile Delivery Lead', 'safe', 74, 'Delivery across 20+ release trains supports this.'),
 ]
