@@ -111,7 +111,7 @@ def live(url):
 # sector: [(app, repository, live url or None, purpose)]
 SECTORS = [
     ('Enterprise IT and AI governance', [
-        ('Platform Manager', 'platform-manager', HOME + 'PlatformManager/', 'Administration dashboard for Microsoft 365, Power Platform and Copilot: licences, usage, governance and risk.')]),
+        ('Platform Manager', 'platform-manager', HOME + 'PlatformManager/', 'Administration dashboard for Microsoft 365, Power Platform and Copilot: licences, usage, governance and risk. 1,400 users at an enterprise customer (name withheld; self-reported).')]),
     ('Property and local commerce', [
         ('ResiGrid', 'ResiGrid', 'https://resigrid-96c9c.web.app', 'Property management automation suite.'),
         ('Buffalo Eats', 'BuffaloEats', 'https://buffaloeats-d6255.web.app', 'Homemade meals from Buffalo home chefs.')]),
@@ -143,7 +143,7 @@ for sector, items in SECTORS:
     blocks += f'<div class="sector"><h3>{sector}</h3>{rows}</div>'
 industry = (f'<section><h2>Industry focus: {apps} apps across {len(SECTORS)} sectors</h2>'
             f'<p>{online} answered as live when this page was built. Purposes come from each app\'s site or code. Commit counts are from local clones. '
-            f'These show what was built; they are not user or revenue figures.</p><div class="sectors">{blocks}</div></section>\n')
+            f'These show what was built. Apart from the self-reported Platform Manager count, they are not user or revenue figures.</p><div class="sectors">{blocks}</div></section>\n')
 sub('<section class="insights">', industry + '<section class="insights">')
 
 css = '''
