@@ -36,7 +36,7 @@ stand = [
     ('&#127963;', 'Enterprise seasoning', '20 yrs', 'Architecture and delivery roles since 2006, including banking (self-reported).'),
     ('&#129302;', 'AI-native workflow', f'{S["tools"] / 1000:,.0f}K', f'agent tool calls from {S["prompts"]:,} prompts across {len(S["models"])} Claude model versions.'),
 ]
-standout = ('<section class="stand"><h2>What sets DeMarkus apart</h2><p class="lede">An architect with enterprise history who still ships, quickly, across web, mobile and cloud.</p><div class="cards">'
+standout = ('<section class="stand"><h2>What sets DeMarkus apart</h2><p class="lede" id="v-lede">An architect with enterprise history who still ships, quickly, across web, mobile and cloud.</p><div class="cards">'
             + ''.join(f'<div class="card"><span class="ico" aria-hidden="true">{i}</span><h3>{t}</h3><b>{n}</b><p>{x}</p></div>' for i, t, n, x in stand)
             + '</div></section>\n')
 sub('<section class="reportcard">', standout + '<section class="reportcard">')

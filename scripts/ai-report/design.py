@@ -193,10 +193,41 @@ total = round(build * 0.8 + EXPERIENCE)
 CARD.append(('Experience and delivery leadership', EXPERIENCE, 20, 'LinkedIn lists senior cloud and architecture roles since 2006, including regulated finance, Azure DevOps ownership and delivery across 20+ release trains. Self-reported. Includes 1 point for SAFe training records from 2018 to 2022 (team, product and portfolio courses); the certifications have lapsed.'))
 rows = ''.join(f'<div class="score-row"><b>{a}</b><span>{n} / {m}</span><div class="t"><i style="width:{n / m:.0%}"></i></div><p>{why}</p></div>'
                for a, n, m, why in CARD)
+# ---- wording that changes on each visit and each refresh: built from the rubric scores and the evidence behind them
+areas = [c for c in CARD if not c[0].startswith('Experience')]
+ranked = sorted(areas, key=lambda c: c[1] / c[2])
+top, gap, gap2 = ranked[-1], ranked[0], ranked[1]
+sc = lambda c: f'{c[1]}/{c[2]}'
+lo, hi = gap[0].lower(), top[0].lower()
+VAR = {
+    'v-heading': [
+        'AI Engineer Report Card',
+        f'Rubric score: {total} out of 100',
+        f'AI Engineer Report Card: {build} of 100 on building with AI',
+        f'{top[0]} leads the rubric; {gap[0]} is the gap',
+    ],
+    'v-main': [
+        f'Ships to real stores and live sites; {hi} is the strongest rubric area at {sc(top)}, with {lo} ({sc(gap)}) the main gap.',
+        f'Delivery evidence is strong: {S["commits"]:,} commits and {S["tools"]:,} tool calls. {gap[0]} ({sc(gap)}) is the weakest rubric area.',
+        f'Fast, inventive builder who ships to real stores; {lo} ({sc(gap)}) and {gap2[0].lower()} ({sc(gap2)}) are the main gaps.',
+        f'Range and delivery carry the score; {hi} at {sc(top)} leads, and {lo} at {sc(gap)} is the rubric gap to close.',
+    ],
+    'v-assess': [
+        f'Assessed by Claude (AI) on Dec 26, 2026 against the rubric below, from usage records, repository contents, store listings and live sites. Building with AI scores {build} out of 100 and experience {EXPERIENCE} of 20, for {total} overall.',
+        f'Each of the ten building-with-AI areas is scored against the evidence listed under it: {build} of 100 there and {EXPERIENCE} of 20 for experience, {total} overall. It is a judgement on the rubric, not a test, a ranking or an Anthropic certification.',
+        f'The rubric weights building with AI at 80% and experience at 20%: {build} points from the areas below and {EXPERIENCE} from experience, {total} in all. Assessed by Claude (AI) on Dec 26, 2026 from usage records, repositories, store listings and live sites.',
+    ],
+    'v-lede': [
+        'An architect with enterprise history who still ships, quickly, across web, mobile and cloud.',
+        f'{S["tools"] // 1000}K agent tool calls from {S["prompts"]:,} prompts show delivery at pace, scored at {total}/100 on the rubric.',
+        f'Ships across web, mobile and cloud: {build}/100 on building with AI and {EXPERIENCE}/20 on experience, with the evidence listed below.',
+    ],
+}
+V0 = {k: v[datetime.datetime.now().minute % len(v)] for k, v in VAR.items()}  # shown before the script runs
 card = (f'<section class="reportcard"><div class="dial" style="--p:{total}" role="img" aria-label="Score {total} out of 100"><div><b>{total}</b><span>out of 100</span></div></div>'
-        f'<div><h2>AI Engineer Report Card</h2><p><strong>Fast, inventive builder who ships to real stores; testing, prompt precision and user traction are the main gaps.</strong></p>'
-        '<p>Assessed by Claude (AI) on Dec 26, 2026 from usage records, repository contents, store listings and live sites. @@UPDATE@@ It is a judgement on the rubric below, '
-        'not a test, a ranking or an Anthropic certification. Code was not reviewed line by line. '
+        f'<div><h2 id="v-heading">{html.escape(V0["v-heading"])}</h2><p><strong id="v-main">{html.escape(V0["v-main"])}</strong></p>'
+        f'<p id="v-assess">{html.escape(V0["v-assess"])}</p>'
+        '<p>@@UPDATE@@ Code was not reviewed line by line. '
         f'Overall score = 80% of the ten building-with-AI areas ({build} out of 100) plus up to 20 points for experience. '
         f'Usage figures and releases below sync automatically (last {datetime.datetime.now():%b %d, %Y %H:%M}); the score keeps its assessment date.</p>'
         '<a class="go" href="/AIREPORT/releases/">Search feature releases by app &rarr;</a></div>'
@@ -264,5 +295,8 @@ assert n == 1
 s, n = re.subn(r'"description": "Claude AI report card for DeMarkus Wilson: [^"]*"', lambda _: '"description": ' + json.dumps(desc), s, count=1)
 assert n == 1
 s, n = re.subn('@@UPDATE@@', lambda _: html.escape(f'Updated {today:%b %d, %Y}. {changes}'), s)
+assert n == 1
+payload = json.dumps(VAR).replace('<', '\\u003c')
+s, n = re.subn(r'</body>', lambda _: '<script type="application/json" id="variants">' + payload + '</script>\n<script>(()=>{const V=JSON.parse(document.getElementById("variants").textContent);for(const k in V){const e=document.getElementById(k);if(e)e.textContent=V[k][Math.floor(Math.random()*V[k].length)]}})();</script></body>', s, count=1)
 assert n == 1
 open(p, 'w', encoding='utf-8').write(s)
