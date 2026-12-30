@@ -12,9 +12,10 @@ def sub(a, b):
     assert s.count(a) == 1, a
     s = s.replace(a, b)
 
+SPIN = {'echomaps', 'platformmanager'}  # the rotating marks, drawn as SVG files
 def logo(n):
     # served as a file beside the page, so the page itself stays light
-    return f'/AIREPORT/logos/{n}.png'
+    return f'/AIREPORT/logos/{n}.svg' if os.path.exists(os.path.join(here, 'logos', n + '.svg')) else f'/AIREPORT/logos/{n}.png'
 
 # ---- header
 d = lambda k: datetime.date.fromisoformat(S[k])
@@ -29,9 +30,9 @@ sub(s[start:end], f'''<header class="hero"><p class="eyebrow">Claude AI Report C
 sub('<main>', f'<a class="float" href="{HOME}" aria-label="Illy Robotic Instruments home"><img src="{logo("illy")}" alt="Illy Robotic Instruments"></a>\n<main>')
 
 # ---- product logos on the featured list
-for name, key in (('Illy Robotic Instruments', 'illy'), ('ResiGrid', 'resigrid'), ('Platform Manager', 'platformmanager'), ('ScreenBuddy', 'screenbuddy'),
+for name, key in (('Illy Robotic Instruments', 'illy'), ('ResiGrid', 'resigrid'), ('Platform Manager', 'platformmanager'), ('Assist MEIA', 'screenbuddy'),
                   ('ECHO-MAPS', 'echomaps'), ('CoinDrop', 'coindrop')):
-    sub(f'<li><b>{name}</b>: ', f'<li><img src="{logo(key)}" alt="{name} logo"><b>{name}</b><br>')
+    sub(f'<li><b>{name}</b>: ', f'<li><img src="{logo(key)}" alt="{name} logo"{" class=\"spin\"" if key in SPIN else ""}><b>{name}</b><br>')
 
 # ---- insights for AI architect roles, each tied to a figure
 tools = dict(S['toolTop'])
@@ -117,7 +118,7 @@ SECTORS = [
     ('IoT and sensing', [
         ('ECHO-MAPS', 'ECHO-MAPS', None, 'Privacy-first environmental digital twin using WiFi signal sensing instead of cameras.')]),
     ('Consumer, AR and social', [
-        ('ScreenBuddy', 'SCREENBUDDY', 'https://screenbuddy.web.app', 'Turns a short video into an animated character that lives on your phone.'),
+        ('Assist MEIA', 'SCREENBUDDY', 'https://screenbuddy.web.app', 'Turns a short video into an animated character that lives on your phone.'),
         ('Lace & Lens', 'LaceLens', 'https://lacelens.web.app', 'Augmented reality try-on for lace front wigs.'),
         ('WI-FAM', 'WOWI-FAM', 'https://wifam-6179a.web.app', 'Private family social network with a family tree graph.'),
         ('CoinDrop', 'coindrop', 'https://coindrop.in', 'Rewards for engaging with social media content, paid in Solana.')]),
@@ -206,7 +207,7 @@ play = ', '.join(ext(PLAY + i, n) for n, i in (('CoinDrop', 'in.coindrop'), ('Wo
     ('Mycana', 'com.mycana.app'), ('ShiftDrop', 'in.shiftdrop.app'), ('DisCryptoBank Event Manager', 'com.discryptobank.app')))
 creds = ('<section><h2>Experience and delivery leadership</h2><ul><li><b>Founder and Principal Cloud AI Architect</b><br>Illy Robotic Instruments · 2025 to now</li><li><b>Lead Cloud Security Architect (contract)</b><br>M&amp;T Bank · 2025</li><li><b>Senior Cloud Infrastructure Architect (contract)</b><br>Royal Caribbean Group · 2024</li><li><b>Principal Cloud Architect and AI Solutions Engineer</b><br>Navy Federal Credit Union · 2022 to 2024</li><li><b>Cloud Services and Delivery Architect</b><br>Assurant · 2019 to 2022</li><li><b>AI Data Engineer and Cloud Migration Lead</b><br>Moog Inc. · 2018 to 2019</li><li><b>Solutions Architect and Technical Lead</b><br>Williams Lea · 2006 to 2018</li></ul>'
          '<p>From <a href="https://www.linkedin.com/in/demarkus-wilson-7701a818/" target="_blank" rel="noopener">DeMarkus’s LinkedIn profile</a>, read Dec 26, 2026. Self-reported and not independently verified.</p>'
-         '<p><b>SAFe certifications (lapsed):</b> SAFe Product Owner/Product Manager (POPM) and SAFe Scrum Master (SSM). Membership expired December 15, 2022 and has not been renewed.</p><p><b>SAFe courses completed, each marked certificate earned:</b> Lean Portfolio Management (Apr 2022), Product Owner/Product Manager (Jun 2018, Mar 2022), SAFe for Teams (May 2019, Dec 2021), Leading SAFe (Jun 2021) and Scrum Master (Apr 2019).</p><p>From screenshots of the Scaled Agile account supplied by DeMarkus; a reader cannot check them here.</p></section>\\n'
+         '<p><b>SAFe certifications (lapsed):</b> SAFe Product Owner/Product Manager (POPM) and SAFe Scrum Master (SSM). Membership expired December 15, 2022 and has not been renewed.</p><p><b>SAFe courses completed, each marked certificate earned:</b> Lean Portfolio Management (Apr 2022), Product Owner/Product Manager (Jun 2018, Mar 2022), SAFe for Teams (May 2019, Dec 2021), Leading SAFe (Jun 2021) and Scrum Master (Apr 2019).</p><p>From screenshots of the Scaled Agile account supplied by DeMarkus; a reader cannot check them here.</p></section>\n'
          '<section><h2>Cloud and other AI platforms</h2><p><b>Firebase:</b> 26 projects, 34 registered apps (28 web, 6 Android), 31 hosting sites and at least 113 Cloud Functions in 12 projects.</p>'
          '<p><b>Google Gemini API:</b> light use, 18 requests and 1,736 input tokens in the 90 days to Dec 26, 2026 (free tier). Gemini app chats are not counted.</p>'
          '<p>Read from the account consoles on Dec 26, 2026. These are private, so a reader cannot check them.</p></section>\n')
@@ -215,7 +216,8 @@ stores = ('<section><h2>Published in app stores</h2>'
           f'<p><b>{ext("https://apps.microsoft.com/detail/9phr976qbhkz?hl=en-US&gl=US", "Microsoft Store: Platform Manager SE Pro")}</b></p>'
           '<p>Listings checked Dec 26, 2026.</p></section>\n')
 sub('<section><h2>Publicly verifiable', card + creds + stores + '<section><h2>Publicly verifiable')
-sub('</style>', '''.reportcard{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;border:2px solid var(--a)}
+sub('</style>', '''.spin{animation:spin 16s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.reportcard{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;border:2px solid var(--a)}
 .go{display:inline-block;background:var(--a);color:#fff!important;font-weight:600;border-radius:8px;padding:10px 16px;text-decoration:none}
 .dial{width:160px;height:160px;border-radius:50%;background:conic-gradient(var(--a) calc(var(--p)*1%),var(--l0) 0);display:grid;place-items:center}
 .dial>div{width:126px;height:126px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -238,12 +240,15 @@ if prev:
     if int(prev['score']) != total:
         parts.insert(0, f'score {prev["score"]} to {total}')
     changes = f'Since {since:%b %d, %Y}: ' + (', '.join(parts) + '.' if parts else 'no change.')
+    tag = (' · ' + ', '.join(parts)) if parts else ''
     score_tag = f' (was {prev["score"]})' if int(prev['score']) != total else ''
 else:
     changes = 'First published snapshot.'
     score_tag = ''
-title = f'Claude AI Report Card: DeMarkus Wilson, Score {total}/100{score_tag}, {today:%b %d, %Y}'
-desc = (f'Claude AI report card for DeMarkus Wilson, AI engineer and founder of Illy Robotic Instruments. Score {total} out of 100, updated {today:%b %d, %Y}. '
+    tag = ''
+stamp = datetime.datetime.now()
+title = f'Claude AI Report Card: DeMarkus Wilson, Score {total}/100{score_tag}{tag}, {stamp:%b %d %H:%M}'
+desc = (f'Claude AI report card for DeMarkus Wilson, AI engineer and founder of Illy Robotic Instruments. Score {total} out of 100, updated {stamp:%b %d, %Y %H:%M}. '
         f'{changes} Claude Code activity, shipped apps and releases, with evidence and role fit.')
 snap = ' '.join(f'{k}={v}' for k, v in now.items())
 s, n = re.subn(r'<title>[^<]*</title>', lambda _: f'<title>{html.escape(title)}</title>\n<!--snapshot {snap}-->', s, count=1)

@@ -16,7 +16,7 @@ APPS = {
     'Illy-Robotic-Instruments': ('Illy Robotic Instruments', 'illy', 'isocial-e5297'),
     'PlatformManager': ('Platform Manager', 'platformmanager', None),
     'ResiGrid': ('ResiGrid', 'resigrid', 'resigrid-96c9c'),
-    'SCREENBUDDY': ('ScreenBuddy', 'screenbuddy', 'screenbuddy'),
+    'SCREENBUDDY': ('Assist MEIA', 'screenbuddy', 'screenbuddy'),
     'ECHO-MAPS': ('ECHO-MAPS', 'echomaps', None),
     'coindrop': ('CoinDrop', 'coindrop', None),
     'BuffaloEats': ('Buffalo Eats', 'buffaloeats', 'buffaloeats-d6255'),

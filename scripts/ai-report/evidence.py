@@ -10,7 +10,7 @@ BASE = f'author:{USER} "Co-Authored-By: Claude"'
 FEATURED = [('Illy Robotic Instruments', 'https://www.illyrobotic-ai.com', 'Illy-Robotic-Instruments', True),
             ('Platform Manager', 'https://www.illyrobotic-ai.com/PlatformManager/', 'PlatformManager', True),
             ('ResiGrid', 'https://resigrid-96c9c.web.app', 'ResiGrid', True),
-            ('ScreenBuddy', 'https://screenbuddy.web.app', 'SCREENBUDDY', True),
+            ('Assist MEIA', 'https://screenbuddy.web.app', 'SCREENBUDDY', True),
             ('ECHO-MAPS', None, 'ECHO-MAPS', True),
             ('CoinDrop', 'https://coindrop.in', 'coindrop', False)]
 
